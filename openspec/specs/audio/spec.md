@@ -11,7 +11,7 @@ Game SHALL phát lần lượt các bài nhạc nền, bắt đầu từ một b
 
 #### Scenario: Hết bài
 - **WHEN** một bài kết thúc
-- **THEN** bài kế tiếp bắt đầu sau khoảng 14 giây yên lặng
+- **THEN** bài kế tiếp bắt đầu sau một quãng nghỉ ngắn
 
 ### Requirement: Hiệu ứng theo hành động
 Game SHALL dùng tiếng riêng cho từng loại hành động và SHALL chỉ báo tin nhắn, người vào, người rời của người chơi khác.
