@@ -38,6 +38,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 
 ## Quy trình
 
+- **Git**: dự án solo, commit và push thẳng lên `main`, không mở PR. Commit chưa muốn đến tay người dùng thì thêm `[skip release]`; CI chỉ đọc commit cuối của lần push.
 - **OpenSpec**: tính năng mới hoặc đổi hành vi thì bắt đầu bằng `/openspec-propose`, xong thì `/openspec-archive-change`. Sửa lỗi nhỏ, chỉnh asset thì làm thẳng. Hành vi hiện tại của các phần cốt lõi nằm ở `openspec/specs/`.
 - **Ponytail**: plugin bật sẵn qua `.claude/settings.json`. `/ponytail-review` trước khi commit.
 - **Graphify**: hỏi đồ thị trước khi đọc các file hàng nghìn dòng: `graphify callers NAME`, `callees NAME`, `outline ui_manager.gd`, `explain layout_changed`, `query "..."`. Nếu chưa có `graphify-out/` hoặc vừa sửa code, chạy `uv run tools/graphify_gd.py`. **Không chạy `graphify update .` hay `/graphify`**: graphify chưa đọc được GDScript nên phần code game trong đồ thị sẽ thiếu hoặc cũ đi mà không báo.
