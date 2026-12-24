@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dip5lwcfk72jx"
-path="res://.godot/imported/main_door_t_open_wide.png-ae740c0db7a21cff81a0a9670e1a6781.ctex"
+uid="uid://qsmhmad1humy"
+path="res://.godot/imported/top_varsity.png-59044badf249f88a6ae82fbdeceb044b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/interior/main_door_t_open_wide.png"
-dest_files=["res://.godot/imported/main_door_t_open_wide.png-ae740c0db7a21cff81a0a9670e1a6781.ctex"]
+source_file="res://sprites/avatar/body/top_varsity.png"
+dest_files=["res://.godot/imported/top_varsity.png-59044badf249f88a6ae82fbdeceb044b.ctex"]
 
 [params]
 

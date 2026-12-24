@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu4m2kl3qyv02"
-path="res://.godot/imported/main_door_t_closed.png-9658b6276f29ee36c97e97a67d67cfac.ctex"
+uid="uid://ca1yr6u321i3u"
+path="res://.godot/imported/bottom_skirt.png-67c26cbfa7d30e8e9d853e627cbdf026.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/interior/main_door_t_closed.png"
-dest_files=["res://.godot/imported/main_door_t_closed.png-9658b6276f29ee36c97e97a67d67cfac.ctex"]
+source_file="res://sprites/avatar/body/bottom_skirt.png"
+dest_files=["res://.godot/imported/bottom_skirt.png-67c26cbfa7d30e8e9d853e627cbdf026.ctex"]
 
 [params]
 

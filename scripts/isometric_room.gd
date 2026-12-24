@@ -3,6 +3,8 @@ extends Node2D
 signal zoom_changed(zoom_val: float)
 signal hover_hint_changed(hint: String)
 
+const BODY_R: float = 0.28 # nửa bề ngang người, tính theo ô
+const DOOR_BASE_PX: float = 32.5 # DOOR_BASE trong tools/build_furniture.py x 1.25
 const FLOOR_CELL: Vector2 = Vector2(400, 208) # khớp tools/build_floor.py
 var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
 var _fit_key: Array = []
@@ -269,7 +271,40 @@ func _get_wall_item_cells(cat: Dictionary, gx: float, gy: float, flipped: bool) 
 	return cells
 
 
+## Tường mà cửa gắn vào: "L", "R" hay "" nếu ô đó không có tường. Ô góc có cả hai thì theo loại cửa và phím xoay.
+func _door_wall(cat: Dictionary, gx: float, gy: float, flipped: bool) -> String:
+	var ox := int(floor(gx))
+	var oy := int(floor(gy))
+	var has_l := ox == 0
+	var has_r := oy == 0
+	if GameStore.layout.get("walls") is Array:
+		var walls: Array = GameStore.layout["walls"]
+		has_l = walls.has("L:%d,%d" % [ox, oy])
+		has_r = walls.has("R:%d,%d" % [ox, oy])
+	var wants_left := (str(cat.get("id", "")) == "main_door_t") != flipped
+	if has_l and (wants_left or not has_r):
+		return "L"
+	return "R" if has_r else ""
+
+
+# Cửa nằm đúng trên cạnh ô giáp tường chứ không giữa ô, đóng hay mở đều cùng một khung ảnh.
+func _door_placement(cat: Dictionary, gx: float, gy: float, flipped: bool) -> Dictionary:
+	var ox := floorf(gx)
+	var oy := floorf(gy)
+	var side := _door_wall(cat, gx, gy, flipped)
+	var on_left := side == "L" or (side.is_empty() and (str(cat.get("id", "")) == "main_door_t") != flipped)
+	var mid := GameData.grid_to_screen(ox, oy + 0.5) if on_left else GameData.grid_to_screen(ox + 0.5, oy)
+	return {
+		"x": mid.x,
+		"y": mid.y + DOOR_BASE_PX,
+		"depth": (ox + oy) * 100.0 + 25.0,
+		"flip": on_left,
+	}
+
+
 func _compute_sprite_placement(cat: Dictionary, gx: float, gy: float, flipped: bool, layer: String, elevation_px: float) -> Dictionary:
+	if bool(cat.get("wallDoor", false)):
+		return _door_placement(cat, gx, gy, flipped)
 	if layer == "floor":
 		var m := GameData.get_footprint_screen_metrics(cat, gx, gy, flipped)
 		return {
@@ -351,22 +386,32 @@ func _is_tile_walkable(gx: float, gy: float) -> bool:
 	return row[ix] != "."
 
 
-func _is_tile_navigable(gx: float, gy: float, ignore_item_uid: String = "") -> bool:
+## Người có bề ngang: khe hẹp hơn thân người (như giữa bàn và tường) thì không lách vào được.
+func _is_tile_navigable(gx: float, gy: float) -> bool:
+	for corner in [Vector2(-BODY_R, -BODY_R), Vector2(BODY_R, -BODY_R), Vector2(-BODY_R, BODY_R), Vector2(BODY_R, BODY_R)]:
+		if not _is_point_free(gx + corner.x, gy + corner.y):
+			return false
+	return true
+
+
+## Đang kẹt sẵn trong đồ vật (vừa bị đặt đồ lên, vừa đứng dậy) thì được đi tự do cho tới khi thoát ra.
+func _can_step(cur_gx: float, cur_gy: float, gx: float, gy: float) -> bool:
+	return _is_tile_navigable(gx, gy) or (not _is_tile_navigable(cur_gx, cur_gy) and _is_tile_walkable(gx, gy))
+
+
+func _is_point_free(gx: float, gy: float) -> bool:
 	if not _is_tile_walkable(gx, gy):
 		return false
 
 	for item in GameStore.layout.get("items", []):
 		if not (item is Dictionary):
 			continue
-		var uid := str(item.get("uid", ""))
-		if uid == ignore_item_uid:
-			continue
 		if str(item.get("layer", "floor")) != "floor":
 			continue
 		var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
 		if cat.is_empty():
 			continue
-		if bool(cat.get("walkable", false)):
+		if bool(cat.get("walkable", false)) or bool(cat.get("wallDoor", false)):
 			continue
 		# Allow walking through chairs so players can easily reach the seat slot
 		var has_seats := cat.has("seatSlots") and (cat["seatSlots"] as Array).size() > 0
@@ -650,6 +695,10 @@ func _compute_placement_target(gx: float, gy: float, catalog_id: String, flipped
 		max_dy = maxi(max_dy, int(c["dy"]))
 	var origin_gx := snappedf(gx - float(max_dx + 1) * 0.5, 0.5)
 	var origin_gy := snappedf(gy - float(max_dy + 1) * 0.5, 0.5)
+	var is_door := bool(cat.get("wallDoor", false))
+	if is_door:
+		origin_gx = floorf(gx)
+		origin_gy = floorf(gy)
 
 	var solid_occupied: Dictionary = {}
 	for item in GameStore.layout.get("items", []):
@@ -692,7 +741,7 @@ func _compute_placement_target(gx: float, gy: float, catalog_id: String, flipped
 						break
 				if blocked:
 					break
-		var valid := has_floor and not blocked
+		var valid := has_floor and not blocked and not (is_door and _door_wall(cat, cx, cy, flipped).is_empty())
 		if not valid:
 			all_valid = false
 		cells.append({"gx": cx, "gy": cy, "valid": valid})
@@ -705,12 +754,13 @@ func _compute_placement_target(gx: float, gy: float, catalog_id: String, flipped
 		"parentSurfaceUid": "",
 		"elevationPx": 0.0,
 		"valid": all_valid,
-		"hint": ("Bấm để đặt (%d ô), R để xoay" % cells.size()) if all_valid else "Chồng lên đồ khác hoặc ra ngoài sàn",
+		"hint": ("Bấm để đặt (%d ô), R để xoay" % cells.size()) if all_valid else ("Cửa cần gắn vào ô sát tường" if is_door else "Chồng lên đồ khác hoặc ra ngoài sàn"),
 		"cells": cells,
 	}
 
 
 func _pick_item_at_local(local_x: float, local_y: float) -> Dictionary:
+	var loose := {} # trúng khung ảnh nhưng trượt nét vẽ: vẫn nhận, để món mảnh như đèn bàn dễ bấm
 	var sorted := _rendered_items.duplicate()
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["depth"]) > float(b["depth"])
@@ -725,8 +775,14 @@ func _pick_item_at_local(local_x: float, local_y: float) -> Dictionary:
 		var min_y := spr.position.y + spr.offset.y * spr.scale.y
 		var max_y := min_y + sz.y * spr.scale.y
 		if local_x >= min_x and local_x <= max_x and local_y >= min_y and local_y <= max_y:
-			return meta["item"]
-	return {}
+			var img := GameData.get_image(meta["path"])
+			var u := clampi(int((local_x - min_x) / spr.scale.x), 0, img.get_width() - 1)
+			var v := clampi(int((local_y - min_y) / spr.scale.y), 0, img.get_height() - 1)
+			if img.get_pixel(img.get_width() - 1 - u if spr.flip_h else u, v).a > 0.1:
+				return meta["item"]
+			if loose.is_empty() and not bool(GameData.get_catalog_item(str(meta["item"].get("catalogId", ""))).get("wallDoor", false)):
+				loose = meta["item"]
+	return loose
 
 
 func _floor_at(floor_map: Array, gx: int, gy: int) -> String:
@@ -882,9 +938,6 @@ func _rebuild_static_and_furniture() -> void:
 			var tsz := tex.get_size()
 			spr.offset = Vector2(-tsz.x * 0.5, -tsz.y)
 		spr.position = Vector2(float(placement_pos["x"]), float(placement_pos["y"]))
-		if cat.has("altOffset") and bool(item.get("toggled", false)):
-			var alt_off: Dictionary = cat["altOffset"]
-			spr.position += Vector2(-float(alt_off["x"]) if flipped else float(alt_off["x"]), float(alt_off["y"]))
 		var sc := float(cat.get("scale", 1.0))
 		spr.scale = Vector2(sc, sc)
 		spr.flip_h = bool(placement_pos.get("flip", flipped))
@@ -923,6 +976,7 @@ func _rebuild_static_and_furniture() -> void:
 		_rendered_items.append({
 			"uid": str(item.get("uid", "")),
 			"sprite": spr,
+			"path": sprite_path,
 			"item": item,
 			"depth": z_base,
 		})
@@ -1177,6 +1231,10 @@ func _handle_left_click(coords: Dictionary) -> void:
 			GameStore.toggle_item_interaction(str(hit.get("uid", "")))
 			return
 
+	if not _is_tile_navigable(gx, gy):
+		# bấm sát tường hoặc sát đồ: đứng vào chỗ vừa người gần nhất trong ô
+		gx = clampf(gx, floorf(gx) + BODY_R + 0.02, floorf(gx) + 0.98 - BODY_R)
+		gy = clampf(gy, floorf(gy) + BODY_R + 0.02, floorf(gy) + 0.98 - BODY_R)
 	if _is_tile_navigable(gx, gy):
 		if not str(GameStore.local_player.get("seatedOnItemUid", "")).is_empty() or str(GameStore.local_player.get("activity", "idle")) == "sit_floor":
 			GameStore.stand_up()
@@ -1313,7 +1371,7 @@ func _process_local_movement(dt: float, now_ticks: int) -> void:
 		else:
 			facing = "sw" if ndx < 0.0 else "se"
 
-		var next_nav := _is_tile_navigable(next_gx, next_gy)
+		var next_nav := _can_step(cur_gx, cur_gy, next_gx, next_gy)
 		var final_gx := cur_gx
 		var final_gy := cur_gy
 		if next_nav:
@@ -1321,9 +1379,9 @@ func _process_local_movement(dt: float, now_ticks: int) -> void:
 			final_gy = next_gy
 		else:
 			# Furniture & wall sliding
-			if _is_tile_navigable(next_gx, cur_gy):
+			if _can_step(cur_gx, cur_gy, next_gx, cur_gy):
 				final_gx = next_gx
-			elif _is_tile_navigable(cur_gx, next_gy):
+			elif _can_step(cur_gx, cur_gy, cur_gx, next_gy):
 				final_gy = next_gy
 
 		var moved := (final_gx != cur_gx or final_gy != cur_gy)
@@ -1364,7 +1422,7 @@ func _process_local_movement(dt: float, now_ticks: int) -> void:
 			else:
 				facing = "sw" if screen_delta.x < 0.0 else "se"
 
-			if _is_tile_navigable(step_gx, step_gy):
+			if _can_step(cur_gx, cur_gy, step_gx, step_gy):
 				GameStore.move_local_player({
 					"gx": step_gx,
 					"gy": step_gy,

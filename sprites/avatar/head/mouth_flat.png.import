@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djmf27nehkuj6"
-path="res://.godot/imported/bathroom_door.png-9a55515511d82c09944a8493fbe11567.ctex"
+uid="uid://wrdrau7knqxo"
+path="res://.godot/imported/mouth_flat.png-1e3e2e5744e903f22679cb023a691710.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/bathroom/bathroom_door.png"
-dest_files=["res://.godot/imported/bathroom_door.png-9a55515511d82c09944a8493fbe11567.ctex"]
+source_file="res://sprites/avatar/head/mouth_flat.png"
+dest_files=["res://.godot/imported/mouth_flat.png-1e3e2e5744e903f22679cb023a691710.ctex"]
 
 [params]
 

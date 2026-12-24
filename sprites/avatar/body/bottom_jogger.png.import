@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr3yw2u46fl4g"
-path="res://.godot/imported/main_door_b_open_wide.png-f7f318339c950932bacd0df70dde562f.ctex"
+uid="uid://cc2kvvadiifka"
+path="res://.godot/imported/bottom_jogger.png-46f1b944bbe3d1554464fac6d50338bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/interior/main_door_b_open_wide.png"
-dest_files=["res://.godot/imported/main_door_b_open_wide.png-f7f318339c950932bacd0df70dde562f.ctex"]
+source_file="res://sprites/avatar/body/bottom_jogger.png"
+dest_files=["res://.godot/imported/bottom_jogger.png-46f1b944bbe3d1554464fac6d50338bc.ctex"]
 
 [params]
 

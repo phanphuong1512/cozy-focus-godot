@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bplqlv837ik5w"
-path="res://.godot/imported/main_door_b_closed.png-1cf8f3ddc345734eadf2cd9ab1737b7e.ctex"
+uid="uid://drctys5v41n64"
+path="res://.godot/imported/hair_buzz.png-aad6ce3a6e3514f1110cafb6004b4a07.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/interior/main_door_b_closed.png"
-dest_files=["res://.godot/imported/main_door_b_closed.png-1cf8f3ddc345734eadf2cd9ab1737b7e.ctex"]
+source_file="res://sprites/avatar/head/hair_buzz.png"
+dest_files=["res://.godot/imported/hair_buzz.png-aad6ce3a6e3514f1110cafb6004b4a07.ctex"]
 
 [params]
 

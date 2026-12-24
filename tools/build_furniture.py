@@ -111,8 +111,8 @@ def outline(img):
     return Image.fromarray(a.astype(np.uint8))
 
 
-def save(name, img):
-    img = outline(trim(img))
+def save(name, img, crop=True):
+    img = outline(trim(img) if crop else img)
     write(name, img)
     if name in FRONT:
         mask = Image.new("L", img.size)
@@ -368,8 +368,6 @@ FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
 
 # tên: số đơn vị phòng trên một pixel ảnh gốc
 PLAIN = {
-    "interior/main_door_b_closed": 1.35, "interior/main_door_b_open_wide": 1.35,
-    "interior/main_door_t_closed": 1.35, "interior/main_door_t_open_wide": 1.35,
     "living_room/metal_shelf": 0.72, "living_room/watermelon_mat": 0.75,
     "workspace/double_desk": 0.52, "workspace/chair_front": 0.34, "workspace/chair_side": 0.34,
     "workspace/chair_back": 0.34, "workspace/monitors": 0.42, "workspace/laptops": 0.38,
@@ -378,7 +376,7 @@ PLAIN = {
     "workspace/book_stack": 0.34, "workspace/open_book": 0.36, "workspace/sticky_notes": 0.34,
     "workspace/desk_clock": 0.38, "workspace/desk_bunny": 0.38, "workspace/ac_unit": 0.36,
     "kitchen/l_counter": 0.64, "kitchen/stove_counter": 0.72,
-    "bathroom/bathroom_door": 0.42, "bathroom/vanity": 0.6, "bathroom/vanity_soap": 0.6,
+    "bathroom/vanity": 0.6, "bathroom/vanity_soap": 0.6,
     "bathroom/toilet_closed": 0.5, "bathroom/heat_lamp_off": 0.24, "bathroom/heat_lamp_on": 0.24,
     "bathroom/trash_bin": 0.42, "character/prop_bunny_heart": 0.40, "character/prop_gift_box": 0.34,
 }
@@ -386,10 +384,94 @@ GLASS = {"living_room/table_glass_round_1": 0.65, "living_room/table_glass_round
          "bathroom/glass_partition": 0.5}
 
 
+DOOR_W, DOOR_H, DOOR_BASE = 124, 142, 26  # khung ảnh chung của cửa đóng và mở; DOOR_BASE: từ giữa cạnh ô xuống đáy ảnh
+
+
+def door(frame, leaf, glass, opened):
+    """Cửa gắn sát tường phải: khung nằm trên cạnh ô, cánh mở vào phòng quanh bản lề phía trong góc.
+
+    Đóng và mở vẽ trong cùng một khung ảnh, cùng khuôn cửa, nên bấm mở thì chỉ cánh cửa di chuyển.
+    """
+    img = Image.new("RGBA", (DOOR_W, DOOR_H), CLEAR)
+    ox, oy = DOOR_W // 2 - TILE // 2, DOOR_H - DOOR_BASE - TILE // 4
+    a0, a1, top, jamb = 5, 43, 104, 4
+
+    def put(a, b, z, color):
+        x, y = ox + a - b, oy + (a + b) // 2 - z
+        img.putpixel((x, y), tuple(int(max(0, min(255, c))) for c in color) + (255,))
+
+    def shade(color, k):
+        return tuple(c * k for c in color)
+
+    def leaf_color(u, z, w, h, k):
+        """u đi từ bản lề ra mép, z từ dưới lên: ván cửa có ô lõm, hoặc ô kính mờ dọc."""
+        if u in (0, w - 1) or z in (0, h - 1):
+            return shade(leaf, 0.55 * k)
+        if glass and w * 0.32 <= u <= w * 0.68 and h * 0.2 <= z <= h * 0.86:
+            edge = u <= w * 0.32 + 1 or u >= w * 0.68 - 1 or z <= h * 0.2 + 1 or z >= h * 0.86 - 1
+            return shade(leaf, 0.6 * k) if edge else shade(glass, (1.12 if (u + z // 2) % 13 < 3 else 1.0) * k)
+        if not glass:
+            for lo, hi in ((0.07, 0.25), (0.31, 0.66), (0.72, 0.93)):
+                for l, r in ((0.12, 0.46), (0.54, 0.88)):
+                    if l * w <= u <= r * w and lo * h <= z <= hi * h:
+                        if z >= hi * h - 1 or u <= l * w + 1:
+                            return shade(leaf, 0.62 * k)
+                        if z <= lo * h + 1 or u >= r * w - 1:
+                            return shade(leaf, 1.22 * k)
+                        return shade(leaf, 0.86 * k)
+        return shade(leaf, (1.04 if (z * 7 + u // 5) % 23 else 0.93) * k)
+
+    inner_w, inner_h = a1 - a0 - 2 * jamb + 1, top - jamb
+    for a in range(a0 + jamb, a1 - jamb + 1):
+        for z in range(0, inner_h):
+            if opened:  # hành lang bên ngoài: tối ở trên, có vệt sáng hắt xuống sàn
+                glow = max(0.0, 1 - z / 46)
+                put(a, 0, z, (38 + 96 * glow, 27 + 62 * glow, 26 + 34 * glow))
+            else:
+                put(a, 0, z, leaf_color(a - a0 - jamb, z, inner_w, inner_h, 0.92))
+    if opened:
+        for z in range(0, inner_h):  # bóng của khuôn cửa đổ vào trong
+            for d in range(3):
+                put(a1 - jamb - d, 0, z, (30, 21, 21))
+    # khuôn cửa nhô ra khỏi tường 2 điểm
+    for a in range(a0, a1 + 1):
+        for z in range(0, top + 1):
+            if a < a0 + jamb or a > a1 - jamb or z >= inner_h:
+                rim = a in (a0, a1) or z == top or a in (a0 + jamb - 1, a1 - jamb + 1) or z == inner_h
+                put(a, 2, z, shade(frame, 0.62 if rim else 1.06))
+        put(a, 1, top + 1, shade(frame, 1.35))
+        put(a, 0, top + 1, shade(frame, 1.35))
+    for z in range(0, top + 1):
+        put(a1, 1, z, shade(frame, 0.5))
+    metal = (222, 190, 112)
+    if not opened:
+        for a in range(a0 + jamb, a1 - jamb + 1):
+            put(a, 1, 0, shade(frame, 0.7))
+        for z in range(46, 53):
+            put(a1 - jamb - 4, 1, z, (70, 52, 40))
+        for d in range(4):
+            put(a1 - jamb - 4 - d, 1, 50, metal)
+    else:
+        h = a0 + jamb
+        for b in range(2, 2 + inner_w):
+            u = b - 2
+            for z in range(1, inner_h - 1):
+                put(h, b, z, leaf_color(u, z - 1, inner_w, inner_h - 2, 0.8))
+            put(h + 1, b, inner_h - 1, shade(leaf, 1.25))
+        for z in range(1, inner_h - 1):  # bề dày mép cánh
+            for t in (1, 2):
+                put(h + t, 1 + inner_w, z, shade(leaf, 0.98))
+        for z in range(45, 52):
+            put(h + 1, inner_w - 4, z, (70, 52, 40))
+        for d in range(4):
+            put(h + 1, inner_w - 4 - d, 49, metal)
+    return img
+
+
 def main():
     for name, k in PLAIN.items():
         img = shrink(despeckle(load(name)), k)
-        save(name, mend(img, 2) if "main_door" in name else img)
+        save(name, img)
     for name, k in GLASS.items():
         save(name, shrink(load(name), k, glass=True))
 
@@ -409,6 +491,13 @@ def main():
     decor[78:, 200:] = 0
     save("workspace/hanging_decor", wall(shrink(Image.fromarray(decor), 0.48)))
     save("bathroom/shower_set", shrink(drop_backdrop(load("bathroom/shower_set")), 0.58))
+
+    for name, frame, leaf, glass in (
+        ("interior/main_door", (118, 70, 48), (146, 90, 56), None),
+        ("bathroom/bathroom_door", (206, 196, 180), (176, 184, 184), (170, 206, 214)),
+    ):
+        for state in ("closed", "open"):
+            save(f"{name}_{state}", door(frame, leaf, glass, state == "open"), crop=False)
 
     # đồ vẽ lại vì ảnh gốc bị cắt hoặc sai góc
     save("living_room/cabinet_tall", cabinet(44, 26, 100, (150, 92, 50), [5, 1, 4]).img)
