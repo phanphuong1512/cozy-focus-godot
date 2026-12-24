@@ -204,7 +204,9 @@ func _set_hover_hint(hint: String) -> void:
 func _update_camera_transform() -> void:
 	var vp := get_viewport_rect().size
 	_world_container.scale = Vector2(cam_zoom, cam_zoom)
-	_world_container.position = Vector2(vp.x * 0.5 + cam_pan.x, vp.y * 0.22 + cam_pan.y)
+	# kho đồ chiếm phần dưới màn hình, đẩy phòng lên để vẫn thấy chỗ đang bày
+	var dock_shift := vp.y * 0.13 if GameStore.build_mode else 0.0
+	_world_container.position = Vector2(vp.x * 0.5 + cam_pan.x, vp.y * 0.22 + cam_pan.y - dock_shift)
 
 
 func _to_world_grid(screen_pos: Vector2) -> Dictionary:
@@ -532,7 +534,7 @@ func _compute_placement_target(gx: float, gy: float, catalog_id: String, flipped
 			"parentSurfaceUid": "",
 			"elevationPx": 0.0,
 			"valid": in_bounds,
-			"hint": "Đặt trên sàn (rê lên bàn / quầy để đặt lên mặt bàn)" if in_bounds else "Ngoài phạm vi phòng",
+			"hint": "Đặt trên sàn (rê lên bàn hoặc quầy để đặt lên trên)" if in_bounds else "Ngoài phạm vi phòng",
 			"cells": [{"gx": cell_x, "gy": cell_y, "valid": in_bounds}],
 		}
 
@@ -674,7 +676,7 @@ func _compute_placement_target(gx: float, gy: float, catalog_id: String, flipped
 		"parentSurfaceUid": "",
 		"elevationPx": 0.0,
 		"valid": all_valid,
-		"hint": ("Click để đặt (%d ô) — [R] xoay hướng" % cells.size()) if all_valid else "Có ô bị chồng lên đồ khác hoặc nằm ngoài sàn!",
+		"hint": ("Bấm để đặt (%d ô), R để xoay" % cells.size()) if all_valid else "Chồng lên đồ khác hoặc ra ngoài sàn",
 		"cells": cells,
 	}
 
@@ -1066,7 +1068,7 @@ func _handle_left_click(coords: Dictionary) -> void:
 					next_item["parentSurfaceUid"] = target["parentSurfaceUid"]
 				GameStore.place_or_update_item(next_item)
 			else:
-				GameStore.show_toast("Vị trí này chưa đặt được đồ!")
+				GameStore.show_toast("Chưa đặt được ở đây")
 			return
 
 		var hit := _pick_item_at_local(local_x, local_y)
@@ -1158,10 +1160,10 @@ func _handle_pointer_move(coords: Dictionary) -> void:
 			_hovered_existing_item_uid = str(hit.get("uid", "")) if not hit.is_empty() else ""
 			if not hit.is_empty():
 				var cat := GameData.get_catalog_item(str(hit.get("catalogId", "")))
-				_set_hover_hint("Bấm để di chuyển / xóa: %s" % str(cat.get("name", "")))
+				_set_hover_hint("Bấm để di chuyển hoặc xóa: %s" % str(cat.get("name", "")))
 			else:
 				if not GameStore.active_floor_brush.is_empty():
-					_set_hover_hint("Click/Kéo để lát sàn (%s)" % GameStore.active_floor_brush)
+					_set_hover_hint("Bấm hoặc kéo để lát sàn")
 				else:
 					_set_hover_hint("")
 	else:
@@ -1171,9 +1173,9 @@ func _handle_pointer_move(coords: Dictionary) -> void:
 			var cat := GameData.get_catalog_item(str(hit.get("catalogId", "")))
 			var seats: Array = cat.get("seatSlots", [])
 			if seats.size() > 0:
-				_set_hover_hint("Bấm vào %s để ngồi Focus/Chill" % str(cat.get("name", "")))
+				_set_hover_hint("Bấm để ngồi: %s" % str(cat.get("name", "")))
 			elif not str(cat.get("altSprite", "")).is_empty():
-				_set_hover_hint("Bấm để bật/mở %s" % str(cat.get("name", "")))
+				_set_hover_hint("Bấm để bật hoặc mở: %s" % str(cat.get("name", "")))
 			else:
 				_set_hover_hint("")
 		else:
@@ -1522,7 +1524,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 
 		var container: Node2D = vis["container"]
 		container.position = Vector2(screen_pos.x, screen_pos.y + seat_offset_y)
-		container.set_meta("depth", (float(vis["gx"]) + float(vis["gy"])) * 100.0 + 26.0)
+		var depth := (float(vis["gx"]) + float(vis["gy"])) * 100.0 + 26.0
+		# ngồi trên món nào thì vẽ trước món đó, nếu không ghế phía trong bị lưng sofa che
+		var seat_uid := str(player.get("seatedOnItemUid", ""))
+		if not seat_uid.is_empty():
+			for entry in _rendered_items:
+				if entry["uid"] == seat_uid:
+					depth = maxf(depth, float(entry["depth"]) + 1.0)
+		container.set_meta("depth", depth)
 
 		var is_moving := bool(player.get("isMoving", false))
 		var is_running := bool(player.get("isRunning", false))
@@ -1546,7 +1555,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			var cfg: Dictionary = player.get("customAvatar", GameData.DEFAULT_CUSTOM_AVATAR)
 			if not (cfg is Dictionary):
 				cfg = GameData.DEFAULT_CUSTOM_AVATAR
-			tex = AvatarRenderer.get_custom_avatar_texture(str(resolved["path"]), cfg)
+			tex = AvatarRenderer.get_custom_avatar_texture(str(resolved["path"]).get_file().get_basename(), cfg)
 		else:
 			tex = GameData.get_texture(str(resolved["path"]))
 
@@ -2049,12 +2058,22 @@ class _AvatarUiDrawer extends Node2D:
 	func _draw() -> void:
 		if ui_font == null:
 			ui_font = ThemeDB.fallback_font
+		# Hai người ngồi sát nhau: thẻ tên phải nằm trên dòng trạng thái của người bên cạnh.
 		for entry in items:
 			var base: Vector2 = entry["pos"]
 			var player: Dictionary = entry["player"]
-			var now_ms := int(entry["now_ms"])
+			# 1. Status pill
+			var st := str(player.get("statusText", ""))
+			if not st.is_empty():
+				var st_size := ui_font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+				var st_w := st_size.x + 16.0
+				_draw_rounded_rect(Rect2(base.x - st_w * 0.5, base.y - 36.0, st_w, 19.0), 4.0, Color("#36271f", 0.90), Color("#78553d", 0.75), 1.0)
+				draw_string(ui_font, Vector2(base.x - st_size.x * 0.5, base.y - 22.5), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fde09b"))
 
-			# 1. Nameplate
+		for entry in items:
+			var base: Vector2 = entry["pos"]
+			var player: Dictionary = entry["player"]
+			# 2. Nameplate
 			var pname := str(player.get("name", "Người chơi"))
 			var nsize := ui_font.get_string_size(pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 			var badge_w := maxf(64.0, nsize.x + 18.0)
@@ -2062,13 +2081,11 @@ class _AvatarUiDrawer extends Node2D:
 			_draw_rounded_rect(Rect2(base.x - badge_w * 0.5, base.y - 12.0, badge_w, 22.0), 4.0, Color("#261b15", 0.92), border_c, 2.0)
 			draw_string(ui_font, Vector2(base.x - nsize.x * 0.5, base.y + 3.5), pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff6e8"))
 
-			# 2. Status pill
-			var st := str(player.get("statusText", ""))
-			if not st.is_empty():
-				var st_size := ui_font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-				var st_w := st_size.x + 16.0
-				_draw_rounded_rect(Rect2(base.x - st_w * 0.5, base.y - 36.0, st_w, 19.0), 4.0, Color("#36271f", 0.90), Color("#78553d", 0.75), 1.0)
-				draw_string(ui_font, Vector2(base.x - st_size.x * 0.5, base.y - 22.5), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fde09b"))
+		for entry in items:
+			var base: Vector2 = entry["pos"]
+			var player: Dictionary = entry["player"]
+			var now_ms := int(entry["now_ms"])
+			var emote_y := base.y - 71.0
 
 			# 3. Chat Bubble
 			var bubble: Variant = player.get("chatBubble")
@@ -2080,9 +2097,18 @@ class _AvatarUiDrawer extends Node2D:
 				para.break_flags = TextServer.BREAK_WORD_BOUND | TextServer.BREAK_MANDATORY
 				para.add_string(text, ui_font, 12)
 				var psize := para.get_size()
+				# thu hẹp tới khi sắp đổi số dòng, để dòng cuối không còn mỗi một chữ
+				var line_count := para.get_line_count()
+				while line_count > 1 and para.width > 60.0:
+					para.width -= 6.0
+					if para.get_line_count() > line_count:
+						para.width += 6.0
+						break
+					psize = para.get_size()
 				var cw := maxf(52.0, psize.x + 20.0)
 				var ch := psize.y + 14.0
 				var box_y := base.y - 49.0 - ch + 5.0
+				emote_y = box_y - 30.0
 				_draw_rounded_rect(Rect2(base.x - cw * 0.5, box_y, cw, ch), 5.0, Color("#fbf2e3", 0.97), Color("#c48244"), 2.0)
 				para.draw(get_canvas_item(), Vector2(base.x - para.width * 0.5, box_y + 7.0), Color("#261912"))
 
@@ -2092,7 +2118,7 @@ class _AvatarUiDrawer extends Node2D:
 				var rem := float(int((emote as Dictionary).get("expiresAt", 0)) - now_ms)
 				var float_offset := ((2600.0 - rem) / 2600.0) * 28.0
 				var icon := str((emote as Dictionary).get("icon", "❤️"))
-				var rtex := PixelIcons.get_reaction_texture(icon, 2)
-				_draw_rounded_rect(Rect2(base.x - 16.0, base.y - 76.0 - float_offset, 32.0, 30.0), 5.0, Color("#fbf2e3", 0.96), Color("#c48244"), 2.0)
+				var rtex := PixelIcons.get_reaction_texture(icon)
+				_draw_rounded_rect(Rect2(base.x - 16.0, emote_y - 5.0 - float_offset, 32.0, 30.0), 5.0, Color("#fbf2e3", 0.96), Color("#c48244"), 2.0)
 				if rtex != null:
-					draw_texture_rect(rtex, Rect2(base.x - 10.0, base.y - 71.0 - float_offset, 20.0, 20.0), false)
+					draw_texture_rect(rtex, Rect2(base.x - 10.0, emote_y - float_offset, 20.0, 20.0), false)

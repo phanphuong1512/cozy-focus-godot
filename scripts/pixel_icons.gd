@@ -2,6 +2,9 @@ extends Node
 
 const OUTLINE_DARK: Color = Color("#170f0b")
 
+# Vẽ to rồi để mipmap thu lại: icon 16 ô hiện ở 13-22 px vẫn đều nét.
+const SCALE: int = 8
+
 var _cache: Dictionary = {}
 
 # Single-tone shaded 16x16 grids:
@@ -1349,16 +1352,16 @@ const COLORED_ICONS: Dictionary = {
 }
 
 
-func get_icon(icon_name: String, tint: Color = Color("#f7ebd9"), scale: int = 2) -> ImageTexture:
-	var s := maxi(1, scale)
-	var key := "mono|%s|%s|%d" % [icon_name, tint.to_html(true), s]
+func get_icon(icon_name: String, tint: Color = Color("#f7ebd9")) -> ImageTexture:
+	var s := SCALE
+	var key := "mono|%s|%s" % [icon_name, tint.to_html(true)]
 	if _cache.has(key):
 		return _cache[key]
 
 	if not MONO_ICONS.has(icon_name):
 		if COLORED_ICONS.has(icon_name):
-			return get_colored_icon(icon_name, s)
-		return get_icon("sparkle", tint, s)
+			return get_colored_icon(icon_name)
+		return get_icon("sparkle", tint)
 
 	var grid: Array = MONO_ICONS[icon_name]
 	var img := Image.create(16 * s, 16 * s, false, Image.FORMAT_RGBA8)
@@ -1387,21 +1390,22 @@ func get_icon(icon_name: String, tint: Color = Color("#f7ebd9"), scale: int = 2)
 					col = outline
 				_:
 					continue
-			_fill_scaled_px(img, x, y, s, col)
+			img.fill_rect(Rect2i(x * s, y * s, s, s), col)
 
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex
 
 
-func get_colored_icon(icon_name: String, scale: int = 2) -> ImageTexture:
-	var s := maxi(1, scale)
-	var key := "col|%s|%d" % [icon_name, s]
+func get_colored_icon(icon_name: String) -> ImageTexture:
+	var s := SCALE
+	var key := "col|%s" % icon_name
 	if _cache.has(key):
 		return _cache[key]
 
 	if not COLORED_ICONS.has(icon_name):
-		return get_icon(icon_name, Color("#f7ebd9"), s)
+		return get_icon(icon_name, Color("#f7ebd9"))
 
 	var spec: Dictionary = COLORED_ICONS[icon_name]
 	var pal: Dictionary = spec.get("palette", {})
@@ -1418,33 +1422,27 @@ func get_colored_icon(icon_name: String, scale: int = 2) -> ImageTexture:
 			var ch := row[x]
 			if ch == "." or not parsed_pal.has(ch):
 				continue
-			_fill_scaled_px(img, x, y, s, parsed_pal[ch])
+			img.fill_rect(Rect2i(x * s, y * s, s, s), parsed_pal[ch])
 
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex
 
 
-func get_reaction_texture(raw_emote: String, scale: int = 2) -> ImageTexture:
+func get_reaction_texture(raw_emote: String) -> ImageTexture:
 	match raw_emote:
 		"❤️":
-			return get_colored_icon("react_heart", scale)
+			return get_colored_icon("react_heart")
 		"✨":
-			return get_colored_icon("react_star", scale)
+			return get_colored_icon("react_star")
 		"🔥":
-			return get_colored_icon("react_fire", scale)
+			return get_colored_icon("react_fire")
 		"☕":
-			return get_colored_icon("react_coffee", scale)
+			return get_colored_icon("react_coffee")
 		"👏":
-			return get_colored_icon("react_clap", scale)
+			return get_colored_icon("react_clap")
 		"💤":
-			return get_colored_icon("react_zzz", scale)
+			return get_colored_icon("react_zzz")
 		_:
-			return get_colored_icon("react_heart", scale)
-
-
-func _fill_scaled_px(img: Image, x: int, y: int, s: int, col: Color) -> void:
-	if s == 1:
-		img.set_pixel(x, y, col)
-	else:
-		img.fill_rect(Rect2i(x * s, y * s, s, s), col)
+			return get_colored_icon("react_heart")

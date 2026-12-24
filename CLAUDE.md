@@ -41,6 +41,8 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - `state_changed` làm mới gần như toàn bộ UI. Đừng phát mỗi frame.
 - Tọa độ ô là float bước 0.5 (đồ sàn) hoặc 0.25 (đồ trên bàn), không phải int. Lật món đồ là đổi chỗ dx/dy của footprint.
 - Warning của GDScript bị tắt trong `project.godot`, nên editor không cảnh báo giúp.
+- Nhân vật (`sprites/characters/c*/`, gồm `mask.png`) do `tools/build_characters.py` tạo ra. Avatar tự phối là một nhân vật có sẵn được đổi màu theo mask (`avatar_renderer.gd`), không vẽ bằng code; thứ tự `FRAMES` hai bên phải khớp.
+- UI: chữ tiếng Việt viết hoa đầu câu, không Title Case; nút rộng chỉ có chữ; icon lấy từ `PixelIcons` và luôn lọc tuyến tính, không `NEAREST`. Thông báo cập nhật và cụm zoom nằm trong container của từng màn hình, đừng đặt đè bằng tọa độ. Kiểm bằng ảnh chụp ở nhiều cỡ cửa sổ, kể cả mini 420×420.
 - File trong `sounds/` do `tools/build_audio.py` tạo ra; sửa script rồi dựng lại, đừng sửa file. Nguồn và giấy phép ghi ở `sounds/CREDITS.txt`.
 - Preset export gom mọi `*.json`, `*.png`, `*.wav` vào game. Thư mục công cụ chứa các đuôi này cần file `.gdignore`.
 

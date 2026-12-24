@@ -28,6 +28,9 @@ const LATEST_MANIFEST_URL: String = "https://github.com/phanphuong1512/cozy-focu
 const GITHUB_RELEASE_PAGE_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest"
 
 # Auth state
+const MIN_WINDOW_SIZE := Vector2i(960, 600)
+const MINI_WINDOW_SIZE := Vector2i(420, 420)
+
 var user: Dictionary = {}
 var current_screen: String = "login"
 var auth_error: String = ""
@@ -84,7 +87,6 @@ var is_fullscreen: bool = false
 var app_version: String = "1.0.0"
 var update_available: bool = false
 var latest_version: String = ""
-var update_notes: String = ""
 var update_download_url: String = ""
 var update_dismissed_version: String = ""
 var update_downloading: bool = false
@@ -175,7 +177,7 @@ func _init_persistent_state() -> void:
 	var default_todos: Array = [
 		{
 			"id": "todo-sample-1",
-			"text": "Hoàn thành 1 phiên Focus 25 phút cùng nhau",
+			"text": "Hoàn thành một phiên Pomodoro cùng nhau",
 			"completed": false,
 			"createdAt": now_ms(),
 		}
@@ -216,12 +218,12 @@ func _init_persistent_state() -> void:
 		"isMoving": false,
 		"isRunning": false,
 		"activity": "idle",
-		"statusText": "Đang chill trong phòng",
+		"statusText": "Đang thư giãn",
 	}
 	players = {"local-player": local_player}
 
 	if not user.is_empty() and not bool(user.get("isGuest", true)) and str(user.get("name", "")) != "":
-		if str(local_player.get("name", "")) in ["", "Người chơi", "Khách Chill"]:
+		if str(local_player.get("name", "")) in ["", "Người chơi", "Khách", "Khách Chill"]:
 			local_player["name"] = str(user["name"])
 			if has_customized_character:
 				saved_profile["name"] = str(user["name"])
@@ -332,7 +334,7 @@ func _process(delta: float) -> void:
 			state_changed.emit()
 		if not was_conn and not _warned_offline:
 			_warned_offline = true
-			show_toast("Đang kết nối tới máy chủ, vui lòng đợi...")
+			show_toast("Đang kết nối tới máy chủ")
 		_reconnect_timer = 2.5
 
 
@@ -389,16 +391,16 @@ func login_with_user(u: Dictionary) -> void:
 	user = clean_user
 	_save_json(AUTH_STORAGE_FILE, user)
 	auth_error = ""
-	if str(user.get("name", "")) != "" and str(local_player.get("name", "")) in ["", "Người chơi", "Khách Chill"]:
+	if str(user.get("name", "")) != "" and str(local_player.get("name", "")) in ["", "Người chơi", "Khách", "Khách Chill"]:
 		update_local_profile({"name": str(user["name"])})
 	set_screen("lobby")
 	auth_changed.emit()
 
 
-func login_as_guest(guest_name: String = "Khách Chill") -> void:
+func login_as_guest(guest_name: String = "Khách") -> void:
 	var clean_name := guest_name.strip_edges()
 	if clean_name.is_empty():
-		clean_name = "Khách Chill"
+		clean_name = "Khách"
 	user = {
 		"uid": "guest_%s" % _random_id(8),
 		"name": clean_name,
@@ -781,7 +783,7 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 		players = {my_player_id: local_player}
 		is_host = str(layout.get("hostId", "")) == host_key
 		init_network(clean)
-		show_toast("Chưa kết nối máy chủ, sẽ tự vào phòng #%s khi kết nối xong" % clean)
+		show_toast("Đang chờ máy chủ, sẽ tự vào phòng %s" % clean)
 		layout_changed.emit()
 		players_changed.emit()
 		state_changed.emit()
@@ -865,8 +867,8 @@ func move_local_player(patch: Dictionary) -> void:
 	var status_text: String = str(local_player.get("statusText", ""))
 	if pinned_todo_id.is_empty():
 		match next_activity:
-			"focus_desk": status_text = "Đang Focus"
-			"chill_sofa": status_text = "Đang Chill"
+			"focus_desk": status_text = "Đang tập trung"
+			"chill_sofa": status_text = "Đang thư giãn"
 			"sit_floor": status_text = "Đang ngồi bệt"
 			_: status_text = "Đang dạo phòng"
 
@@ -896,11 +898,11 @@ func seat_at_item(item_uid: String, slot_id: String, gx: float, gy: float, activ
 	var status_text := str(local_player.get("statusText", ""))
 	if pinned_todo_id.is_empty():
 		if activity == "focus_desk":
-			status_text = "Đang ngồi Focus"
+			status_text = "Đang tập trung"
 		elif activity == "sit_floor":
-			status_text = "Đang ngồi thảm Chill"
+			status_text = "Đang ngồi thảm"
 		else:
-			status_text = "Đang ngồi Chill"
+			status_text = "Đang thư giãn"
 
 	local_player["gx"] = gx
 	local_player["gy"] = gy
@@ -938,7 +940,7 @@ func sit_on_floor() -> void:
 
 	var status_text := str(local_player.get("statusText", ""))
 	if pinned_todo_id.is_empty():
-		status_text = "Đang ngồi chill dưới sàn"
+		status_text = "Đang ngồi bệt"
 
 	local_player["facing"] = "se"
 	local_player["isMoving"] = false
@@ -1040,7 +1042,7 @@ func can_build() -> bool:
 
 func toggle_build_mode(force_val: int = -1) -> void:
 	if not can_build():
-		show_toast("Chỉ Chủ phòng mới có quyền xây & trang trí!")
+		show_toast("Chỉ chủ phòng mới được trang trí")
 		return
 	var next := (not build_mode) if force_val < 0 else (force_val > 0)
 	if not next:
@@ -1211,7 +1213,7 @@ func expand_floor_grid() -> void:
 	for r in floor_map:
 		w = maxi(w, str(r).length())
 	if h >= 14 or w >= 14:
-		show_toast("Đã đạt kích thước tối đa 14x14!")
+		show_toast("Đã đạt kích thước tối đa 14×14!")
 		return
 	var next_map: Array = []
 	for r in floor_map:
@@ -1220,7 +1222,7 @@ func expand_floor_grid() -> void:
 	layout["floorMap"] = next_map
 	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"floorMap": next_map})
-	show_toast("Đã mở rộng sàn lên %dx%d" % [w + 1, h + 1])
+	show_toast("Đã mở rộng sàn lên %d×%d" % [w + 1, h + 1])
 	layout_changed.emit()
 	state_changed.emit()
 
@@ -1234,7 +1236,7 @@ func shrink_floor_grid() -> void:
 	for r in floor_map:
 		w = maxi(w, str(r).length())
 	if h <= 6 or w <= 6:
-		show_toast("Kích thước tối thiểu là 6x6!")
+		show_toast("Kích thước tối thiểu là 6×6!")
 		return
 	var next_map: Array = []
 	for i in range(h - 1):
@@ -1243,7 +1245,7 @@ func shrink_floor_grid() -> void:
 	layout["floorMap"] = next_map
 	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"floorMap": next_map})
-	show_toast("Đã thu gọn sàn xuống %dx%d" % [w - 1, h - 1])
+	show_toast("Đã thu gọn sàn xuống %d×%d" % [w - 1, h - 1])
 	layout_changed.emit()
 	state_changed.emit()
 
@@ -1284,9 +1286,9 @@ func set_allow_guest_build(allow: bool) -> void:
 	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:set_guest_build", {"allowGuestBuild": allow})
 	show_toast(
-		"Đã cho phép khách trong phòng cùng sửa nhà!"
+		"Đã cho phép khách trong phòng cùng trang trí"
 		if allow
-		else "Đã tắt quyền sửa nhà của khách."
+		else "Khách không còn được trang trí"
 	)
 	state_changed.emit()
 
@@ -1387,7 +1389,7 @@ func reset_default_room() -> void:
 	selected_catalog_id = ""
 	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:reset_default")
-	show_toast("Đã khôi phục căn hộ mẫu ấm cúng!")
+	show_toast("Đã đưa phòng về bài trí mẫu")
 	layout_changed.emit()
 	state_changed.emit()
 
@@ -1477,9 +1479,9 @@ func tick_pomodoro() -> void:
 		pomodoro["totalSec"] = next_sec
 		pomodoro["updatedAt"] = now_ms()
 		show_toast(
-			"Hoàn thành phiên Focus! Nghỉ giải lao chút nhé."
+			"Xong một phiên học! Nghỉ chút nhé."
 			if cur_mode == "focus"
-			else "Hết giờ nghỉ rồi! Quay lại Focus nào!"
+			else "Hết giờ nghỉ, học tiếp nào!"
 		)
 		pomodoro_updated.emit()
 		state_changed.emit()
@@ -1546,9 +1548,9 @@ func pin_todo(id: String) -> void:
 	else:
 		pinned_todo_id = ""
 		status_text = (
-			"Đang ngồi Focus"
+			"Đang tập trung"
 			if str(local_player.get("activity", "idle")) == "focus_desk"
-			else "Đang chill trong phòng"
+			else "Đang thư giãn"
 		)
 
 	local_player["statusText"] = status_text
@@ -1605,7 +1607,7 @@ func toggle_fullscreen() -> void:
 		var args := PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--fullscreen"])
 		var pid := OS.create_process(OS.get_executable_path(), args)
 		if pid > 0:
-			show_toast("Đã mở cửa sổ Toàn Màn Hình Retina riêng! Bạn có thể đóng khung nhỏ này.")
+			show_toast("Đã mở cửa sổ riêng, bạn có thể đóng khung nhỏ này")
 		else:
 			show_toast("Hãy nhấn Cmd+S rồi chạy lại Project để thoát chế độ nhúng!")
 		return
@@ -1624,9 +1626,9 @@ func toggle_always_on_top() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, always_on_top)
 	show_toast(
-		"Đã ghim cửa sổ nổi trên mọi ứng dụng (Always-on-top)"
+		"Cửa sổ sẽ luôn hiện trên cùng"
 		if always_on_top
-		else "Đã bỏ ghim cửa sổ nổi"
+		else "Đã bỏ ghim cửa sổ"
 	)
 	state_changed.emit()
 
@@ -1635,10 +1637,12 @@ func toggle_mini_mode() -> void:
 	mini_mode = not mini_mode
 	if DisplayServer.get_name() != "headless":
 		if mini_mode:
-			DisplayServer.window_set_size(Vector2i(420, 420))
+			DisplayServer.window_set_min_size(MINI_WINDOW_SIZE)
+			DisplayServer.window_set_size(MINI_WINDOW_SIZE)
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
 			always_on_top = true
 		else:
+			DisplayServer.window_set_min_size(MIN_WINDOW_SIZE)
 			DisplayServer.window_set_size(Vector2i(1280, 800))
 	state_changed.emit()
 
@@ -1689,7 +1693,6 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
 
 	var prev_latest := latest_version
 	latest_version = remote_v
-	update_notes = str(data.get("notes", "")).strip_edges()
 	update_download_url = chosen_url
 	update_available = true
 	update_error = ""

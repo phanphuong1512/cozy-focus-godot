@@ -1,0 +1,4 @@
+- [x] 1.1 Dựng lại nhân vật, mask và avatar tự phối
+- [x] 1.2 Sửa bố cục, chữ, icon trên mọi màn hình
+- [x] 1.3 Sửa sprite nội thất hỏng và chỗ ngồi sofa
+- [x] 1.4 Chụp lại mọi màn hình ở 1024x640, 1280x800, 1920x1080 và mini

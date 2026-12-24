@@ -12,6 +12,7 @@ func _ready() -> void:
 			# bump content_scale_factor so UI & pixel art stay legible inside the dock.
 			get_tree().root.content_scale_factor = 1.45
 		else:
+			DisplayServer.window_set_min_size(GameStore.MIN_WINDOW_SIZE)
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
 	if ui_layer != null and isometric_room != null:
 		ui_layer.bind_room(isometric_room)

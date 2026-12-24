@@ -35,96 +35,24 @@ const WALL_PALETTES: Dictionary = {
 }
 
 const DEFAULT_CUSTOM_AVATAR: Dictionary = {
-	"skinTone": "#f3d2b3",
-	"hairStyle": "girl_long",
+	"base": "c4",
 	"hairColor": "original",
-	"eyeStyle": "cute",
-	"blush": true,
-	"topStyle": "hoodie",
-	"topColor": "#a78bfa",
-	"bottomColor": "#334155",
-	"shoeColor": "#f8fafc",
-	"accessory": "none",
+	"skinTone": "original",
+	"topColor": "original",
+	"bottomColor": "original",
 }
 
-const SKIN_TONES: Array = [
-	{"label": "Sáng hồng", "color": "#fbe0cc"},
-	{"label": "Tự nhiên", "color": "#f3d2b3"},
-	{"label": "Ấm áp", "color": "#e5b88b"},
-	{"label": "Mật ong", "color": "#c98e5b"},
-	{"label": "Nâu ấm", "color": "#9c643c"},
-	{"label": "Pastel", "color": "#e2d4f0"},
-]
+# Avatar tự tạo lưu từ bản trước 1.0.17 chỉ có tên kiểu tóc.
+const LEGACY_HAIR_LOOKS: Dictionary = {
+	"girl_long": "c4", "long": "c4", "girl_ponytail": "c10", "ponytail": "c10",
+	"girl_bob": "c5", "bob": "c5", "bun": "c6", "spiky": "c3", "short": "c2", "none": "c1",
+}
 
-const SPRITE_HAIR_STYLES: Array = [
-	"girl_long",
-	"girl_ponytail",
-	"girl_bob",
-]
-
-const HAIR_STYLES: Array = [
-	{"id": "girl_long", "label": "Nữ tóc dài"},
-	{"id": "girl_ponytail", "label": "Nữ buộc cao"},
-	{"id": "girl_bob", "label": "Nữ tóc ngắn"},
-	{"id": "short", "label": "Tóc ngắn"},
-	{"id": "bob", "label": "Tóc bob"},
-	{"id": "ponytail", "label": "Đuôi ngựa"},
-	{"id": "spiky", "label": "Tóc dựng"},
-	{"id": "bun", "label": "Búi củ tỏi"},
-	{"id": "long", "label": "Tóc dài"},
-	{"id": "none", "label": "Tối giản"},
-]
-
-const HAIR_COLORS: Array = [
-	"original",
-	"#272026",
-	"#5c3a21",
-	"#c48a47",
-	"#f472b6",
-	"#a78bfa",
-	"#38bdf8",
-	"#34d399",
-	"#e2e8f0",
-	"#be123c",
-]
-
-const EYE_STYLES: Array = [
-	{"id": "cute", "label": "Tròn cute"},
-	{"id": "happy", "label": "Mắt cười"},
-	{"id": "cool", "label": "Ngầu"},
-	{"id": "sleepy", "label": "Buồn ngủ"},
-	{"id": "wink", "label": "Nháy mắt"},
-]
-
-const TOP_STYLES: Array = [
-	{"id": "hoodie", "label": "Hoodie"},
-	{"id": "tshirt", "label": "Áo phông"},
-	{"id": "sweater", "label": "Áo len"},
-	{"id": "cardigan", "label": "Cardigan"},
-	{"id": "dress", "label": "Váy liền"},
-]
-
-const CLOTHING_COLORS: Array = [
-	"#f472b6",
-	"#a78bfa",
-	"#38bdf8",
-	"#34d399",
-	"#fbbf24",
-	"#fb7185",
-	"#334155",
-	"#1e293b",
-	"#f8fafc",
-	"#7c2d12",
-]
-
-const ACCESSORIES: Array = [
-	{"id": "none", "label": "Không"},
-	{"id": "headphones", "label": "Tai nghe"},
-	{"id": "cat_ears", "label": "Tai mèo"},
-	{"id": "cap", "label": "Mũ lưỡi trai"},
-	{"id": "beanie", "label": "Mũ len"},
-	{"id": "glasses", "label": "Kính cận"},
-	{"id": "bow", "label": "Nơ xinh"},
+const AVATAR_COLORS: Array = [
+	{"key": "hairColor", "label": "Tóc", "colors": ["#2c2830", "#6b3d24", "#c48a47", "#eac46a", "#b8bcc6", "#d98a9c", "#a78bd0", "#5f9fc4", "#5da583", "#b5403c"]},
+	{"key": "skinTone", "label": "Da", "colors": ["#fbe0cc", "#f3cdb0", "#e5b88b", "#c98e5b", "#9c643c", "#6e432a"]},
+	{"key": "topColor", "label": "Áo", "colors": ["#efe3c8", "#e79aa6", "#c9694f", "#d99a45", "#7f9c7c", "#6fa3c4", "#8f7cb8", "#39436a", "#4a4650", "#f4f1ec"]},
+	{"key": "bottomColor", "label": "Quần", "colors": ["#2f2c36", "#39436a", "#5d7f9e", "#5a5f45", "#8a6248", "#c7a98a", "#7d6a94", "#a34e4a", "#d9d4cc"]},
 ]
 
 const ISO_CHARACTER_IDS: Array = [
@@ -133,97 +61,18 @@ const ISO_CHARACTER_IDS: Array = [
 ]
 
 const CHARACTER_SKINS: Array = [
-	{
-		"id": "custom",
-		"name": "Tự Tạo Avatar",
-		"subtitle": "Tùy biến tóc, mắt, áo & phụ kiện",
-		"avatar": "res://sprites/characters/base/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c7",
-		"name": "Kaito",
-		"subtitle": "Tóc tím • Hoodie xanh rêu",
-		"avatar": "res://sprites/characters/c7/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c8",
-		"name": "Bách",
-		"subtitle": "Tóc xoăn • Cardigan vàng",
-		"avatar": "res://sprites/characters/c8/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c9",
-		"name": "Sora",
-		"subtitle": "Tóc bạch kim • Áo Varsity",
-		"avatar": "res://sprites/characters/c9/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c10",
-		"name": "Na",
-		"subtitle": "Tóc đuôi ngựa • Áo hồng phấn",
-		"avatar": "res://sprites/characters/c10/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c11",
-		"name": "Hân",
-		"subtitle": "Kính tròn • Ghi-lê nâu",
-		"avatar": "res://sprites/characters/c11/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c12",
-		"name": "An",
-		"subtitle": "Tóc tết • Khoác bò xanh",
-		"avatar": "res://sprites/characters/c12/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c1",
-		"name": "Minh",
-		"subtitle": "Tóc đen • Áo len kem",
-		"avatar": "res://sprites/characters/c1/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c2",
-		"name": "Khoa",
-		"subtitle": "Tóc nâu rẽ ngôi • Điềm đạm",
-		"avatar": "res://sprites/characters/c2/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c3",
-		"name": "Leo",
-		"subtitle": "Tóc vàng • Kính tròn",
-		"avatar": "res://sprites/characters/c3/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c4",
-		"name": "Linh",
-		"subtitle": "Tóc đen dài • Dịu dàng",
-		"avatar": "res://sprites/characters/c4/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c5",
-		"name": "Vy",
-		"subtitle": "Tóc bob nâu • Ấm áp",
-		"avatar": "res://sprites/characters/c5/avatar.png",
-		"isModularIso": true,
-	},
-	{
-		"id": "c6",
-		"name": "Miu",
-		"subtitle": "Tóc búi • Kính tròn",
-		"avatar": "res://sprites/characters/c6/avatar.png",
-		"isModularIso": true,
-	},
+	{"id": "c1", "name": "Minh"},
+	{"id": "c2", "name": "Khoa"},
+	{"id": "c3", "name": "Leo"},
+	{"id": "c4", "name": "Linh"},
+	{"id": "c5", "name": "Vy"},
+	{"id": "c6", "name": "Miu"},
+	{"id": "c7", "name": "Kaito"},
+	{"id": "c8", "name": "Bách"},
+	{"id": "c9", "name": "Sora"},
+	{"id": "c10", "name": "Na"},
+	{"id": "c11", "name": "Hân"},
+	{"id": "c12", "name": "An"},
 ]
 
 const CATALOG_ITEMS: Array = [
@@ -232,7 +81,7 @@ const CATALOG_ITEMS: Array = [
 	# ===================================================================
 	{
 		"id": "main_door_b",
-		"name": "Cửa Chính (Quay Trái)",
+		"name": "Cửa chính (quay trái)",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/interior/main_door_b_closed.png",
@@ -243,7 +92,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "main_door_t",
-		"name": "Cửa Chính (Quay Phải)",
+		"name": "Cửa chính (quay phải)",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/interior/main_door_t_closed.png",
@@ -254,7 +103,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "sofa_iso",
-		"name": "Sofa Nỉ Góc Nghiêng",
+		"name": "Sofa nỉ góc nghiêng",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/sofa_iso.png",
@@ -265,28 +114,28 @@ const CATALOG_ITEMS: Array = [
 		],
 		"scale": 0.76,
 		"seatSlots": [
-			{"id": "sofa_1", "offsetGx": -0.42, "offsetGy": 0.14, "activity": "chill_sofa", "label": "Ngồi Chill (Trái)", "facing": "sw"},
-			{"id": "sofa_2", "offsetGx": 0.42, "offsetGy": 0.14, "activity": "chill_sofa", "label": "Ngồi Chill (Phải)", "facing": "sw"},
+			{"id": "sofa_1", "offsetGx": -0.25, "offsetGy": 0.31, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_2", "offsetGx": 0.42, "offsetGy": 0.14, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa 2 người ngồi chill cùng nhau.",
 	},
 	{
 		"id": "sofa_straight",
-		"name": "Sofa Băng Ngang",
+		"name": "Sofa băng ngang",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/sofa_straight.png",
 		"footprint": {"w": 2, "h": 1},
 		"scale": 0.68,
 		"seatSlots": [
-			{"id": "sofa_s1", "offsetGx": -0.4, "offsetGy": 0.1, "activity": "chill_sofa", "label": "Ngồi Sofa (Trái)", "facing": "se"},
-			{"id": "sofa_s2", "offsetGx": 0.4, "offsetGy": 0.1, "activity": "chill_sofa", "label": "Ngồi Sofa (Phải)", "facing": "se"},
+			{"id": "sofa_s1", "offsetGx": -0.125, "offsetGy": 0.625, "activity": "chill_sofa", "facing": "se"},
+			{"id": "sofa_s2", "offsetGx": 0.625, "offsetGy": -0.125, "activity": "chill_sofa", "facing": "se"},
 		],
 		"description": "Ghế sofa ngang êm ái cho góc phòng khách.",
 	},
 	{
 		"id": "table_glass_round_1",
-		"name": "Bàn Trà Kính Tròn",
+		"name": "Bàn trà kính tròn",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/table_glass_round_1.png",
@@ -298,7 +147,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "table_glass_round_2",
-		"name": "Bàn Kính Thấp",
+		"name": "Bàn kính thấp",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/table_glass_round_2.png",
@@ -310,7 +159,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "cabinet_tall",
-		"name": "Tủ Đồ Cao",
+		"name": "Tủ đồ cao",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/cabinet_tall.png",
@@ -322,7 +171,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "cabinet_shoes",
-		"name": "Kệ Giày Sảnh Vào",
+		"name": "Kệ giày sảnh vào",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/cabinet_shoes.png",
@@ -334,7 +183,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "metal_shelf",
-		"name": "Kệ Sắt Đứng",
+		"name": "Kệ sắt đứng",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/metal_shelf.png",
@@ -346,7 +195,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "watermelon_mat",
-		"name": "Thảm Dưa Hấu",
+		"name": "Thảm dưa hấu",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/watermelon_mat.png",
@@ -354,13 +203,13 @@ const CATALOG_ITEMS: Array = [
 		"scale": 0.75,
 		"walkable": true,
 		"seatSlots": [
-			{"id": "mat_1", "offsetGx": 0, "offsetGy": 0, "activity": "sit_floor", "label": "Ngồi Bệt Trên Thảm", "facing": "se"},
+			{"id": "mat_1", "offsetGx": 0, "offsetGy": 0, "activity": "sit_floor", "facing": "se"},
 		],
 		"description": "Thảm tròn dưa hấu êm ái — có thể đi lên hoặc ngồi chill.",
 	},
 	{
 		"id": "altar",
-		"name": "Bàn Thờ Ấm Cúng",
+		"name": "Bàn thờ ấm cúng",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/altar.png",
@@ -373,7 +222,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "window_curtains",
-		"name": "Cửa Sổ Rèm Vải",
+		"name": "Cửa sổ rèm vải",
 		"category": "living_room",
 		"placement": "wall",
 		"sprite": "res://sprites/living_room/window_curtains.png",
@@ -386,7 +235,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "sunburst_clock",
-		"name": "Đồng Hồ Mặt Trời",
+		"name": "Đồng hồ mặt trời",
 		"category": "living_room",
 		"placement": "wall",
 		"sprite": "res://sprites/living_room/sunburst_clock.png",
@@ -402,7 +251,7 @@ const CATALOG_ITEMS: Array = [
 	# ===================================================================
 	{
 		"id": "double_desk",
-		"name": "Bàn Làm Việc Gỗ",
+		"name": "Bàn làm việc gỗ",
 		"category": "workspace",
 		"placement": "floor",
 		"sprite": "res://sprites/workspace/double_desk.png",
@@ -415,46 +264,46 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "chair_front",
-		"name": "Ghế Công Thái Học (Hướng Bàn)",
+		"name": "Ghế công thái học (hướng bàn)",
 		"category": "workspace",
 		"placement": "floor",
 		"sprite": "res://sprites/workspace/chair_front.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": 0.34,
 		"seatSlots": [
-			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0.0, "activity": "focus_desk", "label": "Ngồi Focus", "facing": "nw"},
+			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0.0, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế công thái học quay hướng bàn — bấm vào để vào trạng thái Focus!",
 	},
 	{
 		"id": "chair_side",
-		"name": "Ghế Công Thái Học (Góc Nghiêng)",
+		"name": "Ghế công thái học (góc nghiêng)",
 		"category": "workspace",
 		"placement": "floor",
 		"sprite": "res://sprites/workspace/chair_side.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": 0.34,
 		"seatSlots": [
-			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0.0, "activity": "focus_desk", "label": "Ngồi Focus", "facing": "ne"},
+			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0.0, "activity": "focus_desk", "facing": "ne"},
 		],
 		"description": "Ghế công thái học góc nghiêng.",
 	},
 	{
 		"id": "chair_back",
-		"name": "Ghế Công Thái Học (Hướng Ngoài)",
+		"name": "Ghế công thái học (hướng ngoài)",
 		"category": "workspace",
 		"placement": "floor",
 		"sprite": "res://sprites/workspace/chair_back.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": 0.34,
 		"seatSlots": [
-			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0.0, "activity": "focus_desk", "label": "Ngồi Focus", "facing": "se"},
+			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0.0, "activity": "focus_desk", "facing": "se"},
 		],
 		"description": "Ghế công thái học quay mặt về phía camera.",
 	},
 	{
 		"id": "monitors",
-		"name": "Màn Hình Kép Setup",
+		"name": "Màn hình kép setup",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/monitors.png",
@@ -465,7 +314,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "laptops",
-		"name": "Laptop Học Bài",
+		"name": "Laptop học bài",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/laptops.png",
@@ -476,7 +325,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "mouse_keyboards",
-		"name": "Bộ Bàn Phím Cơ & Chuột",
+		"name": "Bộ bàn phím cơ và chuột",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/mouse_keyboards.png",
@@ -486,7 +335,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "desk_lamp",
-		"name": "Đèn Bàn Học Cổ Điển",
+		"name": "Đèn bàn học cổ điển",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/desk_lamp.png",
@@ -497,7 +346,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "drawing_tablet",
-		"name": "Bảng Vẽ Đồ Họa & Bút",
+		"name": "Bảng vẽ đồ họa và bút",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/drawing_tablet.png",
@@ -507,7 +356,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "coffee_mug",
-		"name": "Cốc Cà Phê Nóng",
+		"name": "Cốc cà phê nóng",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/coffee_mug.png",
@@ -517,7 +366,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "pen_holder",
-		"name": "Ống Đựng Bút & Kéo",
+		"name": "Ống đựng bút và kéo",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/pen_holder.png",
@@ -527,7 +376,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "desk_plant",
-		"name": "Chậu Cây Mini Để Bàn",
+		"name": "Chậu cây mini để bàn",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/desk_plant.png",
@@ -537,7 +386,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "book_stack",
-		"name": "Chồng Sách Học Tập",
+		"name": "Chồng sách học tập",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/book_stack.png",
@@ -547,7 +396,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "open_book",
-		"name": "Sách Mở Ghi Chép",
+		"name": "Sách mở ghi chép",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/open_book.png",
@@ -557,7 +406,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "sticky_notes",
-		"name": "Giấy Note & Sổ Tay",
+		"name": "Giấy note và sổ tay",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/sticky_notes.png",
@@ -567,7 +416,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "desk_clock",
-		"name": "Đồng Hồ Bàn & Trà",
+		"name": "Đồng hồ bàn và trà",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/desk_clock.png",
@@ -577,7 +426,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "desk_bunny",
-		"name": "Thỏ Trắng Để Bàn",
+		"name": "Thỏ trắng để bàn",
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/desk_bunny.png",
@@ -587,7 +436,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "ac_unit",
-		"name": "Điều Hòa Treo Tường",
+		"name": "Điều hòa treo tường",
 		"category": "workspace",
 		"placement": "wall",
 		"sprite": "res://sprites/workspace/ac_unit.png",
@@ -599,7 +448,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "pegboard",
-		"name": "Bảng Pegboard Treo Đồ",
+		"name": "Bảng pegboard treo đồ",
 		"category": "workspace",
 		"placement": "wall",
 		"sprite": "res://sprites/workspace/pegboard.png",
@@ -611,7 +460,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "wire_grid",
-		"name": "Khung Lưới Ảnh Kỷ Niệm",
+		"name": "Khung lưới ảnh kỷ niệm",
 		"category": "workspace",
 		"placement": "wall",
 		"sprite": "res://sprites/workspace/wire_grid.png",
@@ -623,7 +472,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "hanging_decor",
-		"name": "Dây Đèn & Đồ Treo Tường",
+		"name": "Dây đèn và đồ treo tường",
 		"category": "workspace",
 		"placement": "wall",
 		"sprite": "res://sprites/workspace/hanging_decor.png",
@@ -640,7 +489,7 @@ const CATALOG_ITEMS: Array = [
 	# ===================================================================
 	{
 		"id": "fridge",
-		"name": "Tủ Lạnh Hai Cánh",
+		"name": "Tủ lạnh hai cánh",
 		"category": "kitchen",
 		"placement": "floor",
 		"sprite": "res://sprites/kitchen/fridge_closed.png",
@@ -652,7 +501,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "l_counter",
-		"name": "Quầy Bếp Chữ L",
+		"name": "Quầy bếp chữ L",
 		"category": "kitchen",
 		"placement": "floor",
 		"sprite": "res://sprites/kitchen/l_counter.png",
@@ -670,7 +519,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "stove_counter",
-		"name": "Bếp Nấu Ăn",
+		"name": "Bếp nấu ăn",
 		"category": "kitchen",
 		"placement": "floor",
 		"sprite": "res://sprites/kitchen/stove_counter.png",
@@ -687,7 +536,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "upper_cabinets",
-		"name": "Tủ Bếp Treo Trên",
+		"name": "Tủ bếp treo trên",
 		"category": "kitchen",
 		"placement": "wall",
 		"sprite": "res://sprites/kitchen/upper_cabinets.png",
@@ -699,7 +548,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "window_kitchen",
-		"name": "Cửa Sổ Bếp",
+		"name": "Cửa sổ bếp",
 		"category": "kitchen",
 		"placement": "wall",
 		"sprite": "res://sprites/kitchen/window_closed.png",
@@ -713,7 +562,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "kitchen_props",
-		"name": "Bộ Nồi & Dụng Cụ Bếp",
+		"name": "Bộ nồi và dụng cụ bếp",
 		"category": "kitchen",
 		"placement": "surface",
 		"sprite": "res://sprites/kitchen/kitchen_props.png",
@@ -727,7 +576,7 @@ const CATALOG_ITEMS: Array = [
 	# ===================================================================
 	{
 		"id": "bathroom_door",
-		"name": "Cửa Phòng Tắm",
+		"name": "Cửa phòng tắm",
 		"category": "bathroom",
 		"placement": "floor",
 		"sprite": "res://sprites/bathroom/bathroom_door.png",
@@ -737,7 +586,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "glass_partition",
-		"name": "Vách Kính Phòng Tắm",
+		"name": "Vách kính phòng tắm",
 		"category": "bathroom",
 		"placement": "floor",
 		"sprite": "res://sprites/bathroom/glass_partition.png",
@@ -747,7 +596,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "vanity",
-		"name": "Tủ Lavabo & Gương",
+		"name": "Tủ lavabo và gương",
 		"category": "bathroom",
 		"placement": "floor",
 		"sprite": "res://sprites/bathroom/vanity.png",
@@ -761,7 +610,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "toilet",
-		"name": "Bồn Cầu Thông Minh",
+		"name": "Bồn cầu thông minh",
 		"category": "bathroom",
 		"placement": "floor",
 		"sprite": "res://sprites/bathroom/toilet_closed.png",
@@ -772,7 +621,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "shower_set",
-		"name": "Bộ Vòi Sen Tắm",
+		"name": "Bộ vòi sen tắm",
 		"category": "bathroom",
 		"placement": "wall",
 		"sprite": "res://sprites/bathroom/shower_set.png",
@@ -784,7 +633,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "heat_lamp",
-		"name": "Đèn Sưởi Nhà Tắm",
+		"name": "Đèn sưởi nhà tắm",
 		"category": "bathroom",
 		"placement": "wall",
 		"sprite": "res://sprites/bathroom/heat_lamp_off.png",
@@ -798,7 +647,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "trash_bin",
-		"name": "Thùng Rác Nhỏ",
+		"name": "Thùng rác nhỏ",
 		"category": "bathroom",
 		"placement": "floor",
 		"sprite": "res://sprites/bathroom/trash_bin.png",
@@ -812,7 +661,7 @@ const CATALOG_ITEMS: Array = [
 	# ===================================================================
 	{
 		"id": "prop_bunny_heart",
-		"name": "Thỏ Bông Ôm Tim",
+		"name": "Thỏ bông ôm tim",
 		"category": "decor",
 		"placement": "surface",
 		"sprite": "res://sprites/character/prop_bunny_heart.png",
@@ -823,7 +672,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "prop_gift_box",
-		"name": "Hộp Quà Nơ Đỏ",
+		"name": "Hộp quà nơ đỏ",
 		"category": "decor",
 		"placement": "surface",
 		"sprite": "res://sprites/character/prop_gift_box.png",
@@ -833,7 +682,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "prop_phone",
-		"name": "Điện Thoại Nhắn Tin",
+		"name": "Điện thoại nhắn tin",
 		"category": "decor",
 		"placement": "surface",
 		"sprite": "res://sprites/character/prop_phone.png",
@@ -844,7 +693,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "prop_glasses",
-		"name": "Kính Mắt Gọng Trong",
+		"name": "Kính mắt gọng trong",
 		"category": "decor",
 		"placement": "surface",
 		"sprite": "res://sprites/character/prop_glasses.png",
@@ -854,7 +703,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "sneakers",
-		"name": "Đôi Giày Thể Thao",
+		"name": "Đôi giày thể thao",
 		"category": "decor",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/sneakers.png",
@@ -865,7 +714,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "floor_clutter",
-		"name": "Đồ Tiện Ích Góc Phòng",
+		"name": "Đồ tiện ích góc phòng",
 		"category": "decor",
 		"placement": "floor",
 		"sprite": "res://sprites/workspace/floor_clutter.png",
@@ -1161,11 +1010,8 @@ func format_footprint_label(cat: Dictionary) -> String:
 		return "Tường %d ô" % w
 	var fp_cells: Array = cat.get("footprintCells", [])
 	if fp_cells.size() > 0 and fp_cells.size() != w * h:
-		return "Chữ L (%d ô)" % fp_cells.size()
-	var area := w * h
-	if area == 1:
-		return "1×1 ô"
-	return "%d×%d (%d ô)" % [w, h, area]
+		return "Chữ L, %d ô" % fp_cells.size()
+	return "%d×%d ô" % [w, h]
 
 
 func count_floor_tiles(floor_map: Array) -> int:
@@ -1564,17 +1410,6 @@ func is_iso_character(outfit: String) -> bool:
 	return ISO_CHARACTER_IDS.has(outfit)
 
 
-func is_sprite_hair_style(style: String) -> bool:
-	return SPRITE_HAIR_STYLES.has(style)
-
-
-func get_hair_sprite_path(style: String, is_back: bool) -> String:
-	if not is_sprite_hair_style(style):
-		return ""
-	var suffix := "nw" if is_back else "se"
-	return "res://sprites/characters/hair/%s_%s.png" % [style, suffix]
-
-
 func resolve_iso_character_frame(
 	outfit: String,
 	facing: String,
@@ -1587,8 +1422,8 @@ func resolve_iso_character_frame(
 	var flip_north := (facing == "ne")
 	var flip_south := (facing == "sw" or facing == "left")
 
-	var folder := "base" if safe_outfit == "custom" else safe_outfit
-	var base_dir := "res://sprites/characters/%s" % folder
+	# avatar tự phối chỉ lấy tên dáng từ đường dẫn này, ảnh do AvatarRenderer chọn
+	var base_dir := "res://sprites/characters/%s" % ("c4" if safe_outfit == "custom" else safe_outfit)
 
 	if activity == "focus_desk":
 		if is_north_side:

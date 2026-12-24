@@ -11,6 +11,7 @@ on:
       - "openspec/**"
       - "tools/**"
       - "server/**"
+      - "render.yaml"
       - ".agents/**"
       - ".claude/**"
       - ".gitignore"
