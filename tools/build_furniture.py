@@ -71,6 +71,41 @@ def drop_backdrop(img, lo=50, hi=82):
     return despeckle(Image.fromarray(a.astype(np.uint8)))
 
 
+def square(img, corner, left, right):
+    """Nắn món vẽ thoải hơn góc 2:1: dốc thêm `left`, `right` ở hai bên cạnh đứng phía trước (tại `corner` bề ngang)."""
+    a = np.array(img)
+    x0 = corner * img.width
+    up = [round((x0 - x) * left if x < x0 else (x - x0) * right) for x in range(img.width)]
+    out = np.zeros((img.height + max(up), img.width, 4), np.uint8)
+    for x, d in enumerate(up):
+        y = max(up) - d
+        out[y:y + img.height, x] = a[:, x]
+    return trim(Image.fromarray(out))
+
+
+def true_box(img, corners, depth, length, height):
+    """Đưa ba mặt của một món hình hộp về đúng khối 2:1 để đặt sát nhau thì liền hàng.
+
+    `corners`: nóc trái, nóc trước, nóc phải, nóc sau, đáy trái, đáy trước, đáy phải (tỉ lệ theo ảnh);
+    `depth`, `length`, `height`: cỡ khối theo pixel thành phẩm. Trả về ảnh to gấp 4 thành phẩm.
+    """
+    src = [(x * img.width, y * img.height) for x, y in corners]
+    base = depth / 2 + length / 2
+    fit = lambda x, y: (x * 4 + 8, (y + base + height) * 4 + 8)
+    dst = [fit(*p) for p in ((0, -depth / 2 - height), (depth, -height), (depth + length, -length / 2 - height),
+                             (length, -base - height), (0, -depth / 2), (depth, 0), (depth + length, -length / 2))]
+    size = ((depth + length) * 4 + 16, round(base + height) * 4 + 16)
+    out = Image.new("RGBA", size)
+    for face in ((1, 0, 2, 3), (1, 0, 5, 4), (1, 2, 5, 6)):  # nóc, hông, mặt trước: ba đỉnh đầu định phép biến đổi
+        m = np.array([(*dst[i], 1) for i in face[:3]])
+        to_src = [np.linalg.solve(m, np.array([src[i][k] for i in face[:3]])) for k in (0, 1)]
+        part = img.transform(size, Image.AFFINE, [*to_src[0], *to_src[1]], Image.BICUBIC)
+        mask = Image.new("L", size)
+        ImageDraw.Draw(mask).polygon([dst[i] for i in (face[0], face[1], face[3], face[2])], fill=255, outline=255)
+        out.paste(part, (0, 0), Image.composite(mask, Image.new("L", size), part.getchannel("A").point(lambda v: 255 * (v > 128))))
+    return trim(out)
+
+
 def shrink(img, scale, scale_y=None, glass=False):
     """Đưa ảnh về lưới pixel chung; `scale` là số đơn vị phòng trên một pixel ảnh gốc."""
     size = (max(1, round(img.width * scale / PX)), max(1, round(img.height * (scale_y or scale) / PX)))
@@ -546,10 +581,23 @@ def window_wall():
     return wall(img)
 
 
+# hai món cùng loại đặt sát nhau chỉ thẳng hàng khi cạnh dài đúng góc 2:1
+SQUARE = {
+    "reading_table": (0.30, 0.0, 0.12), "planter": (0.77, 0.07, 0.05),
+    "loveseat": (0.63, 0.09, 0.08), "coffee_bar": (0.74, 0.10, 0.0),
+}
+
+
 def main():
     (ROOT / "sprites/library").mkdir(exist_ok=True)
     for name, (sheet, box, k) in LIBRARY.items():
-        save(f"library/{name}", despeckle(shrink(despeckle(keyed(sheet, box)), k), 20))  # lần hai bỏ mảnh rời ra lúc thu nhỏ
+        img = despeckle(keyed(sheet, box))
+        if name == "bookcase":
+            corners = [(3, 148), (77, 190), (441, 38), (368, 3), (3, 527), (77, 557), (441, 403)]
+            img, k = true_box(img, [(x / 444, y / 560) for x, y in corners], 17, 96, 92), PX / 4
+        if name in SQUARE:
+            img = square(img, *SQUARE[name])
+        save(f"library/{name}", despeckle(shrink(img, k), 20))  # lần hai bỏ mảnh rời ra lúc thu nhỏ
     write("tiles/shelf_wall", shelf_wall())
     write("tiles/window_wall", window_wall())
     for name, k in PLAIN.items():

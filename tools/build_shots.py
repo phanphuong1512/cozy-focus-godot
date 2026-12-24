@@ -75,6 +75,7 @@ for m in ("day", "sunset", "night"):
     save(shot(f"menu_{m}"), MENU / f"menu_{m}.webp")
 save(shot("card_shared").crop((150, 40, 1110, 520)), MENU / "card_shared.webp")
 save(shot("card_personal").crop((130, 0, 930, 440)), MENU / "card_personal.webp")
+save(shot("library"), DOCS / "library.webp")
 save(cover(), DOCS / "cover.webp")
 save(light(), DOCS / "light.webp")
 save(cast(), DOCS / "cast.webp")

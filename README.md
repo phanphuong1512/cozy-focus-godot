@@ -23,6 +23,12 @@ Cả phòng dùng chung một đồng hồ: 25 phút học, 5 phút nghỉ, 15 p
 
 Đi lại trong phòng, ngồi vào bàn, ngả lưng trên sofa hay ngồi bệt trên tấm thảm dưa hấu. Nhắn một câu, thả một trái tim, rồi quay lại học. Gửi mã phòng cho bạn bè để có phòng riêng của nhóm.
 
+## Thư viện chung nhiều tầng
+
+<img src="docs/images/library.webp" alt="Phòng chung là một thư viện nhiều tầng, các khu học nối nhau bằng cầu thang giữa những tháp sách">
+
+Phòng chung là một thư viện chín khu ở những độ cao khác nhau, nối bằng cầu thang và cầu. Chọn phòng yên lặng có vách ngăn, bàn dài trong phòng đọc, góc lò sưởi hay vườn treo; bấm vào một chiếc ghế là nhân vật tự đi tới.
+
 ## Căn phòng của bạn
 
 <img src="docs/images/build.webp" alt="Chế độ trang trí với kho đồ nội thất mở ở dưới màn hình">

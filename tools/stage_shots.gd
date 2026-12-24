@@ -79,16 +79,27 @@ func _init():
 		cam(1.05,-40,90); await snap("shot_mini"); s.mini_mode=false
 	if "menu" in want:
 		ui.visible=false; room._avatar_ui_layer.visible=false
-		cam(1.12,430,130)
+		# phòng chung: ngồi rải ở các khu, cứ ba ghế thì một người
+		L=gd.create_default_room_layout("GENERAL","k"); s.layout=L; s.players.clear()
+		var names=["Minh","Linh","Kaito","Vy","Khoa","Sora","Hân","Leo","Miu","Na","Bảo","An"]; var k=0; var c=0
+		for it in L["items"]:
+			if not (gd.get_catalog_item(it["catalogId"]).get("seatSlots",[]) as Array).is_empty():
+				if k%3==0: seat(names[c%12]+str(c),"c%d"%(c%12+1),it); c+=1
+				k+=1
+		person("Minh","c1",19.5,22.5,"se"); person("Na","c10",17.5,17.4,"ne")
+		s.layout_changed.emit(); s.players_changed.emit(); await create_timer(.4).timeout
+		var at=func(z,gx,gy,h,px,py): cam(z,px-gd.grid_to_screen(gx,gy).x*z,py+root.get_visible_rect().size.y*.28-(gd.grid_to_screen(gx,gy).y-h)*z)
+		at.call(.62,17.5,13.5,135,300,20)
 		for m in ["day","sunset","night"]:
 			L["lightingMode"]=m; s.layout_changed.emit(); await snap("menu_"+m)
+		at.call(.5,17,15,100,0,0); L["lightingMode"]="day"; s.layout_changed.emit(); await snap("library")
 		L["lightingMode"]="sunset"; s.layout_changed.emit(); root.size=Vector2i(1200,560)
 		for i2 in 3: await process_frame
-		cam(1.3,-40,-10); await snap("card_shared")
+		at.call(1.0,17,12,135,0,-20); await snap("card_shared")
 		var pl=gd.create_personal_room_layout("ROOM_X","k","Minh"); s.layout=pl; pl["lightingMode"]="sunset"; pl["wallTheme"]="cream"
 		s.players.clear(); var me=null
 		for it in pl["items"]:
 			if it["catalogId"]=="chair_front": me=it
 		seat("Minh","c1",me); s.layout_changed.emit(); s.players_changed.emit(); await create_timer(.3).timeout
-		cam(1.3,-60,-330); await snap("card_personal")
+		cam(1.2,-60,-240); await snap("card_personal")
 	quit()
