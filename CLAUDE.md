@@ -54,6 +54,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Đăng nhập Google: `google_login.gd` nhận token ở `http://127.0.0.1:38417/`, phải trùng Authorized redirect URI. Đừng quay lại trang `/auth/google/callback` của máy chủ: Safe Browsing đã gắn cờ nó.
 - File trong `sounds/` do `tools/build_audio.py` tạo ra; sửa script rồi dựng lại, đừng sửa file. Nguồn và giấy phép ghi ở `sounds/CREDITS.txt`.
 - Bộ cài Windows là `.github/windows/installer.nsi` (NSIS, thử bằng `wine`), chỉ gói file `_windows_x64.exe`; `latest.json` vẫn phải trỏ tới `_windows_x64.exe` vì app tự thay file, không chạy bộ cài. Cài cho riêng người dùng để thư mục ghi được.
+- File `.dmg` do `.github/macos/make_dmg.sh` gói từ `.app.zip` (dmgbuild; bản 1.6.5 không hiện nền trên macOS 15, giữ 2.0.0). Nền và ảnh bên bộ cài Windows do `tools/build_installer_art.py` vẽ; vị trí hai icon nằm ở cả script đó lẫn `dmg_settings.py`. Đừng đổi tên `cozy-focus-room.app`: người dùng kéo vào Applications phải đè được bản cũ.
 - Cập nhật trên Windows thay file bằng `_swap_windows_exe` (đổi tên `.exe` đang chạy rồi chép bản mới vào). Người dùng bản cũ vẫn chạy updater cũ, nên giữ `_finish_windows_update`: nó sửa ca bản mới bị mở từ `user://updates`.
 - Preset export gom mọi `*.json`, `*.png`, `*.wav` vào game. Thư mục công cụ chứa các đuôi này cần file `.gdignore`.
 

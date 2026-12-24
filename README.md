@@ -62,7 +62,7 @@ Game tự báo khi có bản mới, bấm một nút là cập nhật xong. Đă
 | Hệ điều hành | Tải file | Mở lần đầu |
 | :--- | :--- | :--- |
 | Windows 10/11, 64-bit | `CozyFocusRoom_<phiên bản>_windows_setup.exe` | Chọn thư mục rồi cài, sau đó mở game từ Start Menu hoặc desktop. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**. |
-| macOS, chip Apple và Intel | `CozyFocusRoom_<phiên bản>_universal.dmg` | Kéo vào Applications. Nếu macOS chặn, mở **System Settings → Privacy & Security** rồi bấm **Open Anyway**. |
+| macOS, chip Apple và Intel | `CozyFocusRoom_<phiên bản>_universal.dmg` | Mở file, kéo chú thỏ sang thư mục Applications ngay bên cạnh. Nếu macOS chặn, mở **System Settings → Privacy & Security** rồi bấm **Open Anyway**. |
 
 Cả hai nằm ở [trang phát hành mới nhất](https://github.com/phanphuong1512/cozy-focus-godot/releases/latest). Hệ điều hành cảnh báo vì game chưa mua chứng chỉ ký số. Muốn chạy thẳng không cần cài thì lấy file `_windows_x64.exe`.
 
