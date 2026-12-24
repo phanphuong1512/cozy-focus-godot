@@ -97,4 +97,4 @@ Mỗi lần push lên `main` là một lần phát hành cho người dùng, tr�
 
 ## Ghi công
 
-Hiệu ứng âm thanh và soundfont: xem [sounds/CREDITS.txt](sounds/CREDITS.txt). Font [Handjet](fonts/OFL-Handjet.txt), [VT323](fonts/OFL-VT323.txt) và [Nunito](fonts/OFL-Nunito.txt), giấy phép SIL Open Font.
+Hiệu ứng âm thanh và soundfont: xem [sounds/CREDITS.txt](sounds/CREDITS.txt). Font [Handjet](fonts/OFL-Handjet.txt), [VT323](fonts/OFL-VT323.txt) và [Nunito](fonts/OFL-Nunito.txt), giấy phép SIL Open Font. Icon: xem [sprites/ui/CREDITS.txt](sprites/ui/CREDITS.txt).

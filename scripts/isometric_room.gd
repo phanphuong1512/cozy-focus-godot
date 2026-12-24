@@ -287,10 +287,46 @@ func _door_wall(cat: Dictionary, gx: float, gy: float, flipped: bool) -> String:
 	return "R" if has_r else ""
 
 
+# Phòng lưu từ bản cũ có cửa đứng giữa nhà: dời về ô sát tường gần nhất còn trống.
+func _snap_door(gx: float, gy: float) -> Vector2:
+	var at := Vector2(floorf(gx), floorf(gy))
+	var floor_map: Array = GameStore.layout.get("floorMap", [])
+	var walls: Variant = GameStore.layout.get("walls")
+	var cells: Array[Vector2] = []
+	for y in range(floor_map.size()):
+		for x in range(str(floor_map[y]).length()):
+			var has_wall: bool = (walls.has("L:%d,%d" % [x, y]) or walls.has("R:%d,%d" % [x, y])) if walls is Array else (x == 0 or y == 0)
+			if has_wall and _floor_at(floor_map, x, y) != ".":
+				if Vector2(x, y) == at:
+					return at
+				cells.append(Vector2(x, y))
+	var taken := {}
+	for item in GameStore.layout.get("items", []):
+		if not (item is Dictionary) or str(item.get("layer", "")) != "floor":
+			continue
+		var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
+		if cat.is_empty() or bool(cat.get("walkable", false)):
+			continue
+		for c in GameData.get_item_occupied_cells(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), bool(item.get("flipped", false))):
+			for o in [Vector2(0.01, 0.01), Vector2(0.99, 0.01), Vector2(0.01, 0.99), Vector2(0.99, 0.99)]:
+				taken[(Vector2(float(c["gx"]), float(c["gy"])) + o).floor()] = true
+	var best := at
+	var best_d := INF
+	for c in cells:
+		var d := c.distance_squared_to(at) + (1000.0 if taken.has(c) else 0.0)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+
 # Cửa nằm đúng trên cạnh ô giáp tường chứ không giữa ô, đóng hay mở đều cùng một khung ảnh.
 func _door_placement(cat: Dictionary, gx: float, gy: float, flipped: bool) -> Dictionary:
-	var ox := floorf(gx)
-	var oy := floorf(gy)
+	var cell := _snap_door(gx, gy)
+	var ox := cell.x
+	var oy := cell.y
+	gx = ox
+	gy = oy
 	var side := _door_wall(cat, gx, gy, flipped)
 	var on_left := side == "L" or (side.is_empty() and (str(cat.get("id", "")) == "main_door_t") != flipped)
 	var mid := GameData.grid_to_screen(ox, oy + 0.5) if on_left else GameData.grid_to_screen(ox + 0.5, oy)
@@ -697,8 +733,9 @@ func _compute_placement_target(gx: float, gy: float, catalog_id: String, flipped
 	var origin_gy := snappedf(gy - float(max_dy + 1) * 0.5, 0.5)
 	var is_door := bool(cat.get("wallDoor", false))
 	if is_door:
-		origin_gx = floorf(gx)
-		origin_gy = floorf(gy)
+		var cell := _snap_door(gx, gy)
+		origin_gx = cell.x
+		origin_gy = cell.y
 
 	var solid_occupied: Dictionary = {}
 	for item in GameStore.layout.get("items", []):

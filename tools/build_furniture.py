@@ -422,6 +422,11 @@ def door(frame, leaf, glass, opened):
         return shade(leaf, (1.04 if (z * 7 + u // 5) % 23 else 0.93) * k)
 
     inner_w, inner_h = a1 - a0 - 2 * jamb + 1, top - jamb
+    for b in (0, 1):  # bề dày khuôn cửa, lấp kín khoảng giữa mặt khuôn và cánh
+        for a in range(a0, a1 + 1):
+            for z in range(0, top + 1):
+                if a < a0 + jamb or a > a1 - jamb or z >= inner_h:
+                    put(a, b, z, shade(frame, 0.5))
     for a in range(a0 + jamb, a1 - jamb + 1):
         for z in range(0, inner_h):
             if opened:  # hành lang bên ngoài: tối ở trên, có vệt sáng hắt xuống sàn

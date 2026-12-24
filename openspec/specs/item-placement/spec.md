@@ -42,11 +42,15 @@ Nhân vật SHALL không đi xuyên đồ sàn, trừ đồ `walkable` và đồ
 - **THEN** nhân vật trượt theo trục còn trống
 
 ### Requirement: Cửa gắn vào tường
-Hệ thống SHALL chỉ cho đặt đồ `wallDoor` ở ô sát tường và SHALL vẽ cửa áp vào tường đó.
+Hệ thống SHALL luôn đưa đồ `wallDoor` về ô sát tường gần nhất còn trống và SHALL vẽ cửa áp vào tường đó.
 
 #### Scenario: Đặt cửa giữa phòng
-- **WHEN** ô được chọn không sát tường
-- **THEN** vị trí không hợp lệ và gợi ý nói cửa cần gắn vào ô sát tường
+- **WHEN** người chơi rê cửa ở giữa phòng
+- **THEN** cửa bám vào ô sát tường gần nhất
+
+#### Scenario: Phòng lưu từ bản cũ
+- **WHEN** cửa đã lưu ở ô không giáp tường
+- **THEN** cửa hiện ở ô sát tường gần nhất còn trống
 
 ### Requirement: Bề ngang của nhân vật
 Nhân vật SHALL không vào được khe hẹp hơn thân mình.
