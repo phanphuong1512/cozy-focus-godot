@@ -85,7 +85,7 @@ const PREVIEW_FACINGS: Array = [
 ]
 
 const AUDIO_CHANNELS: Array = [
-	{"id": "bgm", "label": "Nhạc Lo-Fi Chill", "icon": "music", "color": "#f4c274"},
+	{"id": "bgm", "label": "Nhạc Piano", "icon": "music", "color": "#f4c274"},
 	{"id": "rain", "label": "Tiếng Mưa Rơi", "icon": "rain", "color": "#8ec5e8"},
 	{"id": "fire", "label": "Lửa Trại Ấm", "icon": "fire", "color": "#e88856"},
 	{"id": "keyboard", "label": "Phím Cơ ASMR", "icon": "keyboard", "color": "#cfb89e"},

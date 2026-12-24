@@ -3,17 +3,17 @@ extends Node
 const MIX_RATE: int = 22050
 const LOOP_SECONDS: float = 3.5
 const MUSIC: Array = ["music_1", "music_2", "music_3"]
-const MUSIC_GAP_SECONDS: float = 2.5
+const MUSIC_GAP_SECONDS: float = 14.0
 const FADE_SECONDS: float = 0.6
 
 # tên -> [âm lượng, độ lệch cao độ ngẫu nhiên, số biến thể (0 = một file không đánh số)]
 const SFX: Dictionary = {
-	"step": [0.16, 1.05, 4],
+	"step": [0.16, 1.10, 4],
 	"sit": [0.40, 1.05, 0],
 	"stand": [0.26, 1.05, 0],
-	"place": [0.50, 1.06, 0],
-	"remove": [0.35, 1.05, 0],
-	"tile": [0.35, 1.08, 0],
+	"place": [0.50, 1.12, 0],
+	"remove": [0.42, 1.12, 0],
+	"tile": [0.38, 1.12, 0],
 	"switch": [0.35, 1.03, 0],
 	"tap": [0.25, 1.03, 0],
 	"chat": [0.28, 1.06, 0],
