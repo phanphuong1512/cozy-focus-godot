@@ -4,7 +4,11 @@ on:
     branches: ["claude/gallant-einstein-rh0w4j"]
 jobs:
   dmg:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -19,4 +23,4 @@ jobs:
           screencapture -x shot.png || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shot, path: shot.png }
+        with: { name: "shot-${{ matrix.os }}", path: shot.png }
