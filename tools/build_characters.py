@@ -24,7 +24,19 @@ ROOT = Path(__file__).resolve().parent.parent
 FRAMES = ["idle_se", "idle_nw", "walk_se_0", "walk_se_1", "walk_se_2", "walk_se_3", "walk_nw_0", "walk_nw_1",
           "walk_nw_2", "walk_nw_3", "sit_typing_se", "sit_typing_nw", "sit_chill_se", "sit_floor_se"]
 # ảnh gốc vẽ ngược hướng so với tên dáng
-MIRRORED = {("c1", "sit_chill_se"), ("c1", "sit_floor_se"), ("c10", "sit_typing_nw")}
+MIRRORED = {
+    "c1": "sit_chill_se sit_floor_se walk_se_0 walk_se_1 idle_nw",
+    "c2": "idle_se walk_se_0 sit_floor_se idle_nw walk_nw_0",
+    "c3": "walk_nw_1 walk_nw_2 walk_nw_3",
+    "c4": "sit_floor_se",
+    "c5": "idle_nw walk_nw_2 walk_nw_3",
+    "c6": "sit_floor_se walk_nw_1 walk_nw_2 walk_nw_3",
+    "c7": "walk_nw_1",
+    "c8": "idle_se",
+    "c9": "idle_se idle_nw walk_nw_2 walk_nw_3",
+    "c10": "sit_typing_nw idle_nw",
+    "c12": "idle_nw",
+}
 HAIR, SKIN, TOP, BOTTOM = 1, 2, 3, 4
 CREAM = "f4e9d0 e2d3ba c9b4a5 d3c3a8 b8a68e"
 FAIR = "f3c5a8 e0ab90 be9584"
@@ -146,16 +158,30 @@ def segment(a, seeds, holding):
     return mask
 
 
+def steady(a, mask, idle):
+    """Dời khung đi để đầu đứng đúng chỗ như dáng đứng, nếu không nhân vật lắc ngang mỗi bước."""
+    top, idle_top = (int(np.where(i[..., 3] > 0)[0].min()) for i in (a, idle))
+    ref = idle[idle_top : idle_top + 80].astype(int)
+    head = a[top : top + 80].astype(int)
+    dx = min(range(-12, 13, 2), key=lambda d: (np.abs(np.roll(head, d, 1) - ref).mean(), abs(d)))
+    return np.roll(a, dx, 1), np.roll(mask, dx, 1)
+
+
 def main():
     preview = []
     for char, seeds in SEEDS.items():
         out = ROOT / "sprites/characters" / char
         masks = []
+        idles = {}
         for name in FRAMES:
             a = clean(source(char, name))
             mask = segment(a, seeds, name == "sit_chill_se")
-            if (char, name) in MIRRORED:
+            if name in MIRRORED.get(char, "").split():
                 a, mask = a[:, ::-1], mask[:, ::-1]
+            if name.startswith("idle"):
+                idles[name[5:7]] = a
+            elif name.startswith("walk"):
+                a, mask = steady(a, mask, idles[name[5:7]])
             Image.fromarray(a).save(out / f"{name}.png", optimize=True)
             masks.append(mask)
             if (char, name) == ("c4", "sit_chill_se"):  # cuốn sách đen chạm vào tóc đen
