@@ -23,6 +23,8 @@ SOURCE = "24427ae"
 ROOT = Path(__file__).resolve().parent.parent
 FRAMES = ["idle_se", "idle_nw", "walk_se_0", "walk_se_1", "walk_se_2", "walk_se_3", "walk_nw_0", "walk_nw_1",
           "walk_nw_2", "walk_nw_3", "sit_typing_se", "sit_typing_nw", "sit_chill_se", "sit_floor_se"]
+# ảnh gốc vẽ ngược hướng so với tên dáng
+MIRRORED = {("c1", "sit_chill_se"), ("c1", "sit_floor_se"), ("c10", "sit_typing_nw")}
 HAIR, SKIN, TOP, BOTTOM = 1, 2, 3, 4
 CREAM = "f4e9d0 e2d3ba c9b4a5 d3c3a8 b8a68e"
 FAIR = "f3c5a8 e0ab90 be9584"
@@ -151,8 +153,11 @@ def main():
         masks = []
         for name in FRAMES:
             a = clean(source(char, name))
+            mask = segment(a, seeds, name == "sit_chill_se")
+            if (char, name) in MIRRORED:
+                a, mask = a[:, ::-1], mask[:, ::-1]
             Image.fromarray(a).save(out / f"{name}.png", optimize=True)
-            masks.append(segment(a, seeds, name == "sit_chill_se"))
+            masks.append(mask)
             if (char, name) == ("c4", "sit_chill_se"):  # cuốn sách đen chạm vào tóc đen
                 masks[-1][131:176, 64:148][np.isin(masks[-1][131:176, 64:148], (HAIR, BOTTOM))] = 0
             if len(sys.argv) > 1:

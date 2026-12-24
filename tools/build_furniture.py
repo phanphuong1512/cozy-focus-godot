@@ -1,0 +1,437 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pillow", "numpy"]
+# ///
+"""Dựng lại đồ nội thất từ ảnh gốc trong git: uv run tools/build_furniture.py
+
+Mọi món có cùng cỡ pixel (1 pixel = PX đơn vị phòng), cùng góc isometric 2:1 và cùng viền tối.
+Ảnh xuất ra phóng UP lần, nên "scale" trong CATALOG_ITEMS luôn là PX / UP = 0.3125.
+Hệ tọa độ khi vẽ khối: a dọc theo gx, b dọc theo gy, z hướng lên; TILE pixel là một cạnh ô.
+"""
+import io
+import subprocess
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = "a86449f"  # bản cuối còn ảnh gốc
+PX, UP, TILE = 1.25, 4, 48
+CLEAR = (0, 0, 0, 0)
+
+
+def load(name):
+    data = subprocess.run(["git", "show", f"{SOURCE}:sprites/{name}.png"],
+                          cwd=ROOT, check=True, capture_output=True).stdout
+    return Image.open(io.BytesIO(data)).convert("RGBA")
+
+
+def despeckle(img, keep=40):
+    """Bỏ các đốm rời nhỏ hơn `keep` pixel còn sót lại từ lúc tách nền."""
+    a = np.array(img)
+    todo = a[..., 3] > 40
+    h, w = todo.shape
+    for y0, x0 in zip(*np.nonzero(todo)):
+        if not todo[y0, x0]:
+            continue
+        todo[y0, x0] = False
+        stack, blob = [(y0, x0)], []
+        while stack:
+            y, x = stack.pop()
+            blob.append((y, x))
+            for ny in range(max(0, y - 1), min(h, y + 2)):
+                for nx in range(max(0, x - 1), min(w, x + 2)):
+                    if todo[ny, nx]:
+                        todo[ny, nx] = False
+                        stack.append((ny, nx))
+        if len(blob) < keep:
+            ys, xs = zip(*blob)
+            a[list(ys), list(xs)] = 0
+    return Image.fromarray(a)
+
+
+def drop_backdrop(img, lo=50, hi=82):
+    """Bỏ mảng xám của nền cũ còn kẹt trong lòng món đồ."""
+    a = np.array(img).astype(int)
+    rgb = a[..., :3]
+    grey = (np.ptp(rgb, axis=-1) < 9) & (rgb.mean(-1) > lo) & (rgb.mean(-1) < hi)
+    a[grey] = 0
+    return despeckle(Image.fromarray(a.astype(np.uint8)))
+
+
+def shrink(img, scale, scale_y=None, glass=False):
+    """Đưa ảnh về lưới pixel chung; `scale` là số đơn vị phòng trên một pixel ảnh gốc."""
+    size = (max(1, round(img.width * scale / PX)), max(1, round(img.height * (scale_y or scale) / PX)))
+    a = np.array(img).astype(float)
+    alpha = a[..., 3:] / 255
+    pre = Image.fromarray(np.concatenate([a[..., :3] * alpha, a[..., 3:]], -1).astype(np.uint8))
+    a = np.array(pre.resize(size, Image.BOX)).astype(float)
+    a[..., :3] = np.clip(a[..., :3] / np.maximum(a[..., 3:] / 255, 1e-3), 0, 255)
+    if glass:
+        a[a[..., 3] < 60] = 0
+    else:
+        a[..., 3] = np.where(a[..., 3] > 115, 255, 0)
+        a[a[..., 3] == 0] = 0
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def wall(img):
+    """Nghiêng ảnh vẽ thẳng mặt cho khớp tường phải (thấp dần về bên phải)."""
+    out = Image.new("RGBA", (img.width, img.height + img.width // 2))
+    for x in range(img.width):
+        out.paste(img.crop((x, 0, x + 1, img.height)), (x, x // 2))
+    return out
+
+
+def ground(img):
+    """Đặt ảnh nằm phẳng trên mặt bàn: cạnh ngang dọc theo a, cạnh dọc theo b."""
+    w, h = img.size
+    out = Image.new("RGBA", (w + h, (w + h) // 2 + 1))
+    for y in range(out.height):
+        for x in range(out.width):
+            a, b = (x - h) / 2 + y, y - (x - h) / 2
+            if 0 <= a < w and 0 <= b < h:
+                out.putpixel((x, y), img.getpixel((int(a), int(b))))
+    return out
+
+
+def trim(img):
+    return img.crop(img.getbbox())
+
+
+def outline(img):
+    """Làm tối pixel ngoài cùng để mọi món có cùng một kiểu viền."""
+    a = np.array(img).astype(float)
+    solid = np.pad(a[..., 3] > 0, 1)
+    inner = solid[:-2, 1:-1] & solid[2:, 1:-1] & solid[1:-1, :-2] & solid[1:-1, 2:]
+    edge = (a[..., 3] > 0) & ~inner
+    a[edge, :3] = a[edge, :3] * 0.28 + np.array([10, 7, 14])
+    a[edge, 3] = 255
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def save(name, img):
+    img = outline(trim(img))
+    write(name, img)
+    if name in FRONT:
+        mask = Image.new("L", img.size)
+        ImageDraw.Draw(mask).polygon([(x * img.width, y * img.height) for x, y in FRONT[name]], fill=255)
+        write(name + "_front", Image.composite(img, Image.new("RGBA", img.size), mask))
+
+
+def write(name, img):
+    img.resize((img.width * UP, img.height * UP), Image.NEAREST).save(ROOT / f"sprites/{name}.png", optimize=True)
+
+
+# --- vẽ khối ---------------------------------------------------------------
+
+def shade(c, k):
+    return tuple(min(255, int(v * k)) for v in c[:3]) + (255,)
+
+
+class Scene:
+    def __init__(self):
+        self.img = Image.new("RGBA", (400, 400))
+
+    def at(self, a, b, z=0):
+        return 200 + a - b, 250 + (a + b) / 2 - z
+
+    def box(self, a, b, z, la, lb, h, color, left=None, right=None, top=None, light="left"):
+        """Khối tại (a, b, z). left/right/top là ảnh phẳng (la×h, lb×h, la×lb), không có thì tô màu trơn."""
+        kl, kr = (0.98, 0.7) if light == "left" else (0.7, 0.98)
+        left = left or Image.new("RGBA", (la, h), shade(color, kl))
+        right = right or Image.new("RGBA", (lb, h), shade(color, kr))
+        top = top or Image.new("RGBA", (la, lb), shade(color, 1.22))
+        x0, y0 = self.at(a, b, z + h)
+        cap = ground(top)
+        self.img.alpha_composite(cap, (int(x0 - lb), int(y0)))
+        xv, yv = self.at(a + la, b + lb, z + h)
+        xv, yv = int(xv), int(yv)
+        for i in range(la):
+            self.img.alpha_composite(left.crop((i, 0, i + 1, h)), (xv - la + i, yv - (la - i) // 2))
+        for i in range(lb):
+            self.img.alpha_composite(right.crop((i, 0, i + 1, h)), (xv + i, yv - (i + 1) // 2))
+        d = ImageDraw.Draw(self.img)  # gờ sáng ở mép trên, gờ tối ở cạnh đứng
+        hi = shade(color, 1.45)
+        d.line([(xv - la, yv - la // 2), (xv, yv)], fill=hi)
+        d.line([(xv, yv), (xv + lb - 1, yv - lb // 2)], fill=hi)
+        d.line([(xv, yv + 1), (xv, yv + h - 1)], fill=shade(color, 0.55))
+
+    def stamp(self, img, a, b, z=0):
+        x, y = self.at(a, b, z)
+        self.img.alpha_composite(img, (int(x - img.width / 2), int(y - img.height)))
+
+
+def panels(w, h, color, rows, cols=2, k=1.0, handle=(214, 208, 196)):
+    """Mặt tủ: `rows` là chiều cao từng hàng (tỉ lệ); hàng thấp là ngăn kéo."""
+    c = shade(color, k)
+    img = Image.new("RGBA", (w, h), c)
+    d = ImageDraw.Draw(img)
+    y, total = 2, sum(rows)
+    for r in rows:
+        rh = round((h - 5) * r / total)
+        for i in range(cols):
+            x0, x1 = 2 + i * (w - 4) // cols, 1 + (i + 1) * (w - 4) // cols
+            d.rectangle((x0, y, x1, y + rh - 1), outline=shade(color, k * 0.5))
+            if rh > 12:
+                d.rectangle((x0 + 3, y + 3, x1 - 3, y + rh - 4), outline=shade(color, k * 0.72))
+                d.line((x0 + 4, y + rh - 5, x1 - 4, y + rh - 5), fill=shade(color, k * 1.25))
+                hx = x1 - 2 if i % 2 == 0 and cols > 1 else x0 + 2
+                d.line((hx, y + rh // 2 - 3, hx, y + rh // 2 + 3), fill=handle)
+            else:
+                m = (x0 + x1) // 2
+                d.line((m - 2, y + rh // 2, m + 2, y + rh // 2), fill=handle)
+        y += rh
+    d.rectangle((0, h - 3, w, h), fill=shade(color, k * 0.55))
+    return img
+
+
+def cabinet(lb, la, h, color, rows, cols=2):
+    s = Scene()
+    s.box(0, 0, 0, la, lb, h, color, right=panels(lb, h, color, rows, cols), light="right")
+    s.box(-1, -1, h, la + 2, lb + 2, 3, color, light="right")
+    return s
+
+
+def altar():
+    wood = (128, 44, 40)
+    s = cabinet(44, 30, 42, wood, [1, 3])
+    frame = Image.new("RGBA", (16, 20), (196, 150, 70, 255))
+    d = ImageDraw.Draw(frame)
+    d.rectangle((2, 2, 13, 17), fill=(236, 222, 190, 255))
+    d.ellipse((5, 5, 10, 10), fill=(120, 80, 60, 255))
+    d.rectangle((4, 11, 11, 17), fill=(120, 80, 60, 255))
+    s.box(2, 14, 45, 3, 16, 20, (170, 124, 56), right=frame, light="right")
+    for b in (7, 37):
+        s.box(12, b, 45, 4, 4, 9, (232, 214, 180), light="right")
+        flame = Image.new("RGBA", (3, 5), CLEAR)
+        ImageDraw.Draw(flame).ellipse((0, 0, 2, 4), fill=(255, 190, 70, 255))
+        s.stamp(flame, 14, b + 2, 54)
+    bowl = Image.new("RGBA", (14, 18), CLEAR)
+    d = ImageDraw.Draw(bowl)
+    for x in (5, 7, 9):
+        d.line((x, 1, x, 10), fill=(150, 96, 56, 255))
+        d.point((x, 1), fill=(255, 120, 60, 255))
+    d.ellipse((1, 9, 12, 17), fill=(208, 160, 70, 255))
+    d.ellipse((2, 8, 11, 11), fill=(120, 84, 50, 255))
+    s.stamp(bowl, 21, 25, 44)
+    return s.img
+
+
+def upper_cabinets():
+    cream = (226, 218, 190)
+    front = panels(92, 50, cream, [1], 4, 0.98, (120, 112, 100))
+    d = ImageDraw.Draw(front)
+    d.rectangle((25, 4, 45, 43), fill=(96, 104, 112, 255))  # ô kính để bát đĩa
+    for y in (22, 40):
+        d.line((25, y, 45, y), fill=(200, 200, 196, 255))
+        for x in range(27, 44, 4):
+            d.ellipse((x, y - 9, x + 3, y - 1), fill=(240, 240, 236, 255))
+    d.line((28, 8, 34, 5), fill=(190, 205, 214, 255))
+    s = Scene()
+    s.box(0, 0, 0, 92, 14, 50, cream, left=front)
+    return s.img
+
+
+def clutter():
+    s = Scene()
+    card, navy, rose = (186, 134, 84), (62, 70, 110), (198, 112, 122)
+
+    def carton(w, h):
+        f = Image.new("RGBA", (w, h), shade(card, 0.98))
+        d = ImageDraw.Draw(f)
+        d.rectangle((w // 2 - 2, 0, w // 2 + 1, h // 3), fill=shade(card, 1.3))
+        d.rectangle((3, h - 8, 9, h - 4), outline=shade(card, 0.6))
+        return f
+
+    def case(w, h, c):
+        f = Image.new("RGBA", (w, h), shade(c, 0.98))
+        d = ImageDraw.Draw(f)
+        for x in range(4, w - 2, 5):
+            d.line((x, 3, x, h - 5), fill=shade(c, 0.75))
+        d.rectangle((0, h - 2, w, h), fill=(34, 32, 40, 255))
+        return f
+
+    s.box(6, 6, 0, 26, 14, 42, navy, left=case(26, 42, navy))
+    s.box(13, 11, 43, 12, 3, 4, (40, 40, 52))
+    s.box(38, 8, 0, 22, 12, 32, rose, left=case(22, 32, rose))
+    s.box(44, 12, 33, 10, 3, 4, (52, 40, 48))
+    s.box(64, 8, 0, 28, 28, 22, card, left=carton(28, 22))
+    s.box(68, 12, 23, 18, 18, 14, card, left=carton(18, 14))
+    s.box(18, 28, 0, 24, 14, 5, (70, 120, 116))
+    s.box(20, 29, 6, 20, 12, 4, (206, 150, 70))
+    return s.img
+
+
+def kitchen_props():
+    src = load("kitchen/kitchen_props")
+    cut = lambda *b: trim(src.crop(b))
+    kettle, pot = shrink(cut(168, 20, 224, 95), 0.4), shrink(cut(232, 20, 310, 92), 0.4)
+    s = Scene()
+    s.stamp(kettle, 4, 20, 0)
+    s.stamp(pot, 22, 4, 0)
+    for i in range(4):
+        jar = shrink(cut(128 + i * 24, 122, 151 + i * 24, 176), 0.32)
+        s.stamp(jar, 12 + i * 7, 33 - i * 1, 0)
+    return s.img
+
+
+def phone():
+    f = Image.new("RGBA", (12, 21), (40, 42, 60, 255))
+    d = ImageDraw.Draw(f)
+    d.rectangle((1, 2, 10, 17), fill=(150, 214, 244, 255))
+    d.line((2, 12, 9, 5), fill=(226, 246, 255, 255))
+    s = Scene()
+    s.box(0, 0, 0, 12, 21, 2, (52, 54, 74), top=f)
+    return s.img
+
+
+def glasses():
+    """Kính gập nằm trên bàn, vẽ thẳng theo góc 2:1."""
+    img = Image.new("RGBA", (30, 24), CLEAR)
+    d = ImageDraw.Draw(img)
+    rim, lens = (232, 196, 180, 255), (104, 116, 136, 255)
+    for x, y in ((2, 4), (15, 10)):
+        d.polygon([(x, y), (x + 10, y + 5), (x + 10, y + 12), (x + 7, y + 13), (x + 1, y + 9), (x, y + 6)],
+                  fill=lens, outline=rim)
+        d.line((x + 3, y + 7, x + 5, y + 4), fill=(206, 216, 228, 255))
+    d.line((12, 10, 15, 11), fill=rim, width=2)
+    d.line((25, 15, 29, 12), fill=rim, width=2)
+    d.line((2, 4, 7, 1), fill=rim, width=2)
+    return img
+
+
+def fridge_top(img, vertex, la, lb, erase):
+    """Vẽ lại nóc tủ lạnh vốn bị cắt mất."""
+    x, y = vertex
+    pad = 45
+    out = Image.new("RGBA", (img.width, img.height + pad))
+    src = img.copy()
+    if erase:
+        px = src.load()
+        for i in range(img.width):
+            edge = y - ((x - i) if i < x else (i - x)) / 2
+            for j in range(max(0, min(img.height, int(edge)))):
+                px[i, j] = CLEAR
+    y += pad
+    cap = [(x, y), (x + lb, y - lb / 2), (x + lb - la, y - (la + lb) / 2), (x - la, y - la / 2)]
+    d = ImageDraw.Draw(out)
+    d.polygon(cap, fill=(196, 200, 206, 255))
+    d.line([cap[3], cap[0], cap[1]], fill=(226, 230, 234, 255), width=2)
+    out.alpha_composite(src, (0, pad))
+    return out
+
+
+def mend(img, r=4):
+    """Lấp các khe nhỏ bị khuyết ở mép (đóng hình thái học), tô bằng màu lân cận."""
+    a = np.pad(np.array(img), ((r, r), (r, r), (0, 0)))
+    solid = a[..., 3] > 0
+
+    def grow(m):
+        return m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+
+    closed = solid
+    for _ in range(r):
+        closed = grow(closed)
+    for _ in range(r):
+        closed = ~grow(~closed)
+    while (holes := closed & ~solid).any():
+        for y, x in zip(*np.nonzero(holes & grow(solid))):
+            near = a[y - 1:y + 2, x - 1:x + 2].reshape(-1, 4)
+            near = near[near[:, 3] > 0]
+            if len(near):
+                a[y, x] = np.median(near, 0)
+        solid = a[..., 3] > 0
+    return Image.fromarray(a)
+
+
+def tint(img, color, lo=30):
+    """Nhuộm phần vải xám xanh của sofa, giữ sáng tối, chân gỗ và gối."""
+    a = np.array(img).astype(float)
+    rgb = a[..., :3]
+    cloth = (rgb[..., 2] - rgb[..., 0] > 3) & (rgb[..., 2] > lo)
+    lum = np.minimum(rgb.mean(-1, keepdims=True) / 72, 1.5)
+    a[cloth, :3] = np.clip(np.array(color) * lum, 0, 255)[cloth]
+    return Image.fromarray(a.astype(np.uint8))
+
+
+# phần ghế nằm trước người ngồi (lưng ghế quay ra ngoài, tay vịn gần), tọa độ theo ảnh gốc 0..1
+FRONT = {
+    "workspace/chair_front": [(0.46, 0), (1, 0), (1, 0.70), (0.55, 0.70), (0.47, 0.64), (0.44, 0.35)],
+    "workspace/chair_side": [(0.54, 0), (0, 0), (0, 0.70), (0.45, 0.70), (0.53, 0.64), (0.56, 0.35)],
+    "workspace/chair_back": [(0, 0.48), (0.18, 0.49), (0.46, 0.55), (0.46, 0.585), (0.27, 0.60), (0.27, 0.72), (0, 0.72)],
+    "living_room/sofa_iso": [(0.685, 0.62), (0.96, 0.44), (1, 0.44), (1, 1), (0.685, 1)],
+}
+FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
+
+
+# tên: số đơn vị phòng trên một pixel ảnh gốc
+PLAIN = {
+    "interior/main_door_b_closed": 1.35, "interior/main_door_b_open_wide": 1.35,
+    "interior/main_door_t_closed": 1.35, "interior/main_door_t_open_wide": 1.35,
+    "living_room/metal_shelf": 0.72, "living_room/watermelon_mat": 0.75,
+    "workspace/double_desk": 0.52, "workspace/chair_front": 0.34, "workspace/chair_side": 0.34,
+    "workspace/chair_back": 0.34, "workspace/monitors": 0.42, "workspace/laptops": 0.38,
+    "workspace/mouse_keyboards": 0.32, "workspace/desk_lamp": 0.40, "workspace/drawing_tablet": 0.34,
+    "workspace/coffee_mug": 0.30, "workspace/pen_holder": 0.32, "workspace/desk_plant": 0.38,
+    "workspace/book_stack": 0.34, "workspace/open_book": 0.36, "workspace/sticky_notes": 0.34,
+    "workspace/desk_clock": 0.38, "workspace/desk_bunny": 0.38, "workspace/ac_unit": 0.36,
+    "kitchen/l_counter": 0.64, "kitchen/stove_counter": 0.72,
+    "bathroom/bathroom_door": 0.42, "bathroom/vanity": 0.6, "bathroom/vanity_soap": 0.6,
+    "bathroom/toilet_closed": 0.5, "bathroom/heat_lamp_off": 0.24, "bathroom/heat_lamp_on": 0.24,
+    "bathroom/trash_bin": 0.42, "character/prop_bunny_heart": 0.40, "character/prop_gift_box": 0.34,
+}
+GLASS = {"living_room/table_glass_round_1": 0.65, "living_room/table_glass_round_2": 0.7,
+         "bathroom/glass_partition": 0.5}
+
+
+def main():
+    for name, k in PLAIN.items():
+        img = shrink(despeckle(load(name)), k)
+        save(name, mend(img, 2) if "main_door" in name else img)
+    for name, k in GLASS.items():
+        save(name, shrink(load(name), k, glass=True))
+
+    # đồ treo tường vốn vẽ thẳng mặt
+    save("living_room/window_curtains", wall(shrink(load("living_room/window_curtains"), 0.62)))
+    save("living_room/sunburst_clock", wall(shrink(drop_backdrop(load("living_room/sunburst_clock")), 0.5)))
+    for n in ("closed", "half_open"):
+        img = load(f"kitchen/window_{n}").resize((163, 153), Image.LANCZOS)
+        back = Image.new("RGBA", img.size, (74, 82, 96, 255))
+        back.alpha_composite(img)
+        save(f"kitchen/window_{n}", wall(shrink(back, 0.62)))
+    save("workspace/pegboard", wall(shrink(load("workspace/pegboard"), 0.52, 0.7)))
+    save("workspace/wire_grid", wall(shrink(load("workspace/wire_grid"), 0.48)))
+    decor = np.array(drop_backdrop(load("workspace/hanging_decor")))
+    decor[:, 190:207] = 0
+    decor[:, 241:] = 0
+    decor[78:, 200:] = 0
+    save("workspace/hanging_decor", wall(shrink(Image.fromarray(decor), 0.48)))
+    save("bathroom/shower_set", shrink(drop_backdrop(load("bathroom/shower_set")), 0.58))
+
+    # đồ vẽ lại vì ảnh gốc bị cắt hoặc sai góc
+    save("living_room/cabinet_tall", cabinet(44, 26, 100, (150, 92, 50), [5, 1, 4]).img)
+    save("living_room/cabinet_shoes", cabinet(44, 22, 29, (150, 92, 50), [1]).img)
+    save("living_room/altar", altar())
+    save("kitchen/upper_cabinets", upper_cabinets())
+    save("kitchen/kitchen_props", kitchen_props())
+    save("workspace/floor_clutter", clutter())
+    save("character/prop_phone", phone())
+    save("character/prop_glasses", glasses())
+    sofa = mend(shrink(despeckle(load("living_room/sofa_iso")), 0.76))
+    save("living_room/sofa_iso", sofa)
+    save("living_room/sofa_straight", tint(sofa, (92, 104, 84)))
+    save("living_room/sneakers", shrink(load("living_room/sneakers").crop((0, 60, 70, 105)), 0.5))
+    toilet = load("bathroom/toilet_open").transpose(Image.FLIP_LEFT_RIGHT)  # cùng hướng với bản đóng nắp
+    save("bathroom/toilet_open", shrink(toilet, 0.5))
+    save("kitchen/fridge_closed", shrink(despeckle(fridge_top(load("kitchen/fridge_closed"), (62, 60), 57, 76, True)), 0.62))
+    opened = np.array(load("kitchen/fridge_open"))
+    ys, xs = np.mgrid[:opened.shape[0], :opened.shape[1]]  # bóng đổ còn sót của nền cũ
+    opened[(xs > 58) & (xs < 131) & (ys > 232 - (xs - 56) / 2)] = 0
+    opened[(xs >= 131) & (ys > 201 + (xs - 130) * 0.22)] = 0
+    save("kitchen/fridge_open", shrink(despeckle(fridge_top(Image.fromarray(opened), (56, 36), 52, 72, False)), 0.62))
+
+
+if __name__ == "__main__":
+    main()

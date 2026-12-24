@@ -274,13 +274,16 @@ func _compute_sprite_placement(cat: Dictionary, gx: float, gy: float, flipped: b
 		var box_center_y := (p_start.y + p_end.y) * 0.5 - (y0 + y1) * 0.5
 
 		var visual_h := 0.0
+		var visual_w := 0.0
 		var tex := GameData.get_texture(str(cat.get("sprite", "")))
 		if tex != null:
 			visual_h = float(tex.get_height()) * float(cat.get("scale", 1.0))
+			visual_w = float(tex.get_width()) * float(cat.get("scale", 1.0))
 
 		# Clamp wall item vertically within the wall bounds so it never sticks out above the wall top
 		var wall_base_y := (p_start.y + p_end.y) * 0.5
 		var wall_top_y := wall_base_y - GameData.WALL_HEIGHT + 4.0
+		visual_h -= visual_w * 0.5 # ảnh đã nghiêng theo tường, phần nghiêng không tính vào chiều cao
 		var item_top_y := box_center_y - visual_h * 0.5
 		if item_top_y < wall_top_y:
 			box_center_y = wall_top_y + visual_h * 0.5
@@ -294,8 +297,9 @@ func _compute_sprite_placement(cat: Dictionary, gx: float, gy: float, flipped: b
 		var base_depth := (max_span_gx + max_span_gy + 0.5) * 100.0 + 10.0
 		return {
 			"x": box_center_x,
-			"y": box_center_y + visual_h * 0.5,
+			"y": box_center_y + visual_h * 0.5 + visual_w * 0.25,
 			"depth": base_depth,
+			"flip": on_left,
 		}
 	var pos := GameData.grid_to_screen(gx, gy)
 	var surf_visual_w := 0.0
@@ -815,6 +819,14 @@ func _rebuild_static_and_furniture() -> void:
 		var flipped := bool(item.get("flipped", false))
 		var layer := str(item.get("layer", "floor"))
 		var elev := float(item.get("elevationPx", 0.0))
+		var parent := {}
+		if layer == "surface":
+			for p_val in items:
+				if p_val is Dictionary and str(p_val.get("uid", "")) == str(item.get("parentSurfaceUid", "")):
+					parent = p_val
+					break
+			# phòng cũ lưu độ cao theo ảnh cũ, nên lấy lại từ món đang kê bên dưới
+			elev = float(GameData.get_catalog_item(str(parent.get("catalogId", ""))).get("surfaceHeightPx", elev))
 		var placement_pos := _compute_sprite_placement(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), flipped, layer, elev)
 
 		var tex := GameData.get_texture(sprite_path)
@@ -825,24 +837,23 @@ func _rebuild_static_and_furniture() -> void:
 			var tsz := tex.get_size()
 			spr.offset = Vector2(-tsz.x * 0.5, -tsz.y)
 		spr.position = Vector2(float(placement_pos["x"]), float(placement_pos["y"]))
+		if cat.has("altOffset") and bool(item.get("toggled", false)):
+			var alt_off: Dictionary = cat["altOffset"]
+			spr.position += Vector2(-float(alt_off["x"]) if flipped else float(alt_off["x"]), float(alt_off["y"]))
 		var sc := float(cat.get("scale", 1.0))
 		spr.scale = Vector2(sc, sc)
-		spr.flip_h = flipped
+		spr.flip_h = bool(placement_pos.get("flip", flipped))
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 		var z_base := float(placement_pos["depth"])
 		if bool(cat.get("walkable", false)):
 			z_base -= 40.0
 		elif layer == "surface":
-			var parent_uid := str(item.get("parentSurfaceUid", ""))
 			var parent_depth := float(placement_pos["depth"])
-			for p_val in items:
-				if p_val is Dictionary and str(p_val.get("uid", "")) == parent_uid:
-					var p_cat := GameData.get_catalog_item(str(p_val.get("catalogId", "")))
-					if not p_cat.is_empty():
-						var pm := GameData.get_footprint_screen_metrics(p_cat, float(p_val.get("gx", 0.0)), float(p_val.get("gy", 0.0)), bool(p_val.get("flipped", false)))
-						parent_depth = float(pm["depthScore"])
-					break
+			var p_cat := GameData.get_catalog_item(str(parent.get("catalogId", "")))
+			if not p_cat.is_empty():
+				var pm := GameData.get_footprint_screen_metrics(p_cat, float(parent.get("gx", 0.0)), float(parent.get("gy", 0.0)), bool(parent.get("flipped", false)))
+				parent_depth = float(pm["depthScore"])
 			z_base = parent_depth + 35.0 + elev * 0.1
 
 			var shadow := _EllipseDrawer.new()
@@ -858,6 +869,12 @@ func _rebuild_static_and_furniture() -> void:
 
 		spr.set_meta("depth", z_base)
 		_sort_layer.add_child(spr)
+		if cat.has("frontSprite"):
+			# lưng ghế và tay vịn gần: vẽ đè lên người ngồi, người ngồi nằm giữa hai lớp
+			var front: Sprite2D = spr.duplicate()
+			front.texture = GameData.get_texture(str(cat["frontSprite"]))
+			front.set_meta("depth", z_base + 2.0)
+			_sort_layer.add_child(front)
 		_rendered_items.append({
 			"uid": str(item.get("uid", "")),
 			"sprite": spr,
@@ -1393,7 +1410,7 @@ func _update_hover_cursor_and_ghost() -> void:
 				_local_ghost_sprite.position = Vector2(float(pos["x"]), float(pos["y"]))
 				var sc := float(cat.get("scale", 1.0))
 				_local_ghost_sprite.scale = Vector2(sc, sc)
-				_local_ghost_sprite.flip_h = bool(target["flipped"])
+				_local_ghost_sprite.flip_h = bool(pos.get("flip", target["flipped"]))
 				var tint := Color("#86efac")
 				if not bool(target["valid"]):
 					tint = Color("#f87171")
@@ -1452,11 +1469,20 @@ func _update_remote_ghosts() -> void:
 		gspr.position = Vector2(float(pos["x"]), float(pos["y"]))
 		var sc := float(cat.get("scale", 1.0))
 		gspr.scale = Vector2(sc, sc)
-		gspr.flip_h = flipped
+		gspr.flip_h = bool(pos.get("flip", flipped))
 		gspr.modulate = Color("#e8a856", 0.48)
 		gspr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_remote_ghost_container.add_child(gspr)
 		_remote_ghost_container.set_meta("depth", float(pos["depth"]) + 75.0)
+
+
+func _seat_lift(item_uid: String, slot_id: String) -> float:
+	for entry in _rendered_items:
+		if entry["uid"] == item_uid:
+			for slot in GameData.get_catalog_item(str(entry["item"].get("catalogId", ""))).get("seatSlots", []):
+				if str(slot.get("id", "")) == slot_id:
+					return float(slot.get("liftPx", 8.0))
+	return 8.0
 
 
 func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
@@ -1518,19 +1544,19 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		var activity := str(player.get("activity", "idle"))
 		var seat_offset_y := 0.0
 		if not str(player.get("seatedOnItemUid", "")).is_empty():
-			seat_offset_y = -8.0
+			seat_offset_y = -_seat_lift(str(player["seatedOnItemUid"]), str(player.get("seatSlotId", "")))
 		elif activity == "sit_floor":
 			seat_offset_y = 2.0
 
 		var container: Node2D = vis["container"]
 		container.position = Vector2(screen_pos.x, screen_pos.y + seat_offset_y)
 		var depth := (float(vis["gx"]) + float(vis["gy"])) * 100.0 + 26.0
-		# ngồi trên món nào thì vẽ trước món đó, nếu không ghế phía trong bị lưng sofa che
+		# người ngồi nằm giữa món đồ và lớp frontSprite của nó
 		var seat_uid := str(player.get("seatedOnItemUid", ""))
 		if not seat_uid.is_empty():
 			for entry in _rendered_items:
 				if entry["uid"] == seat_uid:
-					depth = maxf(depth, float(entry["depth"]) + 1.0)
+					depth = float(entry["depth"]) + 1.0
 		container.set_meta("depth", depth)
 
 		var is_moving := bool(player.get("isMoving", false))
@@ -1578,7 +1604,8 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			spr.scale = Vector2(base_scale, base_scale * breath)
 
 		var focus_ring: Node2D = vis["focus_ring"]
-		focus_ring.visible = (activity == "focus_desk")
+		focus_ring.visible = activity == "focus_desk" and seat_uid.is_empty()
+		(vis["shadow"] as Node2D).visible = seat_uid.is_empty()
 		if focus_ring.visible:
 			var pulse := 1.0 + sin(float(now_ticks) / 300.0) * 0.08
 			focus_ring.scale = Vector2(pulse, pulse)
