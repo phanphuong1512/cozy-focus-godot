@@ -28,7 +28,10 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 ## Dễ sai
 
 - **Push lên `main` là phát hành cho người dùng thật**, app đã cài sẽ tự báo cập nhật. Dùng `[skip release]` trong commit nếu không muốn; xem `paths-ignore` trong `release.yml`.
-- Backend ở repo khác, dùng chung với bản web. Không đổi tên event, payload hay khóa của layout chỉ ở phía này. Dữ liệu từ server là JSON: số về dạng float, khóa có thể thiếu, nên đọc bằng `.get()` rồi ép kiểu như code hiện có.
+- Backend là `server/index.ts` trong repo `phanphuong1512/cozy-focus-room`, dùng chung với bản React/Tauri cũ. Client này được port từ `src/` của repo đó. Không đổi tên event, payload hay khóa của layout chỉ ở phía này. Dữ liệu từ server là JSON: số về dạng float, khóa có thể thiếu, nên đọc bằng `.get()` rồi ép kiểu như code hiện có.
+- Server gửi lại nguyên `null` mà client đã gửi, và `str(null)` trong GDScript là `"<null>"`, không phải chuỗi rỗng. `str(d.get(k, "")).is_empty()` sai khi khóa có mặt với giá trị null.
+- Server không kiểm `catalogId`, nên thêm đồ mới không cần sửa backend, nhưng bản cũ không biết món đó. Bản cũ cũng làm tròn tọa độ đồ sàn xuống số nguyên, nên đồ đặt ở nửa ô sẽ hiện lệch.
+- Phòng mới lấy layout mẫu từ `src/shared/catalog.ts` của server. Layout mẫu trong `game_data.gd` chỉ dùng khi ngoại tuyến hoặc ngay lúc reset, trước khi server trả về bản của nó.
 - Sửa layout phải đủ các bước như `place_or_update_item`: kiểm `can_build()`, lưu file, `emit_socket`, `layout_changed`, `state_changed`.
 - Phòng chỉ dựng lại khi `_compute_layout_signature()` đổi. Thêm thuộc tính ảnh hưởng hình vẽ thì phải thêm vào đó.
 - `state_changed` làm mới gần như toàn bộ UI. Đừng phát mỗi frame.
