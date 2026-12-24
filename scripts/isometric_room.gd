@@ -3,6 +3,7 @@ extends Node2D
 signal zoom_changed(zoom_val: float)
 signal hover_hint_changed(hint: String)
 
+const FLOOR_CELL: Vector2 = Vector2(400, 208) # khớp tools/build_floor.py
 const BASE_ZOOM: float = 1.215 # 1.35 * 0.90 (100% zoom = 90% of old 1.35x zoom)
 var cam_zoom: float = BASE_ZOOM
 var cam_pan: Vector2 = Vector2(-45.0, -25.0)
@@ -688,6 +689,26 @@ func _pick_item_at_local(local_x: float, local_y: float) -> Dictionary:
 	return {}
 
 
+func _floor_at(floor_map: Array, gx: int, gy: int) -> String:
+	if gy < 0 or gy >= floor_map.size():
+		return "."
+	var row := str(floor_map[gy])
+	return row[gx] if gx >= 0 and gx < row.length() else "."
+
+
+## Ảnh sàn là bảng 4×4 ô do tools/build_floor.py tạo ra.
+func _add_floor_sprite(parent: Node2D, sheet: String, at: Vector2i, cell: Vector2i) -> void:
+	var spr := Sprite2D.new()
+	spr.texture = GameData.get_texture("res://sprites/tiles/%s.png" % sheet)
+	spr.region_enabled = true
+	spr.region_filter_clip_enabled = true
+	spr.region_rect = Rect2(Vector2(cell) * FLOOR_CELL, FLOOR_CELL)
+	spr.position = GameData.grid_to_screen(float(at.x) + 0.5, float(at.y) + 0.5)
+	spr.scale = Vector2.ONE * GameData.ITEM_SCALE
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	parent.add_child(spr)
+
+
 func _rebuild_static_and_furniture() -> void:
 	var layout := GameStore.layout
 	if layout.is_empty():
@@ -726,7 +747,6 @@ func _rebuild_static_and_furniture() -> void:
 	_backdrop_layer.palette = palette
 	_backdrop_layer.has_custom_walls = layout.has("walls") and layout["walls"] is Array
 	_backdrop_layer.custom_walls = (layout["walls"] as Array) if _backdrop_layer.has_custom_walls else []
-	_backdrop_layer.build_mode = GameStore.build_mode
 	_backdrop_layer.grid_w = w_cols
 	_backdrop_layer.grid_h = h_rows
 	_backdrop_layer.queue_redraw()
@@ -763,27 +783,28 @@ func _rebuild_static_and_furniture() -> void:
 	tiles_container.name = "TilesContainer"
 	_backdrop_layer.add_child(tiles_container)
 
+	# gỗ và gạch trước, thảm trải lên trên
 	for gy in range(h_rows):
-		var row := str(floor_map[gy])
 		for gx in range(w_cols):
-			var tile := row[gx] if gx < row.length() else "."
-			if tile == ".":
+			var tile := _floor_at(floor_map, gx, gy)
+			if tile != ".":
+				_add_floor_sprite(tiles_container, "tiles" if tile == "B" else "wood", Vector2i(gx, gy), Vector2i(gx % 4, gy % 4))
+	for gy in range(h_rows):
+		for gx in range(w_cols):
+			if _floor_at(floor_map, gx, gy) != "C":
 				continue
-			var center := GameData.grid_to_screen(float(gx) + 0.5, float(gy) + 0.5)
-			var tex_path := (
-				"res://sprites/tiles/floor_tiles.png"
-				if tile == "B"
-				else "res://sprites/tiles/floor_wood_iso.png"
-			)
-			var spr := Sprite2D.new()
-			spr.texture = GameData.get_texture(tex_path)
-			spr.centered = true
-			spr.position = center
-			spr.scale = Vector2(GameData.TILE_W / 250.0, GameData.TILE_H / 125.0)
-			spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			if tile == "C":
-				spr.modulate = Color("#e9d5ff")
-			tiles_container.add_child(spr)
+			var mask := 0
+			if _floor_at(floor_map, gx - 1, gy) != "C": mask |= 1
+			if _floor_at(floor_map, gx, gy - 1) != "C": mask |= 2
+			if _floor_at(floor_map, gx + 1, gy) != "C": mask |= 4
+			if _floor_at(floor_map, gx, gy + 1) != "C": mask |= 8
+			_add_floor_sprite(tiles_container, "rug", Vector2i(gx, gy), Vector2i(mask % 4, mask / 4))
+
+	if GameStore.build_mode:
+		var grid := _BuildGridDrawer.new()
+		grid.grid_w = w_cols
+		grid.grid_h = h_rows
+		_backdrop_layer.add_child(grid)
 
 	# Placed Items
 	var items: Array = layout.get("items", [])
@@ -1654,7 +1675,6 @@ class _BackdropDrawer extends Node2D:
 	var palette: Dictionary = {}
 	var has_custom_walls: bool = false
 	var custom_walls: Array = []
-	var build_mode: bool = false
 	var grid_w: int = 10
 	var grid_h: int = 10
 
@@ -1703,14 +1723,13 @@ class _BackdropDrawer extends Node2D:
 				var p1 := GameData.grid_to_screen(float(sx), float(sy + 1)) if is_left else GameData.grid_to_screen(float(sx + 1), float(sy))
 				_draw_tiled_wall_panel(p0, p1, is_left)
 
-		# 3D Diorama Floor Slab + Carpet overlays
+		# 3D Diorama Floor Slab
 		for gy in range(grid_h):
 			var row := str(floor_map[gy])
 			for gx in range(grid_w):
 				var tile := row[gx] if gx < row.length() else "."
 				if tile == ".":
 					continue
-				var c_top := GameData.grid_to_screen(float(gx), float(gy))
 				var c_right := GameData.grid_to_screen(float(gx + 1), float(gy))
 				var c_bot := GameData.grid_to_screen(float(gx + 1), float(gy + 1))
 				var c_left := GameData.grid_to_screen(float(gx), float(gy + 1))
@@ -1732,24 +1751,6 @@ class _BackdropDrawer extends Node2D:
 						Color("#33241c")
 					)
 
-				if tile == "C":
-					var pts := PackedVector2Array([
-						c_top + Vector2(0, 4),
-						c_right + Vector2(-6, 0),
-						c_bot + Vector2(0, -4),
-						c_left + Vector2(6, 0),
-					])
-					draw_colored_polygon(pts, Color("#e8a856", 0.11))
-					draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#f7ebd9", 0.24), 1.0, true)
-
-		# Build mode grid overlay
-		if build_mode:
-			var col := Color("#7dd3fc", 0.24)
-			for x in range(grid_w + 1):
-				draw_line(GameData.grid_to_screen(float(x), 0.0), GameData.grid_to_screen(float(x), float(grid_h)), col, 1.0, true)
-			for y in range(grid_h + 1):
-				draw_line(GameData.grid_to_screen(0.0, float(y)), GameData.grid_to_screen(float(grid_w), float(y)), col, 1.0, true)
-
 	func _draw_tiled_wall_panel(p0: Vector2, p1: Vector2, is_left: bool) -> void:
 		var base_color: Color = palette.get("left" if is_left else "right", Color("#3b2c59"))
 		var trim_color: Color = palette.get("trim", Color("#523e7a"))
@@ -1769,6 +1770,18 @@ class _BackdropDrawer extends Node2D:
 			draw_line(Vector2(p0.x, p0.y - y1 + 1.5), Vector2(p1.x, p1.y - y1 + 1.5), Color(1.0, 1.0, 1.0, 0.08 if is_left else 0.13), 1.0, true)
 		draw_line(Vector2(p0.x, p0.y - GameData.WALL_HEIGHT), Vector2(p1.x, p1.y - GameData.WALL_HEIGHT), trim_color, 5.0, true)
 		draw_line(Vector2(p0.x, p0.y - 5.0), Vector2(p1.x, p1.y - 5.0), Color(base_board, 0.78), 7.0, true)
+
+
+class _BuildGridDrawer extends Node2D:
+	var grid_w: int = 0
+	var grid_h: int = 0
+
+	func _draw() -> void:
+		var col := Color("#fff1d6", 0.3)
+		for x in range(grid_w + 1):
+			draw_line(GameData.grid_to_screen(float(x), 0.0), GameData.grid_to_screen(float(x), float(grid_h)), col, 1.0, true)
+		for y in range(grid_h + 1):
+			draw_line(GameData.grid_to_screen(0.0, float(y)), GameData.grid_to_screen(float(grid_w), float(y)), col, 1.0, true)
 
 
 class _WallSegmentDrawer extends Node2D:

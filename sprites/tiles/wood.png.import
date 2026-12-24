@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yunwu0ml8qte"
-path="res://.godot/imported/floor_wood_iso.png-2a14bec9ba621968c41e369bc73f7cf0.ctex"
+uid="uid://dsa050ck5h1kf"
+path="res://.godot/imported/wood.png-82539d68e371db16c49ec9e7d8d1e4ca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/tiles/floor_wood_iso.png"
-dest_files=["res://.godot/imported/floor_wood_iso.png-2a14bec9ba621968c41e369bc73f7cf0.ctex"]
+source_file="res://sprites/tiles/wood.png"
+dest_files=["res://.godot/imported/wood.png-82539d68e371db16c49ec9e7d8d1e4ca.ctex"]
 
 [params]
 
