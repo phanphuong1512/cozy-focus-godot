@@ -889,12 +889,16 @@ func _compute_layout_signature() -> String:
 	var toggled_parts: PackedStringArray = []
 	for item in layout.get("items", []):
 		if item is Dictionary:
-			toggled_parts.append("%s:%s:%s:%s:%s" % [
+			toggled_parts.append("%s:%s:%s:%s:%s:%s:%s:%s:%s" % [
 				str(item.get("uid", "")),
 				str(item.get("gx", 0)),
 				str(item.get("gy", 0)),
 				str(item.get("flipped", false)),
 				str(item.get("toggled", false)),
+				str(item.get("catalogId", "")),
+				str(item.get("layer", "floor")),
+				str(float(item.get("elevationPx", 0.0))),
+				str(item.get("parentSurfaceUid", "")),
 			])
 	return "%s|%s|%s|%s|%d|%s|%s" % [
 		str(layout.get("roomCode", "")),
