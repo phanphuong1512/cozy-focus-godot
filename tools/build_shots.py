@@ -27,7 +27,7 @@ def save(im: Image.Image, path: Path) -> None:
 
 def font(file: str, size: int, weight: int) -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(str(ROOT / "fonts" / file), size)
-    f.set_variation_by_axes([weight])
+    f.set_variation_by_axes([weight, 1, 2][:len(f.get_variation_axes())])
     return f
 
 
@@ -47,8 +47,8 @@ def cover() -> Image.Image:
     icon = Image.open(ROOT / "icon.png").resize((132, 132), Image.LANCZOS)
     im.paste(icon, (90, 150), icon)
     d = ImageDraw.Draw(im)
-    d.text((92, 290), "Cozy", font=font("Baloo2.ttf", 108, 800), fill="#fff3dc")
-    d.text((92, 388), "Focus Room", font=font("Baloo2.ttf", 108, 800), fill="#fff3dc")
+    d.text((92, 272), "Cozy", font=font("Handjet.ttf", 142, 800), fill="#fff3dc")
+    d.text((92, 384), "Focus Room", font=font("Handjet.ttf", 142, 800), fill="#fff3dc")
     d.text((96, 540), "Phòng học lo-fi, có bạn ngồi cùng.", font=font("Nunito.ttf", 36, 600), fill="#e3c9a6")
     return im
 
@@ -69,7 +69,7 @@ def cast() -> Image.Image:
         a = a.resize((a.width * 270 // a.height, 270), Image.LANCZOS)
         x = 80 + i * 160
         im.paste(a, (x - a.width // 2, 40), a)
-        d.text((x, 350), name, font=font("Baloo2.ttf", 34, 700), fill="#fde09b", anchor="mm")
+        d.text((x, 350), name, font=font("Handjet.ttf", 42, 700), fill="#fde09b", anchor="mm")
     return im
 
 

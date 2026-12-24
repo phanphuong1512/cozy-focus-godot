@@ -94,8 +94,9 @@ var room_node: Node2D = null
 
 var _root: Control
 var _ui_theme: Theme
+const PIXEL_FONT_SCALE: float = 1.3 # font pixel nhỏ hơn Nunito ở cùng cỡ chữ
 var _num_font: Font
-var _title_font: Font
+var _title_font: FontVariation
 var _pulse_time: float = 0.0
 
 # Screens
@@ -249,6 +250,10 @@ var _was_room_modal_open: bool = false
 
 # Update Banner refs
 var _update_banner: PanelContainer
+var _server_banner: PanelContainer
+var _server_title: Label
+var _server_sub: Label
+var _server_bar: ProgressBar
 var _update_label: Label
 var _update_install_btn: Button
 var _update_close_btn: Button
@@ -266,6 +271,7 @@ func _ready() -> void:
 	_build_toast_banner()
 	_build_embedded_banner()
 	_build_update_banner()
+	_build_server_banner()
 
 	_walk_timer = Timer.new()
 	_walk_timer.wait_time = 0.15
@@ -345,8 +351,11 @@ func bind_room(room: Node2D) -> void:
 func _init_theme() -> void:
 	_ui_theme = Theme.new()
 	_ui_theme.default_font = GameData.ui_font(600)
-	_title_font = GameData.ui_font(700, "res://fonts/Baloo2.ttf")
-	_num_font = GameData.ui_font(700) # chữ số của Nunito rộng bằng nhau nên đồng hồ không giật khi đếm
+	_title_font = GameData.ui_font(700, GameData.PIXEL_FONT)
+	_title_font.spacing_glyph = 1
+	_title_font.spacing_space = 2
+	_num_font = load(GameData.PIXEL_FONT_SMALL)
+	_ui_theme.set_font("font", "Button", _num_font)
 	_ui_theme.default_font_size = 13
 
 	# HSlider warm pixel styling
@@ -455,12 +464,14 @@ func _btn(text: String, bg: Color, hover_bg: Color, radius: int = 5, border: Col
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var eff_size := maxi(font_size + 1, 11) if font_size <= 13 else font_size
+	var eff_size := roundi(font_size * PIXEL_FONT_SCALE) + (1 if font_size <= 13 else 0)
 	b.add_theme_font_size_override("font_size", eff_size)
 	if icon_tex != null:
 		b.icon = icon_tex
 		b.add_theme_constant_override("icon_max_width", icon_size)
 		b.add_theme_constant_override("h_separation", 6)
+	if font_size > 13:
+		b.add_theme_font_override("font", _title_font)
 	_style_btn(b, bg, hover_bg, radius, border, border_w, pad_x, pad_y, font_col)
 	return b
 
@@ -580,7 +591,7 @@ func _lbl(text: String, size: int = 12, col: Color = COL_TEXT, wrap: bool = fals
 
 
 func _title(text: String, size: int, col: Color = Color("#fff3dc")) -> Label:
-	var l := _lbl(text, size, col)
+	var l := _lbl(text, roundi(size * PIXEL_FONT_SCALE), col)
 	l.add_theme_font_override("font", _title_font)
 	return l
 
@@ -595,7 +606,7 @@ func _focusable(b: Button) -> void:
 
 
 func _num_lbl(text: String, size: int = 12, col: Color = COL_TEXT) -> Label:
-	var l := _lbl(text, size, col, false)
+	var l := _lbl(text, roundi(size * PIXEL_FONT_SCALE), col, false)
 	l.add_theme_font_override("font", _num_font)
 	return l
 
@@ -1195,7 +1206,7 @@ func _build_focus_panel() -> void:
 	hdr.add_theme_constant_override("separation", 6)
 	v.add_child(hdr)
 	hdr.add_child(_make_icon(PixelIcons.get_icon("timer", COL_AMBER_GLOW), 16))
-	hdr.add_child(_lbl("Pomodoro", 13, Color("#fff3dc")))
+	hdr.add_child(_title("Pomodoro", 13))
 
 	var tomo_pill := PanelContainer.new()
 	tomo_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color("#5e3628"), 1, 6, 2, 1, 0))
@@ -1238,6 +1249,7 @@ func _build_focus_panel() -> void:
 	clock_card.add_child(cv)
 
 	_focus_time_label = _num_lbl("25:00", 36, Color("#fff3dc"))
+	_focus_time_label.add_theme_font_override("font", _title_font)
 	_focus_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(_focus_time_label)
 
@@ -1509,7 +1521,7 @@ func _build_audio_mixer() -> void:
 	hdr.add_theme_constant_override("separation", 8)
 	v.add_child(hdr)
 	hdr.add_child(_make_icon(PixelIcons.get_icon("headphones", COL_AMBER_GLOW), 16))
-	hdr.add_child(_lbl("Âm thanh", 14, Color("#fff3dc")))
+	hdr.add_child(_title("Âm thanh", 14))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(sp)
@@ -1792,7 +1804,7 @@ func _build_room_modal() -> void:
 	hdr.add_theme_constant_override("separation", 8)
 	v.add_child(hdr)
 	hdr.add_child(_make_icon(PixelIcons.get_icon("door", COL_AMBER_GLOW), 18))
-	hdr.add_child(_lbl("Phòng học", 16, Color("#fff3dc")))
+	hdr.add_child(_title("Phòng học", 16))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(sp)
@@ -1905,7 +1917,7 @@ func _build_profile_modal() -> void:
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.add_theme_constant_override("separation", 2)
 	hdr.add_child(hv)
-	_profile_title = _lbl("Nhân vật", 16, Color("#fff3dc"))
+	_profile_title = _title("Nhân vật", 16)
 	hv.add_child(_profile_title)
 	_profile_close_btn = _icon_btn(PixelIcons.get_icon("close", COL_TEXT_MUTED), "Đóng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 28, 15)
 	_profile_close_btn.pressed.connect(func(): GameStore.set_show_profile_modal(false))
@@ -2154,6 +2166,38 @@ func _build_update_banner() -> void:
 	h.add_child(_update_close_btn)
 
 
+func _build_server_banner() -> void:
+	_server_banner = PanelContainer.new()
+	_server_banner.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_server_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_server_banner.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_LIGHT, 12, 8, 5))
+	_server_banner.visible = false
+	_bottom_left.add_child(_server_banner)
+	_bottom_left.move_child(_server_banner, 0)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	_server_banner.add_child(v)
+	_server_title = _title("", 14)
+	v.add_child(_server_title)
+	_server_sub = _lbl("", 11, COL_TEXT_SUB)
+	_server_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_server_sub.custom_minimum_size = Vector2(290, 0)
+	v.add_child(_server_sub)
+	_server_bar = ProgressBar.new()
+	_server_bar.show_percentage = false
+	_server_bar.custom_minimum_size = Vector2(0, 8)
+	_server_bar.add_theme_stylebox_override("background", _px_box(COL_WELL, 2, COL_BORDER_DARK, 1, 0, 0, 0, 0))
+	_server_bar.add_theme_stylebox_override("fill", _px_box(COL_AMBER, 2, COL_AMBER, 0, 0, 0, 0, 0))
+	v.add_child(_server_bar)
+
+	var t := Timer.new()
+	t.wait_time = 0.5
+	t.autostart = true
+	t.timeout.connect(_refresh_server_banner)
+	add_child(t)
+
+
 # ===================================================================
 # REFRESH LOGIC
 # ===================================================================
@@ -2175,6 +2219,7 @@ func _refresh_all() -> void:
 	_refresh_profile_modal()
 	_refresh_toast(GameStore.toast_message)
 	_refresh_update_banner()
+	_refresh_server_banner()
 
 
 # Thông báo nằm trong bố cục của từng màn hình nên không bao giờ đè lên nội dung.
@@ -2189,10 +2234,7 @@ func _refresh_update_banner() -> void:
 		and GameStore.update_dismissed_version != GameStore.latest_version
 	)) and not (in_game and (GameStore.build_mode or GameStore.mini_mode or GameStore.show_audio_mixer))
 
-	var slot: Container = _bottom_left if in_game else (_lobby_main if GameStore.current_screen == "lobby" else _login_main)
-	if _update_banner.get_parent() != slot:
-		_update_banner.reparent(slot, false)
-		slot.move_child(_update_banner, 0)
+	_dock_banner(_update_banner)
 
 	if GameStore.update_downloading:
 		_update_label.text = "Đang tải bản mới %d%%" % GameStore.update_progress_pct
@@ -2204,6 +2246,35 @@ func _refresh_update_banner() -> void:
 	_update_install_btn.text = "Thử lại" if has_err else "Cập nhật"
 	_update_install_btn.visible = not GameStore.update_downloading
 	_update_close_btn.visible = not GameStore.update_downloading
+
+
+func _dock_banner(banner: Control) -> void:
+	var scr := GameStore.current_screen
+	var slot: Container = _bottom_left if scr == "game" else (_lobby_main if scr == "lobby" else _login_main)
+	if banner.get_parent() != slot:
+		banner.reparent(slot, false)
+		slot.move_child(banner, 0)
+
+
+# Thanh tiến trình là ước lượng: máy chủ không báo được nó đã thức đến đâu.
+func _refresh_server_banner() -> void:
+	var wait := GameStore.server_wait_sec()
+	var in_game := GameStore.current_screen == "game"
+	_server_banner.visible = wait >= GameStore.SERVER_WAIT_NOTICE_SEC and not (in_game and (GameStore.build_mode or GameStore.show_audio_mixer))
+	if not _server_banner.visible:
+		return
+	_dock_banner(_server_banner)
+	_server_bar.visible = wait <= GameStore.SERVER_WAKE_SEC * 2.0
+	_server_bar.value = 100.0 * (1.0 - exp(-2.2 * wait / GameStore.SERVER_WAKE_SEC))
+	if not _server_bar.visible:
+		_server_title.text = "Chưa kết nối được máy chủ"
+		_server_sub.text = "Hãy kiểm tra mạng của bạn. Game vẫn đang tự thử lại."
+	else:
+		_server_title.text = "Máy chủ đang thức dậy"
+		_server_sub.text = "Thường mất khoảng một phút. " + (
+			"Bạn cứ đi lại và chạy Pomodoro, game sẽ tự nối vào phòng." if in_game
+			else ("Bạn có thể vào phòng trước, game sẽ tự nối." if GameStore.current_screen == "lobby" else "Bạn cứ đăng nhập như bình thường.")
+		)
 
 
 func _refresh_login() -> void:

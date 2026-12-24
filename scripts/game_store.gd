@@ -93,11 +93,17 @@ var update_downloading: bool = false
 var update_progress_pct: int = 0
 var update_error: String = ""
 
+const SERVER_WAIT_NOTICE_SEC: float = 4.0 # chờ quá mức này mới báo, máy chủ đang thức trả lời nhanh hơn
+const SERVER_WAKE_SEC: float = 60.0
+
 # Internal networking & timers
 var _ws: WebSocketPeer = null
 var _socket_connected: bool = false
 var _had_connection: bool = false
-var _warned_offline: bool = false
+# Máy chủ ngủ khi vắng người và mất khoảng một phút để thức; gọi nó ngay lúc mở game.
+var server_awake: bool = false
+var _server_wait_ms: int = Time.get_ticks_msec()
+var _pomodoro_started_offline: bool = false
 var _reconnect_timer: float = 0.0
 var _should_connect: bool = false
 var _last_position_emit_ms: int = 0
@@ -275,6 +281,7 @@ func _setup_timers_and_http() -> void:
 	add_child(_oauth_poll_timer)
 
 	_lobby_http = HTTPRequest.new()
+	_lobby_http.timeout = 90.0
 	_lobby_http.request_completed.connect(_on_lobby_poll_completed)
 	add_child(_lobby_http)
 
@@ -283,8 +290,7 @@ func _setup_timers_and_http() -> void:
 	_lobby_poll_timer.autostart = true
 	_lobby_poll_timer.timeout.connect(_on_lobby_poll_tick)
 	add_child(_lobby_poll_timer)
-	if current_screen == "lobby":
-		call_deferred("_on_lobby_poll_tick")
+	call_deferred("_on_lobby_poll_tick")
 
 	_update_check_http = HTTPRequest.new()
 	_update_check_http.timeout = 12.0
@@ -336,12 +342,11 @@ func _process(delta: float) -> void:
 		var was_conn := connected or _socket_connected
 		_ws = null
 		_socket_connected = false
-		if connected:
-			connected = false
+		connected = false
+		if was_conn:
+			server_awake = false
+			_server_wait_ms = Time.get_ticks_msec()
 			state_changed.emit()
-		if not was_conn and not _warned_offline:
-			_warned_offline = true
-			show_toast("Đang kết nối tới máy chủ")
 		_reconnect_timer = 2.5
 
 
@@ -516,8 +521,13 @@ func _on_oauth_poll_completed(result: int, response_code: int, _headers: PackedS
 		auth_changed.emit()
 
 
+## Số giây đã chờ máy chủ, 0 khi máy chủ đang chạy.
+func server_wait_sec() -> float:
+	return 0.0 if server_awake else (Time.get_ticks_msec() - _server_wait_ms) / 1000.0
+
+
 func _on_lobby_poll_tick() -> void:
-	if current_screen != "lobby":
+	if server_awake and current_screen != "lobby":
 		return
 	if _lobby_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
@@ -527,6 +537,7 @@ func _on_lobby_poll_tick() -> void:
 func _on_lobby_poll_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		return
+	server_awake = true
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if parsed is Dictionary and parsed.has("GENERAL"):
 		var gen: Variant = parsed["GENERAL"]
@@ -570,10 +581,10 @@ func _handle_engine_io_packet(pkt: String) -> void:
 	if pkt.begins_with("40"):
 		_socket_connected = true
 		connected = true
-		if _had_connection or _warned_offline:
+		if _had_connection:
 			show_toast("Đã kết nối lại máy chủ")
 		_had_connection = true
-		_warned_offline = false
+		server_awake = true
 		if current_screen == "game":
 			_emit_join()
 		state_changed.emit()
@@ -615,8 +626,13 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 				local_player["id"] = my_player_id
 			ghost_previews = {}
 			if bool(pomodoro.get("syncedWithRoom", true)) and payload.get("pomodoro") is Dictionary:
-				pomodoro = payload["pomodoro"]
+				# phiên tự bấm trong lúc chờ máy chủ thì giữ lại, trừ khi phòng đang chạy phiên của mọi người
+				if _pomodoro_started_offline and bool(pomodoro.get("isRunning", false)) and not bool(payload["pomodoro"].get("isRunning", false)):
+					emit_socket("pomodoro:sync", {"pomodoro": pomodoro})
+				else:
+					pomodoro = payload["pomodoro"]
 				pomodoro_updated.emit()
+			_pomodoro_started_offline = false
 			_save_json("user://cozy_offline_layout_v2_%s.json" % room_code, layout)
 			layout_changed.emit()
 			players_changed.emit()
@@ -805,7 +821,8 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 		players = {my_player_id: local_player}
 		is_host = str(layout.get("hostId", "")) == host_key
 		init_network(clean)
-		show_toast("Đang chờ máy chủ, sẽ tự vào phòng %s" % clean)
+		if server_wait_sec() < SERVER_WAIT_NOTICE_SEC:
+			show_toast("Đang vào phòng %s" % clean)
 		layout_changed.emit()
 		players_changed.emit()
 		state_changed.emit()
@@ -1431,6 +1448,7 @@ func kick_player(player_id: String) -> void:
 # ===================================================================
 
 func start_pomodoro() -> void:
+	_pomodoro_started_offline = not connected
 	pomodoro["isRunning"] = true
 	pomodoro["updatedAt"] = now_ms()
 	SoundEngine.play_sfx("timer_start")

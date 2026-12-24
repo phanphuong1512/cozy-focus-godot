@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bbyb5sbdmigtb"
-path="res://.godot/imported/Baloo2.ttf-e8f0ede197875fdde50d18303e3824f5.fontdata"
+uid="uid://uav3oqqg7wtd"
+path="res://.godot/imported/VT323.ttf-2627ccbd58a138b0624efee67dfc5fbb.fontdata"
 
 [deps]
 
-source_file="res://fonts/Baloo2.ttf"
-dest_files=["res://.godot/imported/Baloo2.ttf-e8f0ede197875fdde50d18303e3824f5.fontdata"]
+source_file="res://fonts/VT323.ttf"
+dest_files=["res://.godot/imported/VT323.ttf-2627ccbd58a138b0624efee67dfc5fbb.fontdata"]
 
 [params]
 

@@ -30,7 +30,7 @@ func _init():
 	root.mode=Window.MODE_WINDOWED; root.size=Vector2i(1920,1080)
 	s=root.get_node("GameStore"); gd=root.get_node("GameData"); ui=root.find_child("UILayer",true,false); room=root.find_child("IsometricRoom",true,false)
 	s.has_customized_character=true; s.show_profile_modal=false; s.local_player["name"]="Minh"; s.join_room("STUDY"); s.set_screen("game"); s.show_focus_panel=false; s.update_available=false
-	s.set_process(false); s._socket_connected=true
+	s.set_process(false); s.server_awake=true; s._socket_connected=true
 	var L=s.layout; L["floorMap"]=["WWWWWWWWW","WWWWWWWWW","WWCCCCCWW","WWCCCCCWW","WWCCCCCWW","WWWWWWWWW","WWWWWWWWW"]; L["walls"]=null; L.erase("walls"); L["wallTheme"]=OS.get_environment("WALL") if OS.has_environment("WALL") else "cream"; L["lightingMode"]="night"; L["rainEnabled"]=false
 	var d1=add("double_desk",0,1); var d2=add("double_desk",0,3)
 	on(d1,"desk_lamp",.35,.25); on(d1,"laptops",.55,.6); on(d1,"monitors",.45,1.45); on(d2,"laptops",.55,.5); on(d2,"book_stack",.35,1.1); on(d2,"desk_lamp",.35,1.75); on(d2,"coffee_mug",.7,1.45)

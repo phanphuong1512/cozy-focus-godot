@@ -114,6 +114,7 @@ func _build_scene_hierarchy() -> void:
 	_avatar_ui_layer = _AvatarUiDrawer.new()
 	_avatar_ui_layer.name = "AvatarUiLayer"
 	_avatar_ui_layer.ui_font = _ui_font
+	_avatar_ui_layer.name_font = load(GameData.PIXEL_FONT_SMALL)
 	_world_container.add_child(_avatar_ui_layer)
 
 
@@ -2103,6 +2104,7 @@ class _RainDrawer extends Node2D:
 
 class _AvatarUiDrawer extends Node2D:
 	var ui_font: Font
+	var name_font: Font
 	var items: Array = []
 
 	func _draw_rounded_rect(rect: Rect2, radius: float, fill_col: Color, border_col: Color = Color.TRANSPARENT, border_w: float = 0.0) -> void:
@@ -2126,21 +2128,21 @@ class _AvatarUiDrawer extends Node2D:
 			# 1. Status pill
 			var st := str(player.get("statusText", ""))
 			if not st.is_empty():
-				var st_size := ui_font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+				var st_size := name_font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 				var st_w := st_size.x + 16.0
 				_draw_rounded_rect(Rect2(base.x - st_w * 0.5, base.y - 36.0, st_w, 19.0), 4.0, Color("#36271f", 0.90), Color("#78553d", 0.75), 1.0)
-				draw_string(ui_font, Vector2(base.x - st_size.x * 0.5, base.y - 22.5), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fde09b"))
+				draw_string(name_font, Vector2(base.x - st_size.x * 0.5, base.y - 22.0), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fde09b"))
 
 		for entry in items:
 			var base: Vector2 = entry["pos"]
 			var player: Dictionary = entry["player"]
 			# 2. Nameplate
 			var pname := str(player.get("name", "Người chơi"))
-			var nsize := ui_font.get_string_size(pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+			var nsize := name_font.get_string_size(pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 			var badge_w := maxf(64.0, nsize.x + 18.0)
 			var border_c := Color.from_string(str(player.get("tintColor", "#e8a856")), Color("#e8a856"))
 			_draw_rounded_rect(Rect2(base.x - badge_w * 0.5, base.y - 12.0, badge_w, 22.0), 4.0, Color("#261b15", 0.92), border_c, 2.0)
-			draw_string(ui_font, Vector2(base.x - nsize.x * 0.5, base.y + 3.5), pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff6e8"))
+			draw_string(name_font, Vector2(base.x - nsize.x * 0.5, base.y + 4.0), pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#fff6e8"))
 
 		for entry in items:
 			var base: Vector2 = entry["pos"]
