@@ -127,6 +127,8 @@ func _ready() -> void:
 	app_version = str(ProjectSettings.get_setting("application/config/version", "1.0.0")).strip_edges()
 	if app_version.is_empty():
 		app_version = "1.0.0"
+	if _finish_windows_update():
+		return
 	_init_persistent_state()
 	_setup_timers_and_http()
 
@@ -1681,15 +1683,14 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
 
 	var data: Dictionary = parsed
 	var remote_v := str(data.get("version", "")).strip_edges().lstrip("vV")
-	if remote_v.is_empty() or not is_newer_version(remote_v, app_version):
+	var plats_raw: Variant = data.get("platforms", {})
+	var chosen_url := _pick_platform_update_url(plats_raw if plats_raw is Dictionary else {})
+	# bản mới có thể ra cho Windows trước macOS
+	if remote_v.is_empty() or chosen_url.is_empty() or not is_newer_version(remote_v, app_version):
 		if update_available:
 			update_available = false
 			update_state_changed.emit()
 		return
-
-	var plats_raw: Variant = data.get("platforms", {})
-	var platforms: Dictionary = plats_raw if plats_raw is Dictionary else {}
-	var chosen_url := _pick_platform_update_url(platforms)
 
 	var prev_latest := latest_version
 	latest_version = remote_v
@@ -1746,6 +1747,51 @@ func dismiss_update() -> void:
 		return
 	update_dismissed_version = latest_version
 	update_state_changed.emit()
+
+
+## Windows cho đổi tên file .exe đang chạy (chỉ cấm ghi đè), nên đưa bản cũ sang .old rồi chép bản mới vào đúng chỗ.
+## Không dùng file .bat: phải đoán thời gian chờ game thoát và hỏng khi đường dẫn có dấu tiếng Việt.
+func _swap_windows_exe(new_exe: String, target: String) -> bool:
+	var old := target + ".old"
+	if FileAccess.file_exists(old):
+		DirAccess.remove_absolute(old)
+	if DirAccess.rename_absolute(target, old) != OK:
+		return false
+	if DirAccess.copy_absolute(new_exe, target) == OK and FileAccess.get_size(target) == FileAccess.get_size(new_exe):
+		return true
+	DirAccess.remove_absolute(target)
+	DirAccess.rename_absolute(old, target)
+	return false
+
+
+## Dọn file của lần cập nhật trước. Trả về true nếu game sắp mở lại từ đúng chỗ cài.
+func _finish_windows_update() -> bool:
+	if OS.get_name() != "Windows" or OS.has_feature("editor"):
+		return false
+	var exe := OS.get_executable_path()
+	var update_dir := ProjectSettings.globalize_path("user://updates")
+	var bat := update_dir.path_join("apply_update.bat")
+	# Bản 1.0.16 trở về trước: khi .bat không chép đè được thì nó mở bản mới ngay trong user://updates,
+	# còn shortcut vẫn trỏ tới bản cũ. Đường dẫn cài đặt thật nằm ở dòng copy của file .bat đó.
+	if exe.get_base_dir().to_lower() == update_dir.to_lower() and FileAccess.file_exists(bat):
+		var parts := FileAccess.get_file_as_string(bat).get_slice("copy /y ", 1).split("\"")
+		DirAccess.remove_absolute(bat)
+		if parts.size() > 3:
+			var target := parts[3].replace("\\", "/")
+			if FileAccess.file_exists(target) and _swap_windows_exe(exe, target):
+				OS.create_process(target, [])
+				get_tree().quit()
+				return true
+		return false
+	# chờ tiến trình cũ thoát hẳn mới xóa được file của nó
+	get_tree().create_timer(4.0).timeout.connect(func():
+		if FileAccess.file_exists(exe + ".old"):
+			DirAccess.remove_absolute(exe + ".old")
+		for f in DirAccess.get_files_at(update_dir):
+			if not update_downloading and exe != update_dir.path_join(f):
+				DirAccess.remove_absolute(update_dir.path_join(f))
+	)
+	return false
 
 
 func start_update_download_and_install() -> void:
@@ -1883,32 +1929,13 @@ func _on_update_download_completed(result: int, response_code: int, _headers: Pa
 		return
 
 	if os_name == "Windows":
-		if not is_editor and exe_path.to_lower().ends_with(".exe") and _update_download_path.to_lower().ends_with(".exe"):
-			var win_script := ProjectSettings.globalize_path("user://updates/apply_update.bat")
-			var win_dl := _update_download_path.replace("/", "\\")
-			var win_exe := exe_path.replace("/", "\\")
-			var bat_content := (
-				"@echo off\r\n" +
-				"timeout /t 2 /nobreak >nul\r\n" +
-				"copy /y \"%s\" \"%s\" >nul\r\n" +
-				"if %%errorlevel%%==0 (\r\n" +
-				"  del /q \"%s\" >nul 2>&1\r\n" +
-				"  start \"\" \"%s\"\r\n" +
-				") else (\r\n" +
-				"  start \"\" \"%s\"\r\n" +
-				")\r\n"
-			) % [win_dl, win_exe, win_dl, win_exe, win_dl]
-			var wf := FileAccess.open(win_script, FileAccess.WRITE)
-			if wf != null:
-				wf.store_string(bat_content)
-				wf.close()
-				var wpid := OS.create_process("cmd.exe", PackedStringArray(["/c", win_script.replace("/", "\\")]))
-				if wpid > 0:
-					get_tree().quit()
-					return
 		update_downloading = false
-		show_toast("Đã tải bản cập nhật v%s! Đang mở file cài đặt..." % latest_version)
-		OS.shell_open(_update_download_path)
+		if not is_editor and _swap_windows_exe(_update_download_path, exe_path):
+			OS.create_process(exe_path, OS.get_cmdline_args())
+			get_tree().quit()
+			return
+		update_error = "Không thay được file game. Hãy tải bản mới ở trang vừa mở."
+		OS.shell_open(GITHUB_RELEASE_PAGE_URL)
 		update_state_changed.emit()
 		return
 
