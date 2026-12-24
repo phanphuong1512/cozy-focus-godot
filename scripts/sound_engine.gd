@@ -2,6 +2,32 @@ extends Node
 
 const MIX_RATE: int = 22050
 const LOOP_SECONDS: float = 3.5
+const MUSIC: Array = ["music_1", "music_2", "music_3"]
+const MUSIC_GAP_SECONDS: float = 2.5
+const FADE_SECONDS: float = 0.6
+
+# tên -> [âm lượng, độ lệch cao độ ngẫu nhiên, số biến thể (0 = một file không đánh số)]
+const SFX: Dictionary = {
+	"step": [0.16, 1.05, 4],
+	"sit": [0.40, 1.05, 0],
+	"stand": [0.26, 1.05, 0],
+	"place": [0.50, 1.06, 0],
+	"remove": [0.35, 1.05, 0],
+	"tile": [0.35, 1.08, 0],
+	"switch": [0.35, 1.03, 0],
+	"tap": [0.25, 1.03, 0],
+	"chat": [0.28, 1.06, 0],
+	"emote": [0.35, 1.10, 0],
+	"message": [0.32, 1.0, 0],
+	"join": [0.30, 1.0, 0],
+	"leave": [0.24, 1.0, 0],
+	"tick": [0.35, 1.02, 0],
+	"timer_start": [0.42, 1.0, 0],
+	"timer_end": [0.62, 1.0, 0],
+	"crackle": [1.0, 1.12, 8],
+	"key": [1.0, 1.04, 8],
+	"key_space": [1.0, 1.04, 0],
+}
 
 var state: Dictionary = {
 	"muted": false,
@@ -10,6 +36,7 @@ var state: Dictionary = {
 	"fire": 0.0,
 	"keyboard": 0.0,
 	"wind": 0.15,
+	"sfx": 0.7,
 }
 
 var _unlocked: bool = false
@@ -21,13 +48,13 @@ var _rain_player: AudioStreamPlayer
 var _fire_player: AudioStreamPlayer
 var _wind_player: AudioStreamPlayer
 
-var _crackle_streams: Array = []
-var _thock_streams: Array = []
-var _pop_players: Array = []
-var _pop_cursor: int = 0
-
 var _crackle_timer: Timer
 var _keyboard_timer: Timer
+var _music_timer: Timer
+var _music_index: int = -1
+var _word_keys_left: int = 0
+var _words_left: int = 0
+var _fades: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -39,68 +66,43 @@ func _ready() -> void:
 	_apply_all_volumes()
 
 
-func _load_wav(res_path: String, loop: bool = false) -> AudioStream:
-	var stream: AudioStream = null
-	if ResourceLoader.exists(res_path):
-		var loaded := ResourceLoader.load(res_path)
-		if loaded is AudioStream:
-			stream = loaded
-	if stream == null:
-		var abs_path := ProjectSettings.globalize_path(res_path)
-		if FileAccess.file_exists(abs_path):
-			stream = AudioStreamWAV.load_from_file(abs_path)
-	if stream == null and FileAccess.file_exists(res_path):
-		var buf := FileAccess.get_file_as_bytes(res_path)
-		if not buf.is_empty():
-			stream = AudioStreamWAV.load_from_buffer(buf)
-	if stream is AudioStreamWAV and loop:
-		var wav := stream as AudioStreamWAV
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin = 0
-		var total_frames := int(round(wav.get_length() * float(wav.mix_rate)))
-		if total_frames > 0:
-			wav.loop_end = total_frames
-	return stream
-
-
 func _setup_audio_nodes() -> void:
-	_bgm_player = AudioStreamPlayer.new()
-	_bgm_player.name = "BgmPlayer"
-	_bgm_player.stream = _load_wav("res://sounds/bgm.wav", true)
-	add_child(_bgm_player)
+	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # mở hết các kênh cùng lúc sẽ vỡ tiếng
+	_bgm_player = _add_player("BgmPlayer")
+	_bgm_player.finished.connect(func(): _music_timer.start(MUSIC_GAP_SECONDS))
+	_rain_player = _add_player("RainPlayer")
+	_fire_player = _add_player("FirePlayer")
+	_wind_player = _add_player("WindPlayer")
 
-	var sfx_defs := {
-		"step": {"path": "res://sounds/step.wav", "vol": 0.16},
-		"interact": {"path": "res://sounds/interact.wav", "vol": 0.32},
-		"solve": {"path": "res://sounds/solve.wav", "vol": 0.35},
-		"fanfare": {"path": "res://sounds/fanfare.wav", "vol": 0.40},
-	}
-	for sfx_name in sfx_defs.keys():
-		var info: Dictionary = sfx_defs[sfx_name]
-		var p := AudioStreamPlayer.new()
-		p.name = "Sfx_%s" % sfx_name
-		p.stream = _load_wav(str(info["path"]), false)
-		p.volume_db = linear_to_db(float(info["vol"]))
-		add_child(p)
+	for sfx_name in SFX.keys():
+		var p := _add_player("Sfx_%s" % sfx_name)
+		p.max_polyphony = 4
+		var stream := AudioStreamRandomizer.new()
+		stream.random_pitch = float(SFX[sfx_name][1])
+		stream.random_volume_offset_db = 0.0
+		var variants := int(SFX[sfx_name][2])
+		if variants == 0:
+			stream.add_stream(-1, load("res://sounds/%s.wav" % sfx_name))
+		for i in range(variants):
+			stream.add_stream(-1, load("res://sounds/%s_%d.wav" % [sfx_name, i + 1]))
+		p.stream = stream
 		_sfx_players[sfx_name] = p
 
-	_rain_player = AudioStreamPlayer.new()
-	_rain_player.name = "RainPlayer"
-	add_child(_rain_player)
 
-	_fire_player = AudioStreamPlayer.new()
-	_fire_player.name = "FirePlayer"
-	add_child(_fire_player)
+func _add_player(node_name: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.name = node_name
+	add_child(p)
+	return p
 
-	_wind_player = AudioStreamPlayer.new()
-	_wind_player.name = "WindPlayer"
-	add_child(_wind_player)
 
-	for i in range(6):
-		var pop := AudioStreamPlayer.new()
-		pop.name = "PopPlayer_%d" % i
-		add_child(pop)
-		_pop_players.append(pop)
+func _play_next_track() -> void:
+	if _music_index < 0:
+		_music_index = _rng.randi() % MUSIC.size()
+	else:
+		_music_index = (_music_index + 1) % MUSIC.size()
+	_bgm_player.stream = load("res://sounds/%s.ogg" % MUSIC[_music_index])
+	_bgm_player.play()
 
 
 func _samples_to_wav(samples: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
@@ -198,42 +200,6 @@ func _generate_procedural_streams() -> void:
 	_crossfade_loop(wind)
 	_wind_player.stream = _samples_to_wav(wind, true)
 
-	# 4. Crackle pop short SFX variations (35ms)
-	var pop_len := int(float(MIX_RATE) * 0.035)
-	for v in range(4):
-		var pop := PackedFloat32Array()
-		pop.resize(pop_len)
-		var f0 := 1400.0 + float(v) * 420.0
-		var phase := 0.0
-		for i in range(pop_len):
-			var t := float(i) / float(MIX_RATE)
-			var u := clampf(t / 0.03, 0.0, 1.0)
-			var freq := f0 * pow(220.0 / f0, u)
-			phase += freq / float(MIX_RATE)
-			var tri := 1.0 - 4.0 * absf(fposmod(phase, 1.0) - 0.5)
-			var env := 0.08 * pow(0.0125, u)
-			pop[i] = tri * env
-		_crackle_streams.append(_samples_to_wav(pop, false))
-
-	# 5. Mechanical keyboard ASMR thock variations (50ms)
-	var thock_len := int(float(MIX_RATE) * 0.05)
-	for v in range(6):
-		var thock := PackedFloat32Array()
-		thock.resize(thock_len)
-		var f0 := 260.0 + float(v) * 18.0
-		var phase := 0.0
-		var lp_k := 0.0
-		for i in range(thock_len):
-			var t := float(i) / float(MIX_RATE)
-			var u := clampf(t / 0.045, 0.0, 1.0)
-			var freq := f0 * pow(95.0 / f0, clampf(t / 0.04, 0.0, 1.0))
-			phase += freq / float(MIX_RATE)
-			var tri := 1.0 - 4.0 * absf(fposmod(phase, 1.0) - 0.5)
-			lp_k = lp_k + 0.25 * (tri - lp_k)
-			var env := 0.22 * pow(0.006, u)
-			thock[i] = lp_k * env
-		_thock_streams.append(_samples_to_wav(thock, false))
-
 
 func _setup_timers() -> void:
 	_crackle_timer = Timer.new()
@@ -248,38 +214,37 @@ func _setup_timers() -> void:
 	_keyboard_timer.timeout.connect(_on_keyboard_tick)
 	add_child(_keyboard_timer)
 
+	_music_timer = Timer.new()
+	_music_timer.one_shot = true
+	_music_timer.timeout.connect(_apply_all_volumes)
+	add_child(_music_timer)
+
 
 func _on_crackle_tick() -> void:
-	if not _unlocked or bool(state.get("muted", false)):
-		return
-	var fire_vol := float(state.get("fire", 0.0))
-	if fire_vol <= 0.02 or _rng.randf() > 0.45:
-		return
-	if _crackle_streams.is_empty():
-		return
-	var p: AudioStreamPlayer = _pop_players[_pop_cursor]
-	_pop_cursor = (_pop_cursor + 1) % _pop_players.size()
-	p.stream = _crackle_streams[_rng.randi() % _crackle_streams.size()]
-	p.volume_db = linear_to_db(maxf(0.001, fire_vol * 0.85))
-	p.play()
+	_crackle_timer.wait_time = _rng.randf_range(0.08, 0.9)
+	var vol := float(state["fire"])
+	if vol > 0.02 and _unlocked and not bool(state["muted"]):
+		_play_at("crackle", vol * _rng.randf_range(0.08, 0.45))
 
 
+# Gõ theo từ: vài phím liền nhau, phím cách, thỉnh thoảng dừng lại nghĩ.
 func _on_keyboard_tick() -> void:
-	if not _unlocked or bool(state.get("muted", false)):
+	var vol := float(state["keyboard"])
+	if vol <= 0.02 or not _unlocked or bool(state["muted"]):
+		_keyboard_timer.wait_time = 0.3
 		return
-	var kb_vol := float(state.get("keyboard", 0.0))
-	if kb_vol <= 0.02:
+	if _word_keys_left > 0:
+		_word_keys_left -= 1
+		_play_at("key", vol * _rng.randf_range(0.28, 0.45))
+		_keyboard_timer.wait_time = _rng.randf_range(0.09, 0.19)
 		return
-	var hit_chance := 0.72 if _is_focusing_desk else 0.48
-	if _rng.randf() >= hit_chance:
-		return
-	if _thock_streams.is_empty():
-		return
-	var p: AudioStreamPlayer = _pop_players[_pop_cursor]
-	_pop_cursor = (_pop_cursor + 1) % _pop_players.size()
-	p.stream = _thock_streams[_rng.randi() % _thock_streams.size()]
-	p.volume_db = linear_to_db(maxf(0.001, kb_vol * 0.65))
-	p.play()
+	_play_at("key_space", vol * 0.45)
+	_word_keys_left = _rng.randi_range(2, 7)
+	_words_left -= 1
+	_keyboard_timer.wait_time = _rng.randf_range(0.14, 0.26)
+	if _words_left <= 0:
+		_words_left = _rng.randi_range(3, 9)
+		_keyboard_timer.wait_time = _rng.randf_range(0.7, 1.8) if _is_focusing_desk else _rng.randf_range(1.5, 4.5)
 
 
 func unlock_audio() -> void:
@@ -311,15 +276,24 @@ func set_focus_activity(focusing: bool) -> void:
 
 
 func _set_loop_player(player: AudioStreamPlayer, linear_vol: float) -> void:
-	if player == null or player.stream == null:
+	var audible := linear_vol > 0.001
+	if not _unlocked or (not audible and not player.playing):
 		return
-	if linear_vol <= 0.001:
-		if player.playing:
-			player.stop()
-		return
-	player.volume_db = linear_to_db(linear_vol)
-	if _unlocked and not player.playing:
-		player.play()
+	if not player.playing:
+		player.volume_linear = 0.0
+		if player == _bgm_player:
+			if not _music_timer.is_stopped():
+				return
+			_play_next_track()
+		else:
+			player.play()
+	if _fades.has(player):
+		_fades[player].kill()
+	var fade := create_tween()
+	fade.tween_property(player, "volume_linear", linear_vol, FADE_SECONDS)
+	if not audible:
+		fade.tween_callback(player.stop)
+	_fades[player] = fade
 
 
 func _apply_all_volumes() -> void:
@@ -331,10 +305,13 @@ func _apply_all_volumes() -> void:
 
 
 func play_sfx(sfx_name: String) -> void:
-	if bool(state.get("muted", false)):
-		return
 	unlock_audio()
-	if _sfx_players.has(sfx_name):
-		var p: AudioStreamPlayer = _sfx_players[sfx_name]
-		if p != null and p.stream != null:
-			p.play()
+	var vol := float(state["sfx"])
+	if vol > 0.0 and not bool(state["muted"]):
+		_play_at(sfx_name, float(SFX[sfx_name][0]) * vol / 0.7)
+
+
+func _play_at(sfx_name: String, linear_vol: float) -> void:
+	var p: AudioStreamPlayer = _sfx_players[sfx_name]
+	p.volume_linear = linear_vol
+	p.play()

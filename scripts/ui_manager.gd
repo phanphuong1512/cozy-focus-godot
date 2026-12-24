@@ -90,6 +90,7 @@ const AUDIO_CHANNELS: Array = [
 	{"id": "fire", "label": "Lửa Trại Ấm", "icon": "fire", "color": "#e88856"},
 	{"id": "keyboard", "label": "Phím Cơ ASMR", "icon": "keyboard", "color": "#cfb89e"},
 	{"id": "wind", "label": "Gió Đêm Dịu", "icon": "wind", "color": "#94cfa0"},
+	{"id": "sfx", "label": "Hiệu Ứng", "icon": "volume_on", "color": "#d9b3e0"},
 ]
 
 var room_node: Node2D = null

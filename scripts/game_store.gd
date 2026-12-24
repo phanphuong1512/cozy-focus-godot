@@ -190,9 +190,11 @@ func _init_persistent_state() -> void:
 		"fire": 0.0,
 		"keyboard": 0.0,
 		"wind": 0.15,
+		"sfx": 0.7,
 	}
 	var loaded_mixer: Variant = _load_json(MIXER_FILE, default_mixer)
 	audio_mixer = loaded_mixer if loaded_mixer is Dictionary else default_mixer
+	audio_mixer.merge(default_mixer) # file cũ chưa có kênh mới
 	SoundEngine.apply_mixer_state(audio_mixer)
 
 	var loaded_zoom: Variant = _load_json(ZOOM_PREFS_FILE, {})
@@ -600,6 +602,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 			if data is Dictionary and data.get("player") is Dictionary:
 				var p: Dictionary = data["player"]
 				players[str(p.get("id", ""))] = p
+				SoundEngine.play_sfx("join")
 				show_toast("%s vừa vào phòng!" % str(p.get("name", "Khách")))
 				players_changed.emit()
 
@@ -615,6 +618,8 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 		"player:left":
 			if data is Dictionary:
 				var pid := str(data.get("playerId", ""))
+				if players.has(pid):
+					SoundEngine.play_sfx("leave")
 				players.erase(pid)
 				ghost_previews.erase(pid)
 				players_changed.emit()
@@ -634,6 +639,8 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 					players[pid]["chatBubble"] = bubble
 				if pid == my_player_id:
 					local_player["chatBubble"] = bubble
+				else:
+					SoundEngine.play_sfx("message")
 				chat_updated.emit()
 				players_changed.emit()
 
@@ -906,7 +913,7 @@ func seat_at_item(item_uid: String, slot_id: String, gx: float, gy: float, activ
 	local_player["statusText"] = status_text
 
 	SoundEngine.set_focus_activity(activity == "focus_desk")
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("sit")
 
 	players[my_player_id] = local_player
 	emit_socket("player:update", {
@@ -942,7 +949,7 @@ func sit_on_floor() -> void:
 	local_player["statusText"] = status_text
 
 	SoundEngine.set_focus_activity(false)
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("sit")
 
 	players[my_player_id] = local_player
 	emit_socket("player:update", {
@@ -972,6 +979,7 @@ func stand_up() -> void:
 	local_player["statusText"] = status_text
 
 	SoundEngine.set_focus_activity(false)
+	SoundEngine.play_sfx("stand")
 	players[my_player_id] = local_player
 	emit_socket("player:update", {
 		"activity": "idle",
@@ -987,7 +995,8 @@ func send_chat(text: String) -> void:
 	var clean := text.strip_edges().substr(0, 140)
 	if clean.is_empty():
 		return
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("chat")
+	SoundEngine.play_sfx("tile")
 	if _socket_connected:
 		emit_socket("player:chat", {"text": clean})
 	else:
@@ -1011,7 +1020,7 @@ func send_chat(text: String) -> void:
 
 
 func send_emote(icon: String) -> void:
-	SoundEngine.play_sfx("solve")
+	SoundEngine.play_sfx("emote")
 	if _socket_connected:
 		emit_socket("player:emote", {"icon": icon})
 	else:
@@ -1137,7 +1146,7 @@ func paint_tile(gx: int, gy: int, tile: String) -> void:
 	next_floor_map[gy] = next_row
 	layout["floorMap"] = next_floor_map
 
-	SoundEngine.play_sfx("step")
+	SoundEngine.play_sfx("tile")
 	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"floorMap": next_floor_map})
 	layout_changed.emit()
@@ -1185,7 +1194,7 @@ func auto_build_walls() -> void:
 		limit = 200
 	var next_walls := GameData.auto_generate_walls_from_floor(layout.get("floorMap", []), limit)
 	layout["walls"] = next_walls
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("place")
 	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"walls": next_walls})
 	show_toast("Đã tự động bo %d/%d ô tường theo hình dáng sàn!" % [next_walls.size(), limit])
@@ -1298,7 +1307,7 @@ func place_or_update_item(item: Dictionary) -> void:
 		show_toast("Đã đạt giới hạn tối đa %d đồ vật trong phòng!" % max_items)
 		return
 
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("place")
 	var next_items: Array = items.duplicate(true)
 	if old_idx >= 0:
 		var old: Dictionary = next_items[old_idx]
@@ -1325,7 +1334,7 @@ func place_or_update_item(item: Dictionary) -> void:
 func remove_item(uid: String) -> void:
 	if not can_build():
 		return
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("remove")
 	var items: Array = layout.get("items", [])
 	var removed_ids := {uid: true}
 	for item in items:
@@ -1358,7 +1367,7 @@ func toggle_item_interaction(uid: String) -> void:
 			var meta := GameData.get_catalog_item(str(item.get("catalogId", "")))
 			if str(meta.get("altSprite", "")).is_empty():
 				return
-			SoundEngine.play_sfx("interact")
+			SoundEngine.play_sfx("switch")
 			item["toggled"] = not bool(item.get("toggled", false))
 			emit_socket("room:toggle_item", {"uid": uid})
 			layout_changed.emit()
@@ -1400,7 +1409,7 @@ func kick_player(player_id: String) -> void:
 func start_pomodoro() -> void:
 	pomodoro["isRunning"] = true
 	pomodoro["updatedAt"] = now_ms()
-	SoundEngine.play_sfx("interact")
+	SoundEngine.play_sfx("timer_start")
 	if bool(pomodoro.get("syncedWithRoom", true)):
 		emit_socket("pomodoro:sync", {"pomodoro": pomodoro})
 	pomodoro_updated.emit()
@@ -1410,6 +1419,7 @@ func start_pomodoro() -> void:
 func pause_pomodoro() -> void:
 	pomodoro["isRunning"] = false
 	pomodoro["updatedAt"] = now_ms()
+	SoundEngine.play_sfx("tap")
 	if bool(pomodoro.get("syncedWithRoom", true)):
 		emit_socket("pomodoro:sync", {"pomodoro": pomodoro})
 	pomodoro_updated.emit()
@@ -1455,7 +1465,7 @@ func tick_pomodoro() -> void:
 		return
 	var rem := int(pomodoro.get("remainingSec", 0))
 	if rem <= 1:
-		SoundEngine.play_sfx("fanfare")
+		SoundEngine.play_sfx("timer_end")
 		var cur_mode := str(pomodoro.get("mode", "focus"))
 		var next_mode := "short_break" if cur_mode == "focus" else "focus"
 		var next_sec := int(POMODORO_DURATIONS[next_mode])
@@ -1499,7 +1509,7 @@ func toggle_todo(id: String) -> void:
 		if t is Dictionary and str(t.get("id", "")) == id:
 			t["completed"] = not bool(t.get("completed", false))
 			if bool(t["completed"]):
-				SoundEngine.play_sfx("solve")
+				SoundEngine.play_sfx("tick")
 			break
 	_save_json(TODOS_FILE, todos)
 	state_changed.emit()

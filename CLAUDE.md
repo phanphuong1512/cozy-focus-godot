@@ -24,7 +24,7 @@ cd server && npm start                            # chạy local cổng 3001, ph
 - `scripts/game_data.gd` (autoload): `CATALOG_ITEMS`, layout mẫu, phép đổi tọa độ `grid_to_screen`/`screen_to_grid`, footprint, cache texture.
 - `scripts/isometric_room.gd`: vẽ phòng, input, di chuyển, đặt đồ. `scripts/ui_manager.gd`: toàn bộ UI.
 - `server/`: `rooms.js` (phòng, quyền, event), `validate.js` (kiểm tra mọi dữ liệu client gửi), `auth.js` (Google), `store.js` (Postgres).
-- `avatar_renderer.gd`, `pixel_icons.gd`, `sound_engine.gd` (autoload): ghép avatar, icon pixel, âm thanh (phần lớn tổng hợp bằng code).
+- `avatar_renderer.gd`, `pixel_icons.gd`, `sound_engine.gd` (autoload): ghép avatar, icon pixel, âm thanh (`play_sfx(tên)`, bảng tên ở hằng `SFX`).
 
 Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa state, lưu file, `emit_socket` → phát signal → UI và phòng vẽ lại. UI và phòng không tự sửa state.
 
@@ -41,6 +41,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - `state_changed` làm mới gần như toàn bộ UI. Đừng phát mỗi frame.
 - Tọa độ ô là float bước 0.5 (đồ sàn) hoặc 0.25 (đồ trên bàn), không phải int. Lật món đồ là đổi chỗ dx/dy của footprint.
 - Warning của GDScript bị tắt trong `project.godot`, nên editor không cảnh báo giúp.
+- File trong `sounds/` do `tools/build_audio.py` tạo ra; sửa script rồi dựng lại, đừng sửa file. Nguồn và giấy phép ghi ở `sounds/CREDITS.txt`.
 - Preset export gom mọi `*.json`, `*.png`, `*.wav` vào game. Thư mục công cụ chứa các đuôi này cần file `.gdignore`.
 
 ## Quy trình
