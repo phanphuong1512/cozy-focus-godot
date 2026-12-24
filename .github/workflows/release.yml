@@ -7,6 +7,12 @@ on:
     paths-ignore:
       - "README.md"
       - "docs/**"
+      - "CLAUDE.md"
+      - "openspec/**"
+      - "tools/**"
+      - ".agents/**"
+      - ".claude/**"
+      - ".gitignore"
   workflow_dispatch:
 
 permissions:

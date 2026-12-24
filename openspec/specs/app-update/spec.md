@@ -1,0 +1,31 @@
+# app-update Specification
+
+## Purpose
+Phát hành bản desktop từ nhánh main và để app đã cài tự phát hiện, tải và cài bản mới.
+
+## Requirements
+
+### Requirement: Phát hành từ main
+CI SHALL phát hành bản macOS và Windows cùng `latest.json` cho mỗi push lên `main`, trừ commit mang cờ bỏ qua hoặc push chỉ đổi các đường dẫn trong `paths-ignore`.
+
+#### Scenario: Commit có cờ bỏ qua
+- **WHEN** commit mới nhất chứa `[skip release]`
+- **THEN** không có bản phát hành nào được tạo
+
+### Requirement: Kiểm tra bản mới
+App SHALL kiểm tra `latest.json` sau khi khởi động, mỗi 60 giây và khi cửa sổ được focus, và SHALL chỉ báo khi phiên bản từ xa lớn hơn phiên bản đang chạy.
+
+#### Scenario: So sánh theo số
+- **WHEN** đang chạy 1.0.9 và bản từ xa là 1.0.10
+- **THEN** banner cập nhật xuất hiện
+
+#### Scenario: Bỏ qua một phiên bản
+- **WHEN** người dùng đóng banner của một phiên bản
+- **THEN** banner chỉ hiện lại trong phiên chạy đó khi có phiên bản mới hơn nữa
+
+### Requirement: Cài đặt an toàn
+App SHALL giữ bản đang cài khi tải hoặc cài bản mới thất bại.
+
+#### Scenario: Tải lỗi
+- **WHEN** tải bản cập nhật thất bại
+- **THEN** app hiện lỗi và tiếp tục chạy bản hiện tại

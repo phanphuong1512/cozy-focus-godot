@@ -12,3 +12,14 @@ Phiên bản desktop viết bằng **Godot 4.7.2 (Forward+)** của **Cozy Focus
   - Export **macOS** (`.dmg` + `_macos.app.zip`) và **Windows 64-bit** (`.exe`).
   - Tạo tệp `latest.json` và publish lên GitHub Releases.
 - Trong game, `GameStore` kiểm tra `releases/latest/download/latest.json` định kỳ mỗi 60 giây, khi khởi động và khi cửa sổ được focus lại; khi có bản mới hơn `config/version`, banner cập nhật sẽ xuất hiện để người dùng tải về với thanh tiến trình và tự cài đặt.
+
+## Phát triển
+Mở `project.godot` bằng Godot 4.7.2. Kiến trúc, lệnh kiểm chứng và các điểm dễ sai nằm trong [CLAUDE.md](CLAUDE.md).
+
+Công cụ đi kèm (tùy chọn, dành cho làm việc với Claude Code):
+```bash
+npm install -g @fission-ai/openspec@2.4.2   # quản lý spec trong openspec/
+uv tool install graphifyy==0.9.133          # truy vấn đồ thị code
+uv run tools/graphify_gd.py                 # dựng đồ thị vào graphify-out/
+```
+Plugin [Ponytail](https://github.com/DietrichGebert/ponytail) được khai báo trong `.claude/settings.json`; Claude Code sẽ hỏi cài khi bạn tin cậy thư mục này.
