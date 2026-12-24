@@ -1,44 +1,100 @@
-# Cozy Focus Room — Godot 4.7 Desktop Client
+<p align="center">
+  <img src="docs/images/cover.webp" alt="Cozy Focus Room: căn phòng học nhìn nghiêng lúc hoàng hôn, nhiều người đang học bài, đọc sách và uống trà">
+</p>
 
-Phiên bản desktop viết bằng **Godot 4.7.2 (Forward+)** của **Cozy Focus Room: Lo-Fi & Together**, kèm backend multiplayer trong thư mục `server/`.
+<p align="center">
+  <a href="https://github.com/phanphuong1512/cozy-focus-godot/releases/latest"><img alt="Phiên bản mới nhất" src="https://img.shields.io/github/v/release/phanphuong1512/cozy-focus-godot?style=for-the-badge&label=phi%C3%AAn%20b%E1%BA%A3n&color=d9843b&labelColor=2b1f18"></a>
+  <img alt="Windows và macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-mi%E1%BB%85n%20ph%C3%AD-69a86d?style=for-the-badge&labelColor=2b1f18">
+</p>
 
-## Backend
-- **Multiplayer & Storage Backend (Render + Neon):** `https://cozy-focus-server.onrender.com` (Socket.IO v4 / Engine.IO v4 qua WebSocket + PostgreSQL)
-- **Google OAuth 2.0:** Luồng xác thực qua endpoint `/auth/google/start` của server với cùng `GOOGLE_CLIENT_ID`
+<h3 align="center"><a href="https://github.com/phanphuong1512/cozy-focus-godot/releases/latest">Tải game cho Windows và macOS</a></h3>
 
-## Phát hành tự động (CI/CD & Auto-Updater)
-- Mọi commit push lên nhánh `main` (trừ `[skip release]`) tự động chạy workflow [release.yml](.github/workflows/release.yml):
-  - Tự tăng phiên bản theo dạng `1.0.<GITHUB_RUN_NUMBER>` (ví dụ `v1.0.1`, `v1.0.2`).
-  - Export **macOS** (`.dmg` + `_macos.app.zip`) và **Windows 64-bit** (`.exe`).
-  - Tạo tệp `latest.json` và publish lên GitHub Releases.
-- Trong game, `GameStore` kiểm tra `releases/latest/download/latest.json` định kỳ mỗi 60 giây, khi khởi động và khi cửa sổ được focus lại; khi có bản mới hơn `config/version`, banner cập nhật sẽ xuất hiện để người dùng tải về với thanh tiến trình và tự cài đặt.
+Học một mình dễ nản. **Cozy Focus Room** là một căn phòng nhỏ trên máy tính, nơi bạn kéo ghế ngồi xuống, bật nhạc lo-fi, chạy đồng hồ Pomodoro và học cùng những người khác. Bạn cũng có một căn phòng riêng để tự lát sàn, treo tranh, bày bàn học theo ý mình.
 
-## Phát triển
-Mở `project.godot` bằng Godot 4.7.2. Kiến trúc, lệnh kiểm chứng và các điểm dễ sai nằm trong [CLAUDE.md](CLAUDE.md).
+## Học chung một nhịp
 
-Công cụ đi kèm (tùy chọn, dành cho làm việc với Claude Code):
+<img src="docs/images/focus.webp" alt="Phòng học với đồng hồ Pomodoro đang chạy và danh sách việc cần làm">
+
+Cả phòng dùng chung một đồng hồ: 25 phút học, 5 phút nghỉ, 15 phút nghỉ dài. Ghi việc cần làm ngay bên cạnh, ghim việc quan trọng nhất lên đầu. Muốn theo nhịp riêng thì tắt đồng bộ.
+
+## Có người ngồi cạnh
+
+<img src="docs/images/chat.webp" alt="Ba người đang trò chuyện bằng bong bóng chat trong phòng">
+
+Đi lại trong phòng, ngồi vào bàn, ngả lưng trên sofa hay ngồi bệt trên tấm thảm dưa hấu. Nhắn một câu, thả một trái tim, rồi quay lại học. Gửi mã phòng cho bạn bè để có phòng riêng của nhóm.
+
+## Căn phòng của bạn
+
+<img src="docs/images/build.webp" alt="Chế độ trang trí với kho đồ nội thất mở ở dưới màn hình">
+
+Hơn 50 món đồ từ góc học, phòng khách, bếp đến phòng tắm. Lát từng ô sàn, dựng từng đoạn tường, đổi màu tường, đặt đèn và cốc cà phê lên mặt bàn. Chủ phòng quyết định khách có được trang trí cùng hay không.
+
+## Sáng, chiều, tối
+
+<img src="docs/images/light.webp" alt="Cùng một căn phòng vào ban ngày, hoàng hôn và ban đêm">
+
+Đổi ánh sáng của căn phòng, bật thêm mưa. Trộn âm thanh theo ý bạn: nhạc lo-fi, tiếng mưa, lửa trại, bàn phím cơ và gió đêm, mỗi loại một thanh âm lượng.
+
+## Chọn một người giống bạn
+
+<img src="docs/images/cast.webp" alt="Mười hai nhân vật: Minh, Khoa, Leo, Linh, Vy, Miu, Kaito, Bách, Sora, Na, Hân, An">
+
+Mười hai nhân vật, đổi riêng được màu tóc, da, áo và quần.
+
+## Thu nhỏ vào góc màn hình
+
+<img src="docs/images/mini.webp" width="420" align="right" alt="Cửa sổ mini vẫn thấy căn phòng và đồng hồ">
+
+Chế độ mini giữ căn phòng và đồng hồ trong một cửa sổ nhỏ, ghim được lên trên các ứng dụng khác. Bạn cứ làm việc, phòng vẫn ở đó.
+
+Game tự báo khi có bản mới, bấm một nút là cập nhật xong. Đăng nhập Google để giữ phòng của mình trên mọi máy, hoặc vào thử ngay với tư cách khách.
+
+<br clear="both">
+
+## Cài đặt
+
+| Hệ điều hành | Tải file | Mở lần đầu |
+| :--- | :--- | :--- |
+| Windows 10/11, 64-bit | `CozyFocusRoom_<phiên bản>_windows_x64.exe` | Chạy thẳng, không cần cài. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**. |
+| macOS, chip Apple và Intel | `CozyFocusRoom_<phiên bản>_universal.dmg` | Kéo vào Applications. Nếu macOS chặn, mở **System Settings → Privacy & Security** rồi bấm **Open Anyway**. |
+
+Cả hai nằm ở [trang phát hành mới nhất](https://github.com/phanphuong1512/cozy-focus-godot/releases/latest). Hệ điều hành cảnh báo vì game chưa mua chứng chỉ ký số.
+
+## Phím tắt
+
+| Phím | Việc |
+| :--- | :--- |
+| `W` `A` `S` `D` hoặc phím mũi tên | Đi lại, đứng dậy khỏi ghế |
+| `Shift` | Chạy |
+| Bấm vào ghế, sofa, thảm | Ngồi xuống |
+| `G` | Ngồi bệt |
+| `B` | Bật, tắt trang trí |
+| `R` | Xoay món đồ |
+| `Delete` | Xóa món đồ đang cầm |
+| Con lăn chuột | Phóng to, thu nhỏ |
+| `F11` | Toàn màn hình |
+
+---
+
+## Dành cho lập trình viên
+
+Client viết bằng **Godot 4.7.2** (GDScript), máy chủ là **Node.js + Socket.IO + PostgreSQL** trong `server/`.
+
 ```bash
-npm install -g @fission-ai/openspec@2.4.2   # quản lý spec trong openspec/
-uv tool install graphifyy==0.9.133          # truy vấn đồ thị code
-uv run tools/graphify_gd.py                 # dựng đồ thị vào graphify-out/
+godot --path .                          # chạy game từ mã nguồn
+cd server && npm ci && npm test         # kiểm thử máy chủ
+cd server && npm start                  # máy chủ local, cổng 3001
 ```
-Plugin [Ponytail](https://github.com/DietrichGebert/ponytail) được khai báo trong `.claude/settings.json`; Claude Code sẽ hỏi cài khi bạn tin cậy thư mục này.
 
-## Deploy backend
+| Đọc gì | Ở đâu |
+| :--- | :--- |
+| Kiến trúc, lệnh kiểm chứng, những chỗ dễ sai | [CLAUDE.md](CLAUDE.md) |
+| Hành vi của từng phần | [openspec/specs/](openspec/specs/) |
+| Tự chạy máy chủ trên Render, Neon hoặc Railway | [docs/deploy.md](docs/deploy.md) |
+| Quy trình phát hành tự động | [release.yml](.github/workflows/release.yml) |
 
-Server cần chạy liên tục và giữ kết nối WebSocket, chỉ một bản chạy duy nhất.
+Mỗi lần push lên `main` là một lần phát hành cho người dùng, trừ khi commit có `[skip release]`.
 
-### Render + Neon (miễn phí)
-1. Tạo project Postgres ở [Neon](https://neon.com), vùng Singapore, chép connection string.
-2. Mở [Render với Blueprint của repo này](https://render.com/deploy?repo=https://github.com/phanphuong1512/cozy-focus-godot), dán connection string vào `DATABASE_URL`. `SESSION_SECRET` được tạo tự động.
-3. Trong Google Cloud Console, thêm `https://<tên miền>/auth/google/callback` vào Authorized redirect URIs của OAuth client.
-4. Đổi `SERVER_URL` trong `scripts/game_data.gd` sang tên miền mới rồi phát hành client.
+## Ghi công
 
-Neon được khai báo ở `server/neon.ts`. Máy mới: trong `server/` chạy `neon login`, `neon link`, rồi `neon env pull` để có `.env.local` (không commit). `npm run start:neon` chạy server local trên **chính database thật**; `npm start` vẫn chỉ giữ phòng trong bộ nhớ.
-
-Gói free của Render ngủ sau 15 phút không có ai kết nối, lần vào kế tiếp chờ khoảng một phút. Đừng dùng Postgres free của Render vì nó hết hạn sau 30 ngày.
-
-### Railway
-1. Service trỏ tới repo này, nhánh `main`, **Root Directory** là `/server`, file cấu hình là `/server/railway.json`, watch path là `/server/**`.
-2. Biến môi trường: `DATABASE_URL` (giữ Postgres đang dùng thì phòng cũ còn nguyên) và `SESSION_SECRET` (chuỗi ngẫu nhiên từ 32 ký tự, tạo bằng `openssl rand -hex 32`). `GOOGLE_CLIENT_ID` là tùy chọn.
-3. Giữ nguyên tên miền, vì app đã cài và cấu hình Google OAuth đều trỏ tới đó. Chỉ chạy một replica.
+Hiệu ứng âm thanh và soundfont: xem [sounds/CREDITS.txt](sounds/CREDITS.txt). Font [Baloo 2](fonts/OFL-Baloo2.txt) và [Nunito](fonts/OFL-Nunito.txt), giấy phép SIL Open Font.

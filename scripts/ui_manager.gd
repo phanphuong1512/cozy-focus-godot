@@ -95,6 +95,7 @@ var room_node: Node2D = null
 var _root: Control
 var _ui_theme: Theme
 var _mono_font: Font
+var _title_font: Font
 var _pulse_time: float = 0.0
 
 # Screens
@@ -119,9 +120,6 @@ var _show_guest_input: bool = false
 
 # Lobby refs
 var _lobby_user_name: Label
-var _lobby_user_badge_panel: PanelContainer
-var _lobby_user_badge_icon: TextureRect
-var _lobby_user_badge: Label
 var _lobby_user_sub: Label
 var _lobby_user_avatar: TextureRect
 var _lobby_online_dot: Panel
@@ -343,23 +341,9 @@ func bind_room(room: Node2D) -> void:
 
 func _init_theme() -> void:
 	_ui_theme = Theme.new()
+	_ui_theme.default_font = GameData.ui_font(600)
+	_title_font = GameData.ui_font(700, "res://fonts/Baloo2.ttf")
 	if DisplayServer.get_name() != "headless":
-		var sf := SystemFont.new()
-		sf.font_names = PackedStringArray([
-			"SF Pro Rounded",
-			"Nunito",
-			"Quicksand",
-			"Inter",
-			"SF Pro Text",
-			"Segoe UI",
-			"Arial",
-		])
-		sf.multichannel_signed_distance_field = false
-		sf.generate_mipmaps = true
-		sf.oversampling = 2.0
-		sf.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-		_ui_theme.default_font = sf
-
 		var mf := SystemFont.new()
 		mf.font_names = PackedStringArray([
 			"JetBrains Mono",
@@ -606,6 +590,21 @@ func _lbl(text: String, size: int = 12, col: Color = COL_TEXT, wrap: bool = fals
 	return l
 
 
+func _title(text: String, size: int, col: Color = Color("#fff3dc")) -> Label:
+	var l := _lbl(text, size, col)
+	l.add_theme_font_override("font", _title_font)
+	return l
+
+
+## Cho phép chọn nút bằng bàn phím (màn đăng nhập và sảnh; trong phòng phím dùng để di chuyển).
+func _focusable(b: Button) -> void:
+	b.focus_mode = Control.FOCUS_ALL
+	var ring := _px_box(Color.TRANSPARENT, 6, COL_AMBER_GLOW, 2, 0, 0)
+	ring.draw_center = false
+	ring.set_expand_margin_all(3)
+	b.add_theme_stylebox_override("focus", ring)
+
+
 func _mono_lbl(text: String, size: int = 12, col: Color = COL_TEXT) -> Label:
 	var l := _lbl(text, size, col, false)
 	if _mono_font != null:
@@ -660,154 +659,86 @@ func _build_login_screen() -> void:
 	_root.add_child(_login_root)
 
 	_login_backdrop = _CozyMenuBackdrop.new()
+	_login_backdrop.show_room = true
 	_login_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_login_root.add_child(_login_backdrop)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_login_root.add_child(center)
-
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(444, 0)
-	card.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 28, 26, 8))
-	center.add_child(card)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 52)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_login_root.add_child(margin)
 
 	var vbox := VBoxContainer.new()
+	vbox.custom_minimum_size = Vector2(330, 0)
+	vbox.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_theme_constant_override("separation", 12)
-	card.add_child(vbox)
-
+	margin.add_child(vbox)
 	_login_main = vbox
 
-	# Cozy Logo Medallion
-	var logo_center := CenterContainer.new()
-	vbox.add_child(logo_center)
-	var logo_box := PanelContainer.new()
-	logo_box.custom_minimum_size = Vector2(68, 68)
-	logo_box.add_theme_stylebox_override("panel", _px_box(COL_CARD, 6, COL_AMBER_GLOW, 2, 10, 10, 4, 2))
-	logo_center.add_child(logo_box)
-	var logo_tex := TextureRect.new()
-	logo_tex.texture = GameData.get_texture("res://sprites/character/prop_bunny_heart.png")
-	logo_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo_box.add_child(logo_tex)
-
-	var title := _lbl("Cozy Focus Room", 24, Color("#fff3dc"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(title)
-
-	var sub := _lbl("Phòng học chung ấm cúng, có phòng riêng để tự bày trí", 12, COL_TEXT_SUB)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(sub)
-
-	# Feature highlights inside inset well
-	var feat_box := PanelContainer.new()
-	feat_box.add_theme_stylebox_override("panel", _px_well(COL_WELL, Color("#4d3629"), 14, 12, 5))
-	vbox.add_child(feat_box)
-	var feat_v := VBoxContainer.new()
-	feat_v.add_theme_constant_override("separation", 8)
-	feat_box.add_child(feat_v)
-
-	var feats := [
-		{"icon": "home", "tint": COL_AMBER_GLOW, "colored": false, "text": "Phòng riêng, tự lát sàn và bày đồ"},
-		{"icon": "react_coffee", "tint": COL_TEXT, "colored": true, "text": "Phòng chung để học cùng mọi người"},
-		{"icon": "timer", "tint": COL_SAGE_GLOW, "colored": false, "text": "Pomodoro chung cả phòng, kèm danh sách việc"},
-	]
-	for ft in feats:
-		var fr := HBoxContainer.new()
-		fr.add_theme_constant_override("separation", 10)
-		feat_v.add_child(fr)
-		var ftex: Texture2D = PixelIcons.get_colored_icon(str(ft["icon"])) if bool(ft["colored"]) else PixelIcons.get_icon(str(ft["icon"]), ft["tint"])
-		fr.add_child(_make_icon(ftex, 16))
-		var flbl := _lbl(str(ft["text"]), 12, COL_TEXT, true)
-		flbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fr.add_child(flbl)
+	var logo := _make_icon(GameData.get_texture("res://icon.png"), 72)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	vbox.add_child(logo)
+	vbox.add_child(_title("Cozy Focus Room", 40))
+	vbox.add_child(_lbl("Học cùng bạn bè trong một căn phòng ấm, hoặc yên tĩnh trong phòng của riêng mình.", 15, COL_TEXT_SUB, true))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 10)
+	vbox.add_child(gap)
 
 	# Error banner
 	_login_error_box = PanelContainer.new()
-	_login_error_box.add_theme_stylebox_override("panel", _px_box(Color("#4f1d1a", 0.92), 4, COL_DANGER_HOVER, 1, 12, 8, 2, 0))
+	_login_error_box.add_theme_stylebox_override("panel", _px_box(Color("#4f1d1a"), 4, COL_DANGER_HOVER, 1, 12, 8, 2, 0))
 	_login_error_box.visible = false
 	vbox.add_child(_login_error_box)
-	var err_v := VBoxContainer.new()
-	err_v.add_theme_constant_override("separation", 6)
-	_login_error_box.add_child(err_v)
-	_login_error_label = _lbl("", 12, Color("#ffd4cf"), true)
-	_login_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	err_v.add_child(_login_error_label)
-	var err_close := _btn("Đóng", Color("#3b1c19"), Color("#522622"), 4, COL_DANGER, 1, 10, 4, 11, Color("#ffd4cf"))
+	var err_h := HBoxContainer.new()
+	err_h.add_theme_constant_override("separation", 8)
+	_login_error_box.add_child(err_h)
+	_login_error_label = _lbl("", 13, Color("#ffd4cf"), true)
+	_login_error_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	err_h.add_child(_login_error_label)
+	var err_close := _icon_btn(PixelIcons.get_icon("close", Color("#ffd4cf")), "Đóng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 24, 12)
 	err_close.pressed.connect(func(): GameStore.clear_auth_error())
-	err_v.add_child(err_close)
+	err_h.add_child(err_close)
 
-	# Warm parchment Google sign-in button
-	_login_google_btn = _btn(
-		"Tiếp tục với Google",
-		Color("#fbf2e3"),
-		Color("#fffaf0"),
-		5,
-		Color("#b08962"),
-		2,
-		16,
-		10,
-		13,
-		Color("#261912"),
-		PixelIcons.get_colored_icon("google"),
-		18
-	)
+	# Màu nền, viền và logo theo quy chuẩn nút của Google
+	_login_google_btn = _btn("Tiếp tục với Google", Color.WHITE, Color("#f2f2f2"), 5, Color("#c4c7c5"), 1, 16, 11, 15, Color("#1f1f1f"), GameData.get_texture("res://sprites/menu/google.svg"), 20)
+	_login_google_btn.add_theme_constant_override("h_separation", 12)
 	_login_google_btn.pressed.connect(func(): GameStore.start_google_login())
+	_focusable(_login_google_btn)
 	vbox.add_child(_login_google_btn)
 
 	# Google waiting box
 	_login_waiting_box = PanelContainer.new()
-	_login_waiting_box.add_theme_stylebox_override("panel", _px_box(Color("#3b281c", 0.95), 5, COL_AMBER, 2, 14, 12, 3, 0))
+	_login_waiting_box.add_theme_stylebox_override("panel", _px_box(COL_CARD, 5, COL_AMBER, 2, 14, 12, 3, 0))
 	_login_waiting_box.visible = false
 	vbox.add_child(_login_waiting_box)
 	var wait_v := VBoxContainer.new()
 	wait_v.add_theme_constant_override("separation", 8)
 	_login_waiting_box.add_child(wait_v)
 	var w_hdr := HBoxContainer.new()
-	w_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	w_hdr.add_theme_constant_override("separation", 8)
 	wait_v.add_child(w_hdr)
 	_login_wait_dot = _make_status_dot(9)
 	_set_status_dot(_login_wait_dot, COL_AMBER_GLOW)
 	w_hdr.add_child(_login_wait_dot)
-	w_hdr.add_child(_lbl("Đang chờ đăng nhập Google...", 12, COL_TEXT_GOLD))
-	var w2 := _lbl("Chọn tài khoản trong trình duyệt, app sẽ tự đăng nhập.", 11, COL_TEXT_SUB, true)
-	w2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wait_v.add_child(w2)
-	var cancel_google := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 12, 5, 11, COL_TEXT)
+	w_hdr.add_child(_lbl("Đang chờ bạn chọn tài khoản", 14, COL_TEXT_GOLD))
+	wait_v.add_child(_lbl("Trình duyệt vừa mở trang đăng nhập Google. Chọn xong, quay lại đây là vào được ngay.", 13, COL_TEXT_SUB, true))
+	var cancel_google := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 12, 6, 12, COL_TEXT)
 	cancel_google.pressed.connect(func(): GameStore.cancel_google_login())
+	_focusable(cancel_google)
 	wait_v.add_child(cancel_google)
 
-	# Horizontal rule divider
-	var div_row := HBoxContainer.new()
-	div_row.add_theme_constant_override("separation", 10)
-	vbox.add_child(div_row)
-	var line_l := _make_divider(false)
-	line_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	div_row.add_child(line_l)
-	div_row.add_child(_lbl("hoặc", 10, COL_TEXT_MUTED))
-	var line_r := _make_divider(false)
-	line_r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	div_row.add_child(line_r)
-
-	# Guest button
-	_login_guest_btn = _btn(
-		"Vào với tư cách khách",
-		COL_BTN_WARM,
-		COL_BTN_WARM_HOV,
-		5,
-		COL_BORDER_WOOD,
-		2,
-		16,
-		10,
-		12,
-		COL_TEXT
-	)
+	_login_guest_btn = _btn("Vào với tư cách khách", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 16, 11, 15, COL_TEXT)
 	_login_guest_btn.pressed.connect(func():
 		_show_guest_input = true
 		_refresh_login()
 		_login_guest_input.grab_focus()
+		_login_guest_input.select_all()
 	)
+	_focusable(_login_guest_btn)
 	vbox.add_child(_login_guest_btn)
 
 	# Guest input form
@@ -815,30 +746,29 @@ func _build_login_screen() -> void:
 	_login_guest_form.add_theme_constant_override("separation", 8)
 	_login_guest_form.visible = false
 	vbox.add_child(_login_guest_form)
-
-	_login_guest_input = _input_box("Nhập tên hiển thị của bạn...", 20)
+	_login_guest_form.add_child(_lbl("Mọi người sẽ gọi bạn là", 13, COL_TEXT_SUB))
+	_login_guest_input = _input_box("Tên của bạn", 20)
+	_login_guest_input.custom_minimum_size = Vector2(0, 40)
 	_login_guest_input.text = "Khách"
-	_login_guest_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_login_guest_input.text_submitted.connect(func(txt: String): GameStore.login_as_guest(txt))
 	_login_guest_form.add_child(_login_guest_input)
-
 	var guest_btns := HBoxContainer.new()
 	guest_btns.add_theme_constant_override("separation", 8)
 	_login_guest_form.add_child(guest_btns)
-	var go_btn := _btn("Vào sảnh", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 2, 14, 9, 12, Color("#1f130d"))
+	var go_btn := _btn("Vào sảnh", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 1, 14, 9, 14, Color("#1f130d"))
 	go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go_btn.pressed.connect(func(): GameStore.login_as_guest(_login_guest_input.text))
+	_focusable(go_btn)
 	guest_btns.add_child(go_btn)
-	var cancel_g := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 2, 14, 9, 12, COL_TEXT_SUB)
+	var cancel_g := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 14, 9, 14, COL_TEXT_SUB)
 	cancel_g.pressed.connect(func():
 		_show_guest_input = false
 		_refresh_login()
 	)
+	_focusable(cancel_g)
 	guest_btns.add_child(cancel_g)
 
-	var footer := _lbl("Phiên bản %s" % GameStore.app_version, 10, COL_TEXT_MUTED)
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(footer)
+	vbox.add_child(_lbl("Phiên bản %s" % GameStore.app_version, 11, COL_TEXT_MUTED))
 
 
 # ===================================================================
@@ -861,10 +791,8 @@ func _build_lobby_screen() -> void:
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
 	scroll.add_child(margin)
 
 	var center := CenterContainer.new()
@@ -873,79 +801,46 @@ func _build_lobby_screen() -> void:
 	margin.add_child(center)
 
 	var main_v := VBoxContainer.new()
-	main_v.custom_minimum_size = Vector2(840, 0)
-	main_v.add_theme_constant_override("separation", 18)
+	main_v.custom_minimum_size = Vector2(920, 0)
+	main_v.add_theme_constant_override("separation", 20)
 	center.add_child(main_v)
-
 	_lobby_main = main_v
 
-	# Header user bar
-	var header := PanelContainer.new()
-	header.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 18, 12, 6))
-	main_v.add_child(header)
-
+	# Lời chào và tài khoản
 	var h_row := HBoxContainer.new()
-	h_row.add_theme_constant_override("separation", 12)
-	header.add_child(h_row)
+	h_row.add_theme_constant_override("separation", 14)
+	main_v.add_child(h_row)
 
 	var av_frame := PanelContainer.new()
-	av_frame.add_theme_stylebox_override("panel", _px_box(COL_WELL, 5, COL_AMBER_GLOW, 2, 4, 4, 2, 0))
+	av_frame.add_theme_stylebox_override("panel", _px_box(COL_CARD, 5, COL_BORDER_WOOD, 2, 4, 4, 2, 0))
 	h_row.add_child(av_frame)
 	_lobby_user_avatar = TextureRect.new()
-	_lobby_user_avatar.custom_minimum_size = Vector2(40, 40)
+	_lobby_user_avatar.custom_minimum_size = Vector2(52, 52)
 	_lobby_user_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_lobby_user_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_lobby_user_avatar.texture = GameData.get_texture("res://sprites/characters/c1/avatar.png")
 	av_frame.add_child(_lobby_user_avatar)
 
 	var u_info := VBoxContainer.new()
 	u_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	u_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	u_info.add_theme_constant_override("separation", 3)
+	u_info.add_theme_constant_override("separation", -4)
 	h_row.add_child(u_info)
-	var u_top := HBoxContainer.new()
-	u_top.add_theme_constant_override("separation", 8)
-	u_info.add_child(u_top)
-	_lobby_user_name = _lbl("Người chơi", 14, Color("#fff3dc"))
-	u_top.add_child(_lobby_user_name)
-
-	_lobby_user_badge_panel = PanelContainer.new()
-	_lobby_user_badge_panel.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, COL_BORDER_WOOD, 1, 7, 2, 1, 0))
-	u_top.add_child(_lobby_user_badge_panel)
-	var ub_h := HBoxContainer.new()
-	ub_h.add_theme_constant_override("separation", 4)
-	_lobby_user_badge_panel.add_child(ub_h)
-	_lobby_user_badge_icon = _make_icon(PixelIcons.get_icon("user", COL_TEXT_SUB), 12)
-	ub_h.add_child(_lobby_user_badge_icon)
-	_lobby_user_badge = _lbl("Khách", 10, COL_TEXT_SUB)
-	ub_h.add_child(_lobby_user_badge)
-
-	_lobby_user_sub = _lbl("", 11, COL_TEXT_MUTED)
+	_lobby_user_name = _title("", 28)
+	_lobby_user_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	u_info.add_child(_lobby_user_name)
+	_lobby_user_sub = _lbl("", 13, COL_TEXT_SUB)
 	u_info.add_child(_lobby_user_sub)
 
-	var outfit_btn := _btn("Nhân vật", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 2, 14, 7, 12, COL_TEXT, PixelIcons.get_icon("palette", COL_AMBER_GLOW), 15)
+	var outfit_btn := _btn("Đổi nhân vật", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 14, 8, 13, COL_TEXT)
+	outfit_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	outfit_btn.pressed.connect(func(): GameStore.set_show_profile_modal(true))
+	_focusable(outfit_btn)
 	h_row.add_child(outfit_btn)
-
-	var logout_btn := _btn("Đăng xuất", Color("#4a201d"), Color("#632925"), 5, COL_DANGER, 2, 14, 7, 12, Color("#ffd4cf"), PixelIcons.get_icon("logout", Color("#ffd4cf")), 15)
+	var logout_btn := _btn("Đăng xuất", Color.TRANSPARENT, COL_BTN_GHOST_HOV, 5, Color.TRANSPARENT, 0, 12, 8, 13, COL_TEXT_SUB)
+	logout_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	logout_btn.pressed.connect(func(): GameStore.logout())
+	_focusable(logout_btn)
 	h_row.add_child(logout_btn)
-
-	# Title hero section
-	var title_v := VBoxContainer.new()
-	title_v.add_theme_constant_override("separation", 6)
-	main_v.add_child(title_v)
-	var h1 := _lbl("Hôm nay học ở đâu?", 24, Color("#fff3dc"))
-	h1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_v.add_child(h1)
-	var h_sub := _lbl("Vào phòng chung cùng mọi người, hoặc mở căn phòng của riêng bạn", 13, COL_TEXT_SUB)
-	h_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_v.add_child(h_sub)
-
-	# Two main interactive cards
-	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 18)
-	main_v.add_child(cards)
 
 	var on_join_gen := func():
 		GameStore.set_screen("game")
@@ -964,149 +859,106 @@ func _build_lobby_screen() -> void:
 		GameStore.set_screen("game")
 		GameStore.join_room("ROOM_%s" % clean_uid, true)
 
-	# Card 1: #GENERAL
-	var card_gen := PanelContainer.new()
-	card_gen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_gen.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var gen_norm := _px_panel(COL_CARD, COL_BORDER_WOOD, 22, 20, 7)
-	var gen_hov := _px_panel(Color("#3f2e24"), COL_AMBER_GLOW, 22, 20, 7)
-	card_gen.add_theme_stylebox_override("panel", gen_norm)
-	card_gen.mouse_entered.connect(func(): card_gen.add_theme_stylebox_override("panel", gen_hov))
-	card_gen.mouse_exited.connect(func(): card_gen.add_theme_stylebox_override("panel", gen_norm))
-	card_gen.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
-			on_join_gen.call()
-	)
-	cards.add_child(card_gen)
+	# Hai căn phòng: phòng chung là lựa chọn chính nên rộng hơn và giữ nút màu hổ phách
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 20)
+	main_v.add_child(cards)
 
-	var cv1 := VBoxContainer.new()
-	cv1.add_theme_constant_override("separation", 12)
-	cv1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_gen.add_child(cv1)
-
-	var c1_top := HBoxContainer.new()
-	c1_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv1.add_child(c1_top)
-	var c1_med := PanelContainer.new()
-	c1_med.custom_minimum_size = Vector2(44, 44)
-	c1_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c1_med.add_theme_stylebox_override("panel", _px_box(Color("#4f331d"), 5, COL_AMBER_GLOW, 2, 8, 8, 3, 0))
-	c1_med.add_child(_make_icon(PixelIcons.get_icon("users", COL_TEXT_GOLD), 22))
-	c1_top.add_child(c1_med)
-	var sp_c1 := Control.new()
-	sp_c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp_c1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c1_top.add_child(sp_c1)
-
-	var online_pill := PanelContainer.new()
-	online_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	online_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	online_pill.add_theme_stylebox_override("panel", _px_box(Color("#1e3623", 0.92), 4, COL_SAGE, 1, 9, 4, 2, 0))
-	c1_top.add_child(online_pill)
-	var op_h := HBoxContainer.new()
-	op_h.add_theme_constant_override("separation", 6)
-	op_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	online_pill.add_child(op_h)
-	_lobby_online_dot = _make_status_dot(8)
-	_set_status_dot(_lobby_online_dot, COL_SAGE_GLOW)
-	op_h.add_child(_lobby_online_dot)
-	_lobby_general_badge = _lbl("Trực tuyến", 11, Color("#b6f2b9"))
-	_lobby_general_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	op_h.add_child(_lobby_general_badge)
-
-	var c1_title_row := HBoxContainer.new()
-	c1_title_row.add_theme_constant_override("separation", 8)
-	c1_title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv1.add_child(c1_title_row)
-	c1_title_row.add_child(_lbl("Phòng chung", 17, Color("#fff3dc")))
-	var gen_tag := PanelContainer.new()
-	gen_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gen_tag.add_theme_stylebox_override("panel", _px_box(COL_WELL, 3, COL_AMBER, 1, 7, 2, 1, 0))
-	var gen_tag_l := _mono_lbl("#GENERAL", 11, COL_TEXT_GOLD)
-	gen_tag.add_child(gen_tag_l)
-	c1_title_row.add_child(gen_tag)
-
-	var c1_desc := _lbl("Học và làm việc cùng mọi người. Đồng hồ Pomodoro chạy chung cho cả phòng, có trò chuyện.", 12, COL_TEXT_SUB, true)
-	c1_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	c1_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv1.add_child(c1_desc)
-
-	var btn_gen := _btn("Vào phòng chung", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 2, 16, 11, 13, Color("#1f130d"))
+	var gen_v := _lobby_room_card(cards, 1.35, "res://sprites/menu/card_shared.webp", on_join_gen)
+	var gen_top := HBoxContainer.new()
+	gen_top.add_theme_constant_override("separation", 8)
+	gen_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gen_v.add_child(gen_top)
+	var gen_title := _title("Phòng chung", 23)
+	gen_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gen_top.add_child(gen_title)
+	_lobby_online_dot = _make_status_dot(9)
+	gen_top.add_child(_lobby_online_dot)
+	_lobby_general_badge = _lbl("", 13, COL_TEXT_SUB)
+	gen_top.add_child(_lobby_general_badge)
+	_lobby_card_text(gen_v, "Ngồi học cùng mọi người, chung một đồng hồ Pomodoro.")
+	var btn_gen := _btn("Vào phòng chung", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 1, 16, 11, 15, Color("#1f130d"))
 	btn_gen.pressed.connect(on_join_gen)
-	cv1.add_child(btn_gen)
+	_focusable(btn_gen)
+	gen_v.add_child(btn_gen)
 
-	# Card 2: Personal room
-	var card_pers := PanelContainer.new()
-	card_pers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_pers.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var pers_norm := _px_panel(COL_CARD, COL_BORDER_WOOD, 22, 20, 7)
-	var pers_hov := _px_panel(Color("#3f2e24"), COL_CORAL_HOVER, 22, 20, 7)
-	card_pers.add_theme_stylebox_override("panel", pers_norm)
-	card_pers.mouse_entered.connect(func(): card_pers.add_theme_stylebox_override("panel", pers_hov))
-	card_pers.mouse_exited.connect(func(): card_pers.add_theme_stylebox_override("panel", pers_norm))
-	card_pers.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
-			on_join_pers.call()
-	)
-	cards.add_child(card_pers)
-
-	var cv2 := VBoxContainer.new()
-	cv2.add_theme_constant_override("separation", 12)
-	cv2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_pers.add_child(cv2)
-
-	var c2_top := HBoxContainer.new()
-	c2_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv2.add_child(c2_top)
-	var c2_med := PanelContainer.new()
-	c2_med.custom_minimum_size = Vector2(44, 44)
-	c2_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c2_med.add_theme_stylebox_override("panel", _px_box(Color("#4f2822"), 5, COL_CORAL_HOVER, 2, 8, 8, 3, 0))
-	c2_med.add_child(_make_icon(PixelIcons.get_icon("home", Color("#ffd8cf")), 22))
-	c2_top.add_child(c2_med)
-	var sp_c2 := Control.new()
-	sp_c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp_c2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c2_top.add_child(sp_c2)
-	var priv_pill := _make_badge_pill("Riêng tư", COL_WELL, COL_CORAL, Color("#ffcfc7"))
-	priv_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	c2_top.add_child(priv_pill)
-
-	cv2.add_child(_lbl("Phòng của tôi", 17, Color("#fff3dc")))
-
-	var c2_desc := _lbl("Căn phòng 14×14 của riêng bạn. Tự lát sàn, đổi màu tường và bày tối đa 30 món đồ.", 12, COL_TEXT_SUB, true)
-	c2_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	c2_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv2.add_child(c2_desc)
-
-	var btn_pers := _btn("Vào phòng của tôi", COL_CORAL, COL_CORAL_HOVER, 5, Color("#732c20"), 2, 16, 11, 13, Color("#fff7ed"))
+	var pers_v := _lobby_room_card(cards, 1.0, "res://sprites/menu/card_personal.webp", on_join_pers)
+	pers_v.add_child(_title("Phòng của tôi", 23))
+	_lobby_card_text(pers_v, "Căn phòng riêng để bạn tự lát sàn và bày đồ.")
+	var btn_pers := _btn("Vào phòng của tôi", COL_BTN_WARM_HOV, Color("#64493a"), 5, COL_BORDER_LIGHT, 1, 16, 11, 15, COL_TEXT)
 	btn_pers.pressed.connect(on_join_pers)
-	cv2.add_child(btn_pers)
+	_focusable(btn_pers)
+	pers_v.add_child(btn_pers)
 
-	# Custom Room Join Bar
-	var join_bar := PanelContainer.new()
-	join_bar.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 16, 12, 6))
-	main_v.add_child(join_bar)
+	# Vào bằng mã phòng
 	var j_row := HBoxContainer.new()
 	j_row.add_theme_constant_override("separation", 10)
-	join_bar.add_child(j_row)
-	j_row.add_child(_make_icon(PixelIcons.get_icon("hash", COL_AMBER_GLOW), 16))
-	var j_lbl := _lbl("Vào phòng bạn bè bằng mã", 12, COL_TEXT_SUB)
-	j_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	j_row.add_child(j_lbl)
-	_lobby_custom_room_input = _input_box("Ví dụ: STUDY123", 24)
-	_lobby_custom_room_input.custom_minimum_size = Vector2(220, 0)
-	if _mono_font != null:
-		_lobby_custom_room_input.add_theme_font_override("font", _mono_font)
+	main_v.add_child(j_row)
+	j_row.add_child(_lbl("Bạn bè gửi mã phòng?", 14, COL_TEXT_SUB))
+	_lobby_custom_room_input = _input_box("Nhập mã, ví dụ STUDY123", 24)
+	_lobby_custom_room_input.custom_minimum_size = Vector2(230, 38)
 	_lobby_custom_room_input.text_submitted.connect(func(txt: String): _join_custom_lobby_room(txt))
 	j_row.add_child(_lobby_custom_room_input)
-	var j_btn := _btn("Tham gia", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_LIGHT, 2, 16, 8, 12, COL_TEXT, PixelIcons.get_icon("arrow_right", COL_AMBER_GLOW), 14)
+	var j_btn := _btn("Vào phòng", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 16, 8, 13, COL_TEXT)
 	j_btn.pressed.connect(func(): _join_custom_lobby_room(_lobby_custom_room_input.text))
+	_focusable(j_btn)
 	j_row.add_child(j_btn)
-
 	var foot := _lbl("Phiên bản %s" % GameStore.app_version, 11, COL_TEXT_MUTED)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	main_v.add_child(foot)
+	foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	j_row.add_child(foot)
+
+
+## Thẻ phòng: tranh tràn viền ở trên, chữ ở dưới. Bấm đâu trên thẻ cũng vào phòng. Trả về cột chứa chữ.
+func _lobby_room_card(parent: Container, ratio: float, art_path: String, on_join: Callable) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_stretch_ratio = ratio
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var norm := _px_panel(COL_CARD, COL_BORDER_WOOD, 2, 2, 7)
+	var hov := _px_panel(Color("#3f2e24"), COL_AMBER_GLOW, 2, 2, 7)
+	card.add_theme_stylebox_override("panel", norm)
+	card.mouse_entered.connect(func(): card.add_theme_stylebox_override("panel", hov))
+	card.mouse_exited.connect(func(): card.add_theme_stylebox_override("panel", norm))
+	card.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			on_join.call()
+	)
+	parent.add_child(card)
+
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 0)
+	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(outer)
+	var art := TextureRect.new()
+	art.texture = GameData.get_texture(art_path)
+	art.custom_minimum_size = Vector2(0, 216)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.clip_contents = true
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer.add_child(art)
+
+	var pad := MarginContainer.new()
+	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 18)
+	pad.add_theme_constant_override("margin_top", 10)
+	outer.add_child(pad)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(v)
+	return v
+
+
+func _lobby_card_text(parent: Container, text: String) -> void:
+	var l := _lbl(text, 14, COL_TEXT_SUB, true)
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size = Vector2(0, 48)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
 
 
 func _join_custom_lobby_room(raw: String) -> void:
@@ -2353,7 +2205,6 @@ func _refresh_update_banner() -> void:
 	if _update_banner.get_parent() != slot:
 		_update_banner.reparent(slot, false)
 		slot.move_child(_update_banner, 0)
-		_update_banner.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if in_game else Control.SIZE_SHRINK_CENTER
 
 	if GameStore.update_downloading:
 		_update_label.text = "Đang tải bản mới %d%%" % GameStore.update_progress_pct
@@ -2382,24 +2233,17 @@ func _refresh_login() -> void:
 
 func _refresh_lobby() -> void:
 	var u := GameStore.user
-	_lobby_user_name.text = str(u.get("name", "Khách"))
-	var is_guest := bool(u.get("isGuest", true))
-	_lobby_user_badge.text = "Khách" if is_guest else "Google"
-	_lobby_user_badge.add_theme_color_override("font_color", COL_TEXT_SUB if is_guest else COL_TEXT_GOLD)
-	_lobby_user_badge_icon.texture = PixelIcons.get_icon("user" if is_guest else "shield", COL_TEXT_SUB if is_guest else COL_SAGE_GLOW)
-	_lobby_user_badge_panel.add_theme_stylebox_override(
-		"panel",
-		_px_box(COL_WELL if is_guest else Color("#1e3623"), 4, COL_BORDER_WOOD if is_guest else COL_SAGE, 1, 7, 2, 1, 0)
-	)
-	_lobby_user_sub.text = "Đang chơi ở chế độ khách" if is_guest else str(u.get("email", ""))
+	var hour := int(Time.get_time_dict_from_system()["hour"])
+	var part := "buổi sáng" if hour >= 5 and hour < 11 else ("buổi trưa" if hour >= 11 and hour < 13 else ("buổi chiều" if hour >= 13 and hour < 18 else "buổi tối"))
+	_lobby_user_name.text = "Chào %s, %s" % [part, str(u.get("name", "Khách"))]
+	_lobby_user_sub.text = "Bạn đang vào với tư cách khách" if bool(u.get("isGuest", true)) else str(u.get("email", ""))
 
 	var outfit := str(GameStore.local_player.get("outfit", "c1"))
 	_set_player_avatar_texture(_lobby_user_avatar, outfit, GameStore.local_player.get("customAvatar"))
 
-	if GameStore.general_players_count >= 0:
-		_lobby_general_badge.text = "%d trực tuyến" % GameStore.general_players_count
-	else:
-		_lobby_general_badge.text = "Trực tuyến"
+	var n := GameStore.general_players_count
+	_lobby_online_dot.visible = n > 0
+	_lobby_general_badge.text = "" if n < 0 else ("Đang trống" if n == 0 else "%d người đang học" % n)
 
 
 func _on_copy_flash_timeout() -> void:
@@ -3090,6 +2934,12 @@ func _refresh_toast(msg: String) -> void:
 # ===================================================================
 
 class _CozyMenuBackdrop extends Control:
+	# màu nền trong ảnh, để phần ngoài ảnh liền một màu
+	const ROOM_BG := {"day": Color("#1b130f"), "sunset": Color("#31210e"), "night": Color("#150e13")}
+
+	var show_room: bool = false
+	var _light: String = ""
+	var _room_tex: Texture2D = null
 	var _motes: Array = []
 	var _time: float = 0.0
 
@@ -3107,6 +2957,13 @@ class _CozyMenuBackdrop extends Control:
 
 	func step(dt: float) -> void:
 		_time += dt
+		if show_room:
+			# căn phòng sáng tối theo giờ trên máy người chơi
+			var hour := int(Time.get_time_dict_from_system()["hour"])
+			var light := "day" if hour >= 6 and hour < 16 else ("sunset" if hour >= 16 and hour < 19 else "night")
+			if light != _light:
+				_light = light
+				_room_tex = GameData.get_texture("res://sprites/menu/menu_%s.webp" % light)
 		for m in _motes:
 			m["ry"] = fmod(float(m["ry"]) - float(m["speed"]) * dt + 1.0, 1.0)
 		queue_redraw()
@@ -3129,11 +2986,15 @@ class _CozyMenuBackdrop extends Control:
 				var px := float(gx * step_px) + (12.0 if gy % 2 == 1 else 0.0)
 				draw_rect(Rect2(px, py, 2.0, 2.0), pat_col)
 
-		# Soft warm desk-lamp ambient window glows
-		draw_circle(Vector2(sz.x * 0.14, sz.y * 0.18), 220.0, Color("#d9843b", 0.055))
-		draw_circle(Vector2(sz.x * 0.14, sz.y * 0.18), 115.0, Color("#f4c274", 0.04))
-		draw_circle(Vector2(sz.x * 0.86, sz.y * 0.82), 240.0, Color("#c9624f", 0.05))
-		draw_circle(Vector2(sz.x * 0.86, sz.y * 0.82), 120.0, Color("#d9843b", 0.035))
+		if _room_tex != null:
+			var tsz := _room_tex.get_size()
+			var k := maxf(sz.y / tsz.y, sz.x / tsz.x * 0.6)
+			draw_rect(Rect2(Vector2.ZERO, sz), ROOM_BG[_light])
+			draw_texture_rect(_room_tex, Rect2(Vector2(sz.x - tsz.x * k, (sz.y - tsz.y * k) * 0.5), tsz * k), false)
+			# cửa sổ hẹp thì phòng lấn vào cột chữ, phủ tối dần từ mép trái
+			var bg: Color = ROOM_BG[_light]
+			draw_polygon([Vector2.ZERO, Vector2(400, 0), Vector2(400, sz.y), Vector2(0, sz.y)], [bg, bg, bg, bg].map(func(c): return Color(c, 0.86)))
+			draw_polygon([Vector2(400, 0), Vector2(560, 0), Vector2(560, sz.y), Vector2(400, sz.y)], [Color(bg, 0.86), Color(bg, 0.0), Color(bg, 0.0), Color(bg, 0.86)])
 
 		# Drifting warm amber pixel dust motes / fireflies
 		for m in _motes:

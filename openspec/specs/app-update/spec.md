@@ -29,3 +29,11 @@ App SHALL giữ bản đang cài khi tải hoặc cài bản mới thất bại.
 #### Scenario: Tải lỗi
 - **WHEN** tải bản cập nhật thất bại
 - **THEN** app hiện lỗi và tiếp tục chạy bản hiện tại
+
+#### Scenario: Cập nhật trên Windows
+- **WHEN** tải xong bản mới
+- **THEN** app thay file `.exe` tại đúng chỗ đang cài và mở lại từ đó, nên shortcut cũ mở bản mới
+
+#### Scenario: Chưa có bản cho hệ điều hành này
+- **WHEN** `latest.json` không có liên kết tải cho hệ điều hành đang chạy
+- **THEN** app không báo cập nhật

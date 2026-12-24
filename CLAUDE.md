@@ -45,6 +45,9 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Nhân vật (`sprites/characters/c*/`, gồm `mask.png`) do `tools/build_characters.py` tạo ra. Avatar tự phối là một nhân vật có sẵn được đổi màu theo mask (`avatar_renderer.gd`), không vẽ bằng code; thứ tự `FRAMES` hai bên phải khớp.
 - Ảnh đồ nội thất do `tools/build_furniture.py` tạo ra (cùng cỡ pixel, góc 2:1, viền), nên `scale` luôn là `ITEM_SCALE`; muốn đổi cỡ hay hình thì sửa script. Đồ treo tường vẽ theo tường phải và tự lật khi ở tường trái. Ghế có `frontSprite` (lưng, tay vịn) vẽ đè lên người ngồi; `liftPx` của `seatSlots` là độ cao mặt ngồi.
 - UI: chữ tiếng Việt viết hoa đầu câu, không Title Case; nút rộng chỉ có chữ; icon lấy từ `PixelIcons` và luôn lọc tuyến tính, không `NEAREST`. Thông báo cập nhật và cụm zoom nằm trong container của từng màn hình, đừng đặt đè bằng tọa độ. Kiểm bằng ảnh chụp ở nhiều cỡ cửa sổ, kể cả mini 420×420.
+- Chữ dùng `GameData.ui_font()` (Nunito, Baloo 2 trong `fonts/`), không dùng `SystemFont`, trừ chữ đơn cách.
+- Ảnh ở `sprites/menu/` và `docs/images/` do `tools/stage_shots.gd` chụp trong game rồi `tools/build_shots.py` cắt ghép; `icon.png`, `icon.ico` do `tools/build_icon.py`. Kịch bản chụp phải gọi `GameStore.set_process(false)`, nếu không nó vào phòng thật.
+- Đăng nhập Google: `google_login.gd` nhận token ở `http://127.0.0.1:38417/`, phải trùng Authorized redirect URI. Đừng quay lại trang `/auth/google/callback` của máy chủ: Safe Browsing đã gắn cờ nó.
 - File trong `sounds/` do `tools/build_audio.py` tạo ra; sửa script rồi dựng lại, đừng sửa file. Nguồn và giấy phép ghi ở `sounds/CREDITS.txt`.
 - Cập nhật trên Windows thay file bằng `_swap_windows_exe` (đổi tên `.exe` đang chạy rồi chép bản mới vào). Người dùng bản cũ vẫn chạy updater cũ, nên giữ `_finish_windows_update`: nó sửa ca bản mới bị mở từ `user://updates`.
 - Preset export gom mọi `*.json`, `*.png`, `*.wav` vào game. Thư mục công cụ chứa các đuôi này cần file `.gdignore`.

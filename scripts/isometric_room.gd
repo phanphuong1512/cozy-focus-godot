@@ -55,23 +55,7 @@ func _ready() -> void:
 
 
 func _init_font() -> void:
-	if DisplayServer.get_name() == "headless":
-		_ui_font = ThemeDB.fallback_font
-		return
-	var sf := SystemFont.new()
-	sf.font_names = PackedStringArray([
-		"SF Pro Rounded",
-		"Nunito",
-		"Inter",
-		"SF Pro Text",
-		"Segoe UI",
-		"Arial",
-	])
-	sf.multichannel_signed_distance_field = false
-	sf.generate_mipmaps = true
-	sf.oversampling = 2.0
-	sf.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-	_ui_font = sf
+	_ui_font = GameData.ui_font(700)
 
 
 func _build_scene_hierarchy() -> void:

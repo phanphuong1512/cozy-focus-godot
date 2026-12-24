@@ -766,6 +766,14 @@ func get_catalog_item(id: String) -> Dictionary:
 	return CATALOG_MAP.get(id, {})
 
 
+## Font đi kèm game (SIL OFL) nên máy nào cũng hiện chữ như nhau.
+func ui_font(weight: int, path := "res://fonts/Nunito.ttf") -> Font:
+	var f := FontVariation.new()
+	f.base_font = load(path)
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	return f
+
+
 func get_texture(path: String) -> Texture2D:
 	var res_path := to_res_path(path)
 	if res_path.is_empty():
@@ -1291,7 +1299,7 @@ func create_default_room_layout(room_code: String = "GENERAL", host_id: String =
 			"WWWWWWBBBB",
 			"WWWWWWBBBB",
 		],
-		"wallTheme": "lofi_purple",
+		"wallTheme": "cream",
 		"lightingMode": "day",
 		"rainEnabled": false,
 		"items": default_items,
