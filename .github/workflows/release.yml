@@ -170,7 +170,7 @@ jobs:
           "$GODOT_BIN" --headless --path . --export-release "macOS" "build/macos/CozyFocusRoom_${RELEASE_VERSION}_macos.app.zip"
           ls -lh build/macos/
 
-      - name: Export Windows build (.exe)
+      - name: Export Windows build (.exe) & installer
         if: matrix.platform == 'windows'
         shell: bash
         env:
@@ -178,6 +178,10 @@ jobs:
         run: |
           mkdir -p build/windows
           "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_x64.exe"
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          (cd .github/windows && makensis -V2 -DVERSION="${RELEASE_VERSION}" \
+            -DGAME_EXE="$GITHUB_WORKSPACE/build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_x64.exe" \
+            -DOUT_FILE="$GITHUB_WORKSPACE/build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_setup.exe" installer.nsi)
           ls -lh build/windows/
 
       - name: Upload build artifacts to draft release
@@ -195,6 +199,7 @@ jobs:
           else
             gh release upload "$TAG" \
               "build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_x64.exe" \
+              "build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_setup.exe" \
               --repo "$GITHUB_REPOSITORY" --clobber
           fi
 

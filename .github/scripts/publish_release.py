@@ -40,6 +40,7 @@ def commit_notes() -> str:
 
 def publish(names: set[str], notes: str) -> None:
     win, mac_zip, dmg = pick(names, "_windows_x64.exe"), pick(names, "_macos.app.zip"), pick(names, "_universal.dmg")
+    setup = pick(names, "_windows_setup.exe")
     platforms = {}
     if win:
         platforms["windows-x86_64"] = {"url": win}
@@ -58,10 +59,10 @@ def publish(names: set[str], notes: str) -> None:
 
 | Hệ điều hành | File |
 | :--- | :--- |
-| Windows 10/11, 64-bit | {f"[Tải file .exe]({win})" if win else wait} |
+| Windows 10/11, 64-bit | {f"[Tải bộ cài]({setup})" if setup else wait} |
 | macOS, chip Apple và Intel | {f"[Tải file .dmg]({dmg})" if dmg else wait} |
 
-`_macos.app.zip` và `latest.json` dành cho chức năng tự cập nhật trong game.
+`_windows_x64.exe` là bản chạy thẳng, không cần cài. `_macos.app.zip` và `latest.json` dành cho chức năng tự cập nhật trong game.
 """
     with open("release_notes.md", "w", encoding="utf-8") as f:
         f.write(body)
