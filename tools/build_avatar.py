@@ -2,8 +2,9 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "scipy", "pillow"]
 # ///
-"""Tách tranh pixel của 12 nhân vật cũ thành các lớp phối được với nhau, căn về cùng một đầu và một thân.
+"""Dựng các lớp nhân vật phối được với nhau, căn về cùng một đầu và một thân.
 
+Dáng đứng và đi lấy từ tranh trong tools/avatar_art; đầu và dáng ngồi tách từ tranh pixel của 12 nhân vật cũ.
 Tranh gốc và mặt nạ vùng màu đọc từ commit SOURCE. Khuôn đầu, dáng người chuẩn là nhân vật c1.
 Ra sprites/avatar/ (khung 180x240):
 - body/<món>.png: các dáng xếp ngang theo OUT_FRAMES; áo gồm cả bàn tay.
@@ -476,260 +477,213 @@ def glasses_cells(c):
     return np.hstack([r, np.zeros_like(r)])
 
 
-# --- Bước đi: dựng từ dáng đứng, vì tranh gốc chỉ có vài khung và luôn là một chân đá ra ---
-# Ranh giới tay, chân theo tọa độ khung: danh sách (y, x). Tay chân bên trái ảnh ở gần người xem hơn.
+# --- Đứng và đi: tranh vẽ trong tools/avatar_art, mỗi bảng 8 khung của một bộ áo quần ---
+# Bảng chỉ có một phần đầu để căn, đầu thật ghép từ các lớp head/. Áo và quần của các bảng khác nhau phối chéo
+# được vì cổ, gấu áo và đế giày của mọi khung đều kéo về cùng một mốc.
+ART = ROOT / "tools/avatar_art"
 STEPS = 8
 WALK = [f"walk_{d}_{i}" for d in ("se", "nw") for i in range(STEPS)]
 OUT_FRAMES = ["idle_se", "idle_nw", *WALK, "sit_typing_se", "sit_typing_nw", "sit_chill_se", "sit_floor_se"]
-BOB = [2, 1, -1, 0] * 2  # thân thấp nhất lúc hai chân dang rộng, cao nhất lúc hai chân lướt qua nhau
-HIP = {"slim": 180, "jogger": 178, "skirt": 191}
-LEG_CUT = {
-    ("slim", 0): [(0, 90)], ("slim", 1): [(0, 92)],
-    ("jogger", 0): [(0, 81)], ("jogger", 1): [(205, 85), (209, 81)],
-    ("skirt", 0): [(205, 87), (211, 91)], ("skirt", 1): [(0, 91)],
+BOB = [2, 3, 0, -1] * 2  # nhún của cả người
+LEAN = [1, 1, 0, 0] * 2  # người ngả về phía trước
+SOLE = [[234, 234, 233, 232, 231, 231, 230, 230], [231, 232, 233, 234, 231, 230, 230, 231]]  # hàng đế giày
+NECK, HEM, SOLE_IDLE = (92, 121), 177, 233
+SETS = ("sweater_slim", "knit_jogger", "cardigan_skirt")
+# Vị trí điểm NECK trong từng ô của mỗi bảng (điểm ảnh của bảng). Vẽ lại bảng thì đo lại.
+NECKS = {
+    "sweater_slim_se": [(176.5, 197.8), (519.9, 198.5), (858.3, 197.2), (1200.1, 197.0), (176.6, 708.0), (522.4, 708.1), (858.7, 707.5), (1200.4, 707.5)],
+    "sweater_slim_nw": [(167.2, 191.1), (510.6, 191.2), (855.0, 190.9), (1198.2, 190.7), (167.1, 695.1), (510.9, 695.5), (854.9, 694.2), (1198.0, 694.4)],
+    "knit_jogger_se": [(177.2, 195.5), (521.1, 196.4), (860.8, 195.4), (1199.5, 194.7), (178.1, 703.7), (524.3, 705.6), (861.3, 704.3), (1202.0, 704.3)],
+    "knit_jogger_nw": [(166.7, 195.8), (510.0, 197.4), (856.7, 196.3), (1199.8, 194.5), (167.2, 702.2), (510.8, 703.2), (856.8, 702.5), (1200.4, 701.4)],
+    "cardigan_skirt_se": [(179.3, 197.6), (524.5, 198.0), (864.0, 197.1), (1202.6, 197.1), (180.2, 708.4), (525.5, 708.6), (864.1, 707.8), (1203.2, 707.9)],
+    "cardigan_skirt_nw": [(164.1, 190.8), (504.5, 191.4), (854.5, 190.6), (1199.4, 190.8), (164.9, 697.6), (507.1, 698.6), (856.1, 697.4), (1199.8, 696.8)],
+    "idle": [(173.8, 187.4), (516.9, 187.7), (861.1, 187.7), (172.6, 705.8), (517.8, 705.9), (858.5, 706.0)],
 }
-ARM_CUT = {  # (tay gần, tay xa)
-    ("knit", 0): ([(140, 79), (147, 76), (162, 74), (175, 71)], [(0, 110)]),
-    ("knit", 1): ([(141, 82), (155, 78), (167, 74), (180, 68)], [(0, 114)]),
-    ("sweater", 0): ([(142, 76), (155, 72), (167, 70), (178, 68)], [(130, 109), (152, 111), (168, 115)]),
-    ("sweater", 1): ([(142, 81), (157, 77), (167, 73), (178, 68)], [(130, 112), (167, 114)]),
-    ("cardigan", 0): ([(140, 76), (152, 71), (162, 69), (175, 66)], [(132, 111), (150, 114), (170, 115)]),
-    ("cardigan", 1): ([(140, 79), (155, 74), (167, 70), (175, 67)], [(130, 112), (160, 115)]),
-}
-
-
-def cut(points):
-    ys, xs = zip(*points)
-    return np.interp(np.arange(H), ys, xs)[:, None]
+DYE = {SKIN: (236, 192, 166), TOP: (214, 160, 130), BOTTOM: (140, 170, 200), SHOE: (190, 186, 190)}
+SHIRT = 6  # áo phông trắng trong cardigan, không đổi màu
 
 
 def tidy(a):
-    """Bỏ sợi viền mảnh một điểm ảnh thò ra ngoài."""
+    """Bỏ sợi viền mảnh một điểm ảnh thò ra ngoài và vụn rời."""
     a = a.copy()
     a[~nd.binary_opening(a[..., 3] > 0, np.ones((2, 2)))] = 0
     parts, n = nd.label(a[..., 3] > 0)
-    for i in range(1, n + 1):  # và vụn rời
+    for i in range(1, n + 1):
         if (parts == i).sum() < 25:
             a[parts == i] = 0
     return a
 
 
-def stack(*layers):
-    out = np.zeros_like(layers[0])
-    for a in layers:
-        out = np.where(a[..., 3:] > 0, a, out)
+def art_cell(sheet, neck, bob, lean, sole):
+    """Lấy một khung từ bảng tranh về khung 180x240: neo cổ, gấu áo, đế giày."""
+    nx, ny = neck
+    box = sheet[int(ny):int(ny) + 310, max(0, int(nx) - 125):int(nx) + 150]
+    blue = (box[..., 2] > box[..., 0] + 18) & (box[..., 2] < box[..., 1] + 60)
+    hem = np.flatnonzero(blue.sum(1) > 40).min() + int(ny)
+    foot = np.flatnonzero((lum(box) < 215).sum(1) > 8).max() + int(ny)
+    z = (foot - ny) / (sole - NECK[1] - bob)
+    sub = np.array([0.15, 0.38, 0.62, 0.85])
+    ys = np.interp((np.arange(H)[:, None] + sub).ravel(), [0, NECK[1] + bob, HEM + bob, sole, H],
+                   [ny - (NECK[1] + bob) * z, ny, hem, foot, foot + (H - sole) * z])
+    xs = nx + ((np.arange(W)[:, None] + sub).ravel() - NECK[0] - lean) * z
+    grid = np.meshgrid(ys, xs, indexing="ij")
+    out = np.stack([nd.map_coordinates(sheet[..., c], grid, order=1, cval=255) for c in range(3)], -1)
+    return np.median(out.reshape(H, 4, W, 4, 3).transpose(0, 2, 1, 3, 4).reshape(H, W, 16, 3), axis=2)
+
+
+def art_parts(a, bob):
+    """Lớp của từng điểm ảnh: -2 nền, FIXED viền, còn lại theo PARTS và SHIRT."""
+    v, r, g, b = lum(a), a[..., 0], a[..., 1], a[..., 2]
+    sat = (a.max(-1) - a.min(-1)) / np.maximum(a.max(-1), 1)
+    chest = YY < 158 + bob
+    m = np.full((H, W), SHOE)
+    m[b > r + 18] = BOTTOM
+    m[(r > b + 25) & (sat > 0.45)] = TOP
+    m[(r > b + 25) & (sat <= 0.45) & (v > 120)] = SKIN
+    m[(m == SHOE) & (YY < 195)] = SKIN
+    m[(m == SKIN) & (YY > HEM + bob + 22)] = SHOE
+    m[chest & (sat < 0.2) & (v > 150)] = SHIRT
+    m[v < 62] = FIXED
+    clear = v > 236
+    parts, _ = nd.label(clear & (sat < 0.05))
+    back = np.isin(parts, np.unique(np.r_[parts[0], parts[-1], parts[:, 0], parts[:, -1]])[1:])
+    for i in range(1, parts.max() + 1):  # khe hở giữa tay và thân, giữa hai chân
+        q = parts == i
+        slit = q.sum() > 5 and np.ptp(YY[q]) > 1.2 * np.ptp(XX[q]) and YY[q].mean() < 216  # giày trắng thì dẹt
+        if (slit or (q.sum() > 25 and YY[q].mean() < 200)) and not (chest & q).any():
+            back |= q
+    parts, _ = nd.label((v > 222) & (sat < 0.07) & (YY < 196) & (YY > 165))
+    back |= parts > 0
+    m[back | (YY < 118 + bob)] = -2
+    for _ in range(2):  # gọt răng cưa sáng bên ngoài nét viền
+        m[(m > FIXED) & nd.binary_dilation(m == -2)] = -2
+    for part in (TOP, BOTTOM, SKIN, SHOE):  # đốm lạc nhận lớp của xung quanh
+        spots, n = nd.label(m == part)
+        for i in range(1, n + 1):
+            q = spots == i
+            if q.sum() < 14:
+                near = m[nd.binary_dilation(q, iterations=2) & ~q]
+                near = near[near >= 0]
+                if len(near):
+                    m[q] = np.bincount(near).argmax()
+    shoe = m == SHOE
+    m[shoe & ~nd.binary_opening(shoe, np.ones((4, 4)))] = FIXED  # vệt sáng mảnh lọt giữa hai chân
+    keep = biggest(m > -2, 60)
+    smooth = (nd.gaussian_filter(keep.astype(float), 1.1) > 0.5) | (keep & (YY < 124 + bob))
+    m[smooth & ~keep] = FIXED
+    keep = smooth
+    m[~keep] = -2
+    # viền kín, dày hai điểm quanh người; một điểm giữa hai lớp khác nhau
+    m[keep & ~nd.binary_erosion(keep, iterations=2) & (YY > 121 + bob)] = FIXED
+    legs = nd.binary_dilation(m == BOTTOM)
+    m[legs & np.isin(m, (TOP, SKIN, SHOE))] = FIXED
+    return m
+
+
+def undye(a):
+    """Tay áo xa ở một bảng còn sót màu tím của hình nộm: nhuộm lại theo màu áo."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    q = (r > g + 18) & (b > g + 8) & (lum(a) > 40)
+    if q.sum() > 40:
+        a = a.copy()
+        cloth = (r > b + 60) & (YY > 130) & (YY < 175) & ~q
+        tone = np.clip(lum(a)[q] / np.median(lum(a)[q]), 0.85, 1.05) * 0.9
+        a[q] = np.median(a[cloth], axis=0) * tone[:, None]
+    return a
+
+
+def paint(a, m, cuffs=False):
+    """Tô lại bằng màu gốc của từng lớp với đậm nhạt chia bậc, để mọi khung cùng độ sáng."""
+    v = nd.median_filter(lum(a), 3)
+    out = np.zeros((H, W, 4), np.uint8)
+    out[m == FIXED, :3], out[m > -2, 3] = INK, 255
+    q = m == SHIRT
+    out[q, :3] = np.clip(np.round(v[q] / 12) * 12, 0, 245)[:, None]
+    for part, dye in DYE.items():
+        q = m == part
+        if not q.any():
+            continue
+        tone = v[q] / np.percentile(v[q], 70)
+        if part == BOTTOM:  # ống xa chỉ hơi tối hơn ống gần
+            tone = 1 - (1 - tone) * 0.62
+            if cuffs:  # bo gấu quần jogger
+                near = nd.binary_dilation(m == SHOE, np.ones((3, 3)), iterations=7)
+                tone = np.where(near[q], tone * 0.84, tone)
+        tone = np.round(np.clip(tone, 0.66, 1.12) * 16) / 16
+        out[q, :3], out[q, 3] = np.clip(np.array(dye) * tone[:, None], 0, 255), 254 - part
     return out
 
 
-def shift_y(a, d):
-    return nd.shift(a, (d, 0, 0), order=0)
+def art_top(a, m):
+    """Áo, bàn tay và nét viền của chúng."""
+    mine = (m == TOP) | (m == SHIRT) | (m == SKIN)
+    reach, at = nd.distance_transform_edt(m < 0, return_indices=True)
+    owner = m[at[0], at[1]]
+    ink = (m == FIXED) & ((reach <= 5) & np.isin(owner, (TOP, SHIRT, SKIN)) | nd.binary_dilation(mine, iterations=2))
+    out = np.where((mine | ink)[..., None], a, 0).astype(np.uint8)
+    return tidy(out)
 
 
-# Một chân qua 8 khung: (trước sau -1..1, độ nhấc cổ chân, góc bàn chân: dương là hếch mũi, độ gập gối).
-# chạm gót, dồn trọng tâm, trụ, sắp rời đất, đẩy mũi, co gối, đưa qua, duỗi ra trước
-GAIT = [(1.0, 0, 8, 0.5), (0.55, 0, 0, 2), (0.0, 0, 0, 1), (-0.5, 0, -4, 1), (-0.95, 2, -16, 2), (-0.8, 6, -22, 5), (0.05, 7, -10, 6),
-        (0.8, 3, 6, 2.5)]
-STAND = (0.0, 0, 0, 0.5)
-STRIDE = 10
+def art_bottom(a, m, top, bob):
+    """Quần, giày. Phần khuất sau gấu áo và bàn tay được nối liền để mặc được với áo khác."""
+    cloth = np.isin(m, (BOTTOM, SHOE))
+    reach, at = nd.distance_transform_edt(m < 0, return_indices=True)
+    own = cloth | ((m == FIXED) & (reach <= 5) & np.isin(m[at[0], at[1]], (BOTTOM, SHOE)))
+    out = np.where(own[..., None], a, 0).astype(np.uint8)
+    hide = nd.binary_dilation(top[..., 3] > 0, iterations=1)
+    y0 = HEM + bob - 9
+    low = int(YY[(m == SKIN) | (m == TOP)].max()) + 3
+    rows = np.arange(y0, low + 1)
+    edge = {}
+    for side in (0, 1):
+        ys, xs = [], []
+        for y in np.arange(HEM + bob, low + 8):
+            x = np.flatnonzero(own[y])
+            if len(x):
+                x = x[-1] if side else x[0]
+                if not hide[y, x + 1 if side else x - 1]:
+                    ys.append(y), xs.append(x)
+        edge[side] = np.interp(rows, ys, xs) if ys else None
+    if edge[0] is None or edge[1] is None:
+        return tidy(out)
+    span = np.zeros((H, W), bool)
+    for i, y in enumerate(rows):
+        span[y, int(round(edge[0][i])):int(round(edge[1][i])) + 1] = True
+    hole = span & hide & ~cloth
+    _, at = nd.distance_transform_edt(m != BOTTOM, sampling=(1, 1.6), return_indices=True)
+    out[hole] = a[at[0], at[1]][hole]
+    whole = span | own
+    rim = hole & ~nd.binary_erosion(whole, iterations=2) & (YY > y0 + 1)
+    out[rim, :3], out[rim, 3] = INK, 255
+    return tidy(out)
 
 
-def measure_leg(a, keep, hip):
-    """Đọc một chân từ dáng đứng: tâm và nửa bề rộng ống quần ở từng hàng, và hàng bắt đầu của giày."""
-    leg = keep & (a[..., 3] > 0)
-    ankle = int(np.percentile(YY[leg & (a[..., 3] == 254 - SHOE)], 3))
-    rows = np.arange(hip + 2, ankle)
-    left = np.array([XX[y][leg[y]].min() for y in rows], float)
-    right = np.array([XX[y][leg[y]].max() for y in rows], float)
-    left, right = (nd.gaussian_filter1d(nd.median_filter(v, 9, mode="nearest"), 2, mode="nearest") for v in (left, right))
-    return rows, (left + right) / 2, (right - left) / 2 + 0.5, ankle
+def art_cells():
+    """{(món, tên khung): lớp} cho mọi dáng đứng và đi."""
+    made = {}
+    sheets = {n: np.asarray(Image.open(ART / f"{n}.png").convert("RGB")).astype(float) for n in NECKS}
+    jobs = [(name, i, f"{s}_{d}", BOB[i], LEAN[i] * (1, -1)[nw], SOLE[nw][i], f"walk_{d}_{i}")
+            for s in SETS for nw, d in enumerate(("se", "nw")) for name in (s,) for i in range(STEPS)]
+    jobs += [(s, k + 3 * nw, "idle", 0, 0, SOLE_IDLE, f"idle_{d}") for k, s in enumerate(SETS) for nw, d in enumerate(("se", "nw"))]
+    for name, i, sheet, bob, lean, sole, frame in jobs:
+        raw = undye(art_cell(sheets[sheet], NECKS[sheet][i], bob, lean, sole))
+        m = art_parts(raw, bob)
+        a = paint(raw, m, name.endswith("jogger"))
+        top, bottom = name.split("_")
+        made[top, frame] = art_top(a, m)
+        made[bottom, frame] = art_bottom(a, m, made[top, frame], bob)
+    return made
 
 
-def bone(root, joint, tip):
-    """Đường xương từ gốc qua khớp tới đầu mút, cong mềm ở khớp."""
-    t = np.linspace(0, 1, 160)[:, None]
-    line = np.where(t < 0.5, root + (joint - root) * t * 2, joint + (tip - joint) * (t * 2 - 1))
-    line = nd.gaussian_filter1d(line, 9, axis=0, mode="nearest")
-    line[0], line[-1] = root, tip
-    return line
-
-
-def along_bone(line):
-    """Mỗi điểm ảnh: chỗ gần nhất trên xương (0..1), lệch ngang có dấu, khoảng cách, phần thò quá đầu mút."""
-    tang = np.gradient(line, axis=0)
-    tang /= np.linalg.norm(tang, axis=1, keepdims=True)
-    d = np.stack([XX, YY], -1)[:, :, None].astype(float) - line
-    i = (d ** 2).sum(-1).argmin(-1)
-    d = np.take_along_axis(d, i[..., None, None], 2)[:, :, 0]
-    u = d[..., 0] * tang[i][..., 1] - d[..., 1] * tang[i][..., 0]
-    over = np.where(i == len(line) - 1, (d * tang[i]).sum(-1), 0)
-    return i / (len(line) - 1), u, np.sqrt((d ** 2).sum(-1)), over
-
-
-def bend(root, tip, amount):
-    """Khớp giữa hai đầu xương, đẩy ngang sang phải ảnh `amount` điểm (âm là sang trái)."""
-    v = (tip - root) / np.linalg.norm(tip - root)
-    side = np.array([v[1], -v[0]])
-    return (root + tip) / 2 + side * np.sign(side[0]) * amount
-
-
-def outline(a, inside, where):
-    edge = inside & ~nd.binary_erosion(inside, iterations=2) & np.asarray(where)
-    a[edge, :3], a[edge, 3] = INK, 255
-
-
-def turn(a, pivot, to, deg):
-    """Xoay một mẩu tranh quanh `pivot` rồi đặt vào `to`; phóng to bằng Scale2x trước nên nét không vỡ."""
-    if not deg:
-        return tidy(nd.shift(a, (*np.round(np.subtract(to, pivot))[::-1], 0), order=0))
-    big = np.ascontiguousarray(a).view(np.uint32)[..., 0]
-    for _ in range(3):
-        up, down, left, right = (np.roll(big, v, ax) for v, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)))
-        out = np.repeat(np.repeat(big, 2, 0), 2, 1)
-        flat = (up == down) | (left == right)
-        for (y, x), (p, q) in {(0, 0): (left, up), (0, 1): (up, right), (1, 0): (left, down), (1, 1): (down, right)}.items():
-            out[y::2, x::2] = np.where((p == q) & ~flat, p, big)
-        big = out
-    r = np.radians(deg)
-    px, py = XX - to[0], YY - to[1]
-    qx = pivot[0] + px * np.cos(r) - py * np.sin(r)
-    qy = pivot[1] + px * np.sin(r) + py * np.cos(r)
-    at = [np.round(q * 8 + 3.5).astype(int).clip(0, n * 8 - 1) for q, n in ((qy, H), (qx, W))]
-    return tidy(np.ascontiguousarray(big[at[0], at[1]])[..., None].view(np.uint8).copy())
-
-
-def bend_leg(a, keep, hip, bob, pose, nw):
-    fwd = -1 if nw else 1
-    at, lift, pitch, flex = pose
-    rows, mid, half, ankle = measure_leg(a, keep, hip)
-    hip -= 9 if hip > 185 else 0  # khớp hông nằm khuất trong váy
-    top = np.array([mid[0], hip + 3 + bob])
-    foot0 = np.array([mid[-1], ankle])
-    foot = foot0 + (fwd * STRIDE * at, fwd * 3.5 * at - lift)
-    s, u, dist, over = along_bone(bone(top, bend(top, foot, fwd * flex), foot))
-    r = np.round(s * (len(rows) - 1)).astype(int)
-    inside = (dist <= half[r] + 0.6) & (over <= 1.5)
-
-    v = lum(a)
-    cloth = keep & (a[..., 3] == 254 - BOTTOM)
-    good = cloth & (v > np.median(v[cloth]) * 0.72)  # bỏ nét viền cũ, chỉ lấy vải
-    out = np.zeros_like(a)
-    out[inside, :3], out[inside, 3] = np.median(a[good][:, :3], axis=0), 254 - BOTTOM
-    dark = inside & (u * fwd < -half[r] * 0.45)  # bóng một phía theo ống chân
-    out[dark, :3] = (out[dark, :3] * 0.84).astype(np.uint8)
-    outline(out, inside, YY > hip + bob + 9)
-    shoe = np.where((keep & (YY >= ankle - 1))[..., None], a, 0)
-    return stack(turn(shoe, foot0, foot, pitch * fwd), out)
-
-
-def walk_bottom(name, idle, nw, step):
-    hip, side = HIP[name], cut(LEG_CUT[name, nw])
-    far_pose, near_pose, bob = (STAND, STAND, 0) if step is None else (GAIT[(step + STEPS // 2) % STEPS], GAIT[step], BOB[step])
-    idle = np.where(((YY < 178) & (XX > (112 if nw else 109)))[..., None], 0, idle)  # lưng quần khuất sau áo, đừng ló ra khi tay đánh
-    low = (idle[..., 3] > 0) & (YY > hip)
-    back, front = (low & (idle[..., 3] == 254 - BOTTOM) & k for k in (XX > side, XX <= side))
-    gain = 0.82 * np.median(lum(idle)[front]) / np.median(lum(idle)[back])
-    if gain > 1:  # chân xa chỉ hơi tối hơn chân gần
-        idle[back, :3] = (idle[back, :3] * gain).clip(0, 255)
-    far = bend_leg(idle, low & (XX > side), hip, bob, far_pose, nw)
-    near = bend_leg(idle, low & (XX <= side), hip, bob, near_pose, nw)
-    top = np.where((YY <= hip)[..., None], idle, 0)
-    if name != "skirt":  # cạp quần: một mảng trơn, không rộng hơn hai ống
-        row = np.flatnonzero(((idle[..., 3] > 0) & (YY == hip + 6)).any(0))
-        belt = (YY >= 166) & (YY <= hip) & (XX >= row[0]) & (XX <= row[-1])
-        cloth = idle[..., 3] == 254 - BOTTOM
-        top[:] = 0
-        top[belt, :3], top[belt, 3] = np.median(idle[cloth & low & (XX > side)][:, :3], axis=0), 254 - BOTTOM
-        near_belt = belt & (XX <= side)
-        top[near_belt, :3] = np.median(idle[cloth & low & (XX <= side)][:, :3], axis=0)
-        outline(top, belt | (nd.binary_dilation(belt, iterations=3) & (YY > hip)), belt & (YY > 167))
-    top = shift_y(top, bob)
-    return stack(far, near, top)
-
-
-SHOULDER = 134
-
-
-def bend_arm(name, a, keep, swing, bob, nw, far):
-    """Tay áo có vai, khuỷu, cổ tay; bàn tay một cỡ ở mọi khung. swing -1..1 là ra sau, ra trước."""
-    fwd = -1 if nw else 1
-    skin = keep & (a[..., 3] == 254 - SKIN)
-    sleeve = keep & (a[..., 3] > 0)
-    wrist = int(np.percentile(YY[skin], 5))
-    root = np.array([np.mean(XX[SHOULDER + 5][sleeve[SHOULDER + 5]]), SHOULDER + bob])
-    rest = np.array([np.mean(XX[wrist - 5][sleeve[wrist - 5]]), wrist - 1 + bob])
-    if far:  # vai xa ló ra sau thân
-        root = np.array([cut(ARM_CUT[name, nw][1])[138, 0] + 0.5, SHOULDER - 2 + bob])
-    tip = rest + (fwd * 7.5 * swing, fwd * 1.5 * swing - 1.5 * abs(swing))
-    line = bone(root, bend(root, tip, -fwd * (1 + 1.2 * max(swing, 0))), tip)
-    s, u, dist, over = along_bone(line)
-    wide = np.interp(s, [0, 0.45, 0.8, 0.86, 1], np.array([7.5, 8.5, 9.5, 8.5, 8]) - (1.5 if far else 0))
-    inside = (dist <= wide) & (over <= 1)
-    v = lum(a)
-    cloth = a[..., 3] == 254 - TOP
-    base = np.median(a[cloth & (v > np.percentile(v[cloth], 45))][:, :3], axis=0) * (0.84 if far else 1)
-    tone = np.where(u * fwd < -wide * 0.4, 0.86, 1.0)
-    if name == "knit":  # gân len chạy dọc tay
-        tone = np.where(np.round(u).astype(int) % 5 == 0, tone * 0.92, tone)
-    tone = np.where(s > 0.87, 0.85, tone)
-    tone = np.where((s > 0.82) & (s <= 0.87), 0.7, tone)
-    out = np.zeros_like(a)
-    out[inside, :3], out[inside, 3] = (base * tone[..., None])[inside], 254 - TOP
-    outline(out, inside, far | (YY > SHOULDER + bob + 8) | ((u < 0) & (YY > SHOULDER + bob - 3)))
-
-    d = line[-1] - line[-25]
-    d /= np.linalg.norm(d)
-    c = tip + d * 4.5
-    lx, ly = (XX - c[0]) * d[1] - (YY - c[1]) * d[0], (XX - c[0]) * d[0] + (YY - c[1]) * d[1]
-    k = 0.85 if far else 1
-    palm = (lx / (7 * k)) ** 2 + (ly / (6.5 * k)) ** 2 <= 1
-    palm |= ((lx * fwd - 4.5 * k) / (3.2 * k)) ** 2 + ((ly + 0.5) / (4.2 * k)) ** 2 <= 1  # ngón cái phía trước
-    hand = np.zeros_like(a)
-    tint = np.percentile(a[skin][:, :3], 70, axis=0) * (0.88 if far else 1)
-    hand[palm, :3], hand[palm, 3] = tint, 254 - SKIN
-    low = palm & ((ly > 2.5 * k) | (lx * fwd < -3.5 * k))
-    hand[low, :3] = tint * 0.88
-    outline(hand, palm, True)
-    return stack(hand, out)
-
-
-def walk_top(name, idle, nw, step):
-    near_cut, far_cut = (cut(c) for c in ARM_CUT[name, nw])
-    bob, swing = (0, 0) if step is None else (BOB[step], np.cos(2 * np.pi * step / STEPS))
-    solid = idle[..., 3] > 0
-    low = YY >= 138
-    near, far = low & (XX <= near_cut), low & (XX >= far_cut)
-    # thân áo liền một khối: hai tay chỉ che lên trên, không khoét vào
-    left = np.interp(np.arange(H), [138, 180], [near_cut[138, 0] - 5, near_cut[172, 0] - 3])[:, None]
-    right = np.interp(np.arange(H), [138, 180], [far_cut[138, 0] + 3, far_cut[172, 0] + 2])[:, None]
-    mid = solid & ~near & ~far & (idle[..., 3] != 254 - SKIN)
-    cols = np.arange(int(near_cut[172, 0]) + 8, int(far_cut[172, 0]) - 5)
-    hem = np.polyval(np.polyfit(cols, [YY[mid[:, x], x].max() for x in cols], 2), np.arange(W))
-    body = low & (XX >= left) & (XX <= right) & (YY <= hem)
-    v = lum(idle)
-    cloth = idle[..., 3] == 254 - TOP
-    base = np.median(idle[cloth & (v > np.percentile(v[cloth], 45))][:, :3], axis=0)
-    # vai: làm mượt dáng, bỏ nét viền cũ lởm chởm rồi viền lại cùng cỡ nét
-    slope = far_cut[138, 0] + 3 - np.clip(131 - YY, 0, 11) * 1.1
-    top = nd.gaussian_filter((solid & (YY < 146)).astype(float), 1.5) > 0.5
-    top &= (YY < 138) & (XX <= slope)
-    torso = np.where(top[..., None], idle, 0)
-    rim = top & ~nd.binary_erosion(top | body, iterations=5) & (np.abs(XX - 92) > 15) & ((v < lum(base) * 0.8) | ~cloth)
-    torso[rim, :3], torso[rim, 3] = base, 254 - TOP
-    torso[body, :3], torso[body, 3] = base * 0.84, 254 - TOP
-    keep = body & mid & (XX > near_cut + 4) & (XX < far_cut - 3)
-    torso[keep] = idle[keep]
-    rib = body & ~keep & (YY > hem - 6)
-    torso[rib, :3] = base * 0.74
-    outline(torso, torso[..., 3] > 0, (YY > 119) & ((np.abs(XX - 92) > 13) | (YY > 150)))
-    return stack(bend_arm(name, idle, far, swing, bob, nw, True), shift_y(torso, bob),
-                 bend_arm(name, idle, near, -swing, bob, nw, False))
-
-
-def with_walk(cells, walk, name):
-    """Thay các khung đi trong tranh gốc bằng chu kỳ dựng từ dáng đứng."""
-    made = {f"walk_{d}_{i}": walk(name, cells[nw], nw, i) for nw, d in enumerate(("se", "nw")) for i in range(STEPS)}
-    made |= {f"idle_{d}": walk(name, cells[nw], nw, None) for nw, d in enumerate(("se", "nw"))}  # đứng cùng nét với đi
-    return np.hstack([made[f] if f in made else cells[FRAMES.index(f)] for f in OUT_FRAMES])
+def with_art(cells, art, name, level):
+    """Ghép tranh đứng, đi với các dáng ngồi cũ; dáng ngồi chỉnh sáng về cùng mức để đổi màu ra như nhau."""
+    sheet = np.hstack(cells)
+    for part in (SKIN, TOP, BOTTOM, SHOE):
+        px = sheet[..., 3] == 254 - part
+        if px.any():
+            gain = lum(np.array(DYE[part])) / level(sheet, part)
+            sheet[px, :3] = (sheet[px, :3] * gain).clip(0, 255)
+    return np.hstack([art[name, f] if (name, f) in art else sheet[:, FRAMES.index(f) * W:][:, :W] for f in OUT_FRAMES])
 
 
 def main():
@@ -748,20 +702,26 @@ def main():
         old.unlink()
     lums = {}
 
+    def level(sheet, part, body=True):
+        """Độ sáng coi là "đúng màu đã chọn" của một vùng."""
+        px = sheet[..., 3] == 254 - part
+        v = lum(sheet)[px]
+        if part == BOTTOM:  # chân váy sáng hơn tất nhiều quá: nén lại
+            top = np.percentile(v, 60) * 1.1
+            gain = np.where(v > top, (top + (v - top) * 0.15) / np.maximum(v, 1), 1)
+            sheet[px, :3] = (sheet[px, :3] * gain[:, None]).astype(np.uint8)
+            v = lum(sheet)[px]
+        if part == SKIN and body:
+            return np.percentile(v, 85)
+        return np.percentile(v, 60) if part in (SKIN, TOP, BOTTOM, SHOE) else v.mean() * (1.1 if part == HAIR else 1)
+
     def write(name, sheet):
-        means = {}
-        for p, label in enumerate(PARTS):
-            px = sheet[..., 3] == 254 - p
-            if px.any():
-                v = lum(sheet)[px]
-                if p == BOTTOM:  # chân váy sáng hơn tất nhiều quá: nén lại
-                    top = np.percentile(v, 60) * 1.1
-                    gain = np.where(v > top, (top + (v - top) * 0.15) / np.maximum(v, 1), 1)
-                    sheet[px, :3] = (sheet[px, :3] * gain[:, None]).astype(np.uint8)
-                means[label] = round(float(np.percentile(v, 85) if p == SKIN and "body" in name else np.percentile(v, 60) if p in (SKIN, TOP, BOTTOM, SHOE) else v.mean() * (1.1 if p == HAIR else 1)), 1)
-        lums[name] = means
+        body = name.startswith("body")
+        lums[name] = {label: round(float(lum(np.array(DYE[p])) if body else level(sheet, p, False)), 1)
+                      for p, label in enumerate(PARTS) if (sheet[..., 3] == 254 - p).any()}
         Image.fromarray(sheet).save(OUT / f"{name}.png", optimize=True)
 
+    art = art_cells()
     for name, n in TOPS.items():
         cells = []
         for at, f in enumerate(FRAMES):
@@ -770,7 +730,7 @@ def main():
         if n == 1:  # cốc trên tay không đổi màu theo áo
             mug = cells[FRAMES.index("sit_chill_se")][131:162, 105:133]
             mug[mug[..., 3] == 254 - TOP, 3] = 255
-        write(f"body/top_{name}", with_walk(cells, walk_top, name))
+        write(f"body/top_{name}", with_art(cells, art, name, level))
     for name, n in BOTTOMS.items():
         # dáng cầm cốc, cầm sách ngồi y như dáng gõ phím mà chân không bị che
         poses = [FRAMES.index("sit_typing_se") if f == "sit_chill_se" else i for i, f in enumerate(FRAMES)]
@@ -782,7 +742,7 @@ def main():
             gain = np.percentile(lum(cells[0])[pants[0]], 60) / np.percentile(lum(cells[-1])[pants[1]], 60)
             cells[-1][pants[1], :3] = (cells[-1][pants[1], :3] * gain).clip(0, 255)
         cells = [tidy(x) for x in cells]
-        write(f"body/bottom_{name}", with_walk(cells, walk_bottom, name))
+        write(f"body/bottom_{name}", with_art(cells, art, name, level))
     sheet = skull(ref)
     FACE.append(sheet[:, :W, 3] == 254 - SKIN)
     write("head/skull", sheet)
@@ -793,7 +753,7 @@ def main():
     for name, n in MOUTHS.items():
         write(f"head/mouth_{name}", mouth_cells(chars[n]))
     write("head/glasses_round", glasses_cells(chars[8]))
-    heads = [[0, BOB[WALK.index(f) % STEPS]] if f in WALK else list(map(int, ref.off[FRAMES.index(f)])) for f in OUT_FRAMES]
+    heads = [[LEAN[int(f[-1])] * (-1 if "nw" in f else 1), BOB[int(f[-1])]] if f in WALK else list(map(int, ref.off[FRAMES.index(f)])) for f in OUT_FRAMES]
     rig = {"frames": OUT_FRAMES, "parts": PARTS, "head": heads, "lum": lums}
     (OUT / "rig.json").write_text(json.dumps(rig, indent=1) + "\n")
 
