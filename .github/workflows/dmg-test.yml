@@ -1,0 +1,22 @@
+name: dmg test
+on:
+  push:
+    branches: ["claude/gallant-einstein-rh0w4j"]
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -o app.zip https://github.com/phanphuong1512/cozy-focus-godot/releases/download/v1.0.39/CozyFocusRoom_1.0.39_macos.app.zip
+          .github/macos/make_dmg.sh app.zip test.dmg
+          ls -lh test.dmg
+          hdiutil attach test.dmg
+          ls -la "/Volumes/Cozy Focus Room"
+          codesign --verify --deep --verbose "/Volumes/Cozy Focus Room/"*.app
+          cp -R "/Volumes/Cozy Focus Room/"*.app /tmp/ && codesign --verify --deep /tmp/cozy-focus-room.app && echo COPY_OK
+          open "/Volumes/Cozy Focus Room"; sleep 12
+          screencapture -x shot.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shot, path: shot.png }
