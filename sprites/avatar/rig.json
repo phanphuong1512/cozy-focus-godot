@@ -122,15 +122,7 @@
   ]
  ],
  "lum": {
-  "body/top_knit": {
-   "skin": 202.2,
-   "top": 172.7
-  },
   "body/top_sweater": {
-   "skin": 202.2,
-   "top": 172.7
-  },
-  "body/top_cardigan": {
    "skin": 202.2,
    "top": 172.7
   },
@@ -138,9 +130,17 @@
    "bottom": 164.5,
    "shoe": 187.7
   },
+  "body/top_knit": {
+   "skin": 202.2,
+   "top": 172.7
+  },
   "body/bottom_jogger": {
    "bottom": 164.5,
    "shoe": 187.7
+  },
+  "body/top_cardigan": {
+   "skin": 202.2,
+   "top": 172.7
   },
   "body/bottom_skirt": {
    "bottom": 164.5,
