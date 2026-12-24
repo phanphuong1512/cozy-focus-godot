@@ -4,9 +4,11 @@ signal zoom_changed(zoom_val: float)
 signal hover_hint_changed(hint: String)
 
 const FLOOR_CELL: Vector2 = Vector2(400, 208) # khớp tools/build_floor.py
-const BASE_ZOOM: float = 1.215 # 1.35 * 0.90 (100% zoom = 90% of old 1.35x zoom)
-var cam_zoom: float = BASE_ZOOM
-var cam_pan: Vector2 = Vector2(-45.0, -25.0)
+var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
+var _fit_key: Array = []
+var _cam_touched: bool = false # người chơi đã tự kéo phòng thì thôi tự căn giữa
+var cam_zoom: float = 1.215
+var cam_pan: Vector2 = Vector2.ZERO
 var _current_loaded_room: String = ""
 
 var _pressed_keys: Dictionary = {}
@@ -145,7 +147,7 @@ func _on_layout_or_state_changed() -> void:
 
 
 func get_zoom_ratio() -> float:
-	return cam_zoom / BASE_ZOOM
+	return cam_zoom / _fit_zoom
 
 
 func zoom_by_ratio(delta_ratio: float) -> void:
@@ -160,7 +162,12 @@ func zoom_by(delta: float) -> void:
 
 func apply_zoom_ratio(new_ratio: float, save_pref: bool = true) -> void:
 	var clamped := clampf(snappedf(new_ratio, 0.01), 0.50, 2.00)
-	cam_zoom = BASE_ZOOM * clamped
+	# giữ nguyên điểm đang ở giữa màn hình
+	var vp := get_viewport_rect().size
+	var anchor := Vector2(0.0, vp.y * 0.28)
+	var next_zoom := _fit_zoom * clamped
+	cam_pan = anchor - (anchor - cam_pan) * (next_zoom / cam_zoom)
+	cam_zoom = next_zoom
 	_update_camera_transform()
 	zoom_changed.emit(clamped)
 	if save_pref and not GameStore.room_code.is_empty():
@@ -171,13 +178,47 @@ func apply_saved_room_zoom() -> void:
 	if GameStore.room_code.is_empty():
 		return
 	_current_loaded_room = GameStore.room_code
-	var saved_ratio := GameStore.get_room_zoom(_current_loaded_room)
-	apply_zoom_ratio(saved_ratio, false)
+	_cam_touched = false
+	_fit_camera(GameStore.get_room_zoom(_current_loaded_room))
 
 
 func reset_cam() -> void:
-	cam_pan = Vector2(-45.0, -25.0)
-	apply_zoom_ratio(1.0, true)
+	_cam_touched = false
+	_fit_camera(1.0)
+	GameStore.set_room_zoom(GameStore.room_code, 1.0)
+
+
+## Phóng và căn giữa để thấy trọn căn phòng giữa thanh trên và ô chat.
+func _fit_camera(ratio: float) -> void:
+	var vp := get_viewport_rect().size
+	var box := Rect2()
+	var floor_map: Array = GameStore.layout.get("floorMap", [])
+	for gy in range(floor_map.size()):
+		for gx in range(str(floor_map[gy]).length()):
+			if _floor_at(floor_map, gx, gy) == ".":
+				continue
+			var top := GameData.grid_to_screen(float(gx), float(gy)) - Vector2(GameData.TILE_W * 0.5, GameData.WALL_HEIGHT)
+			var cell := Rect2(top, Vector2(GameData.TILE_W, GameData.TILE_H + GameData.WALL_HEIGHT + 14.0))
+			box = box.merge(cell) if box.has_area() else cell
+	if not box.has_area() or vp.x < 1.0 or vp.y < 1.0:
+		return
+	# lúc trang trí, kho đồ chiếm phần dưới màn hình
+	var area := Rect2(vp.x * 0.03, vp.y * 0.09, vp.x * 0.94, vp.y * (0.6 if GameStore.build_mode else 0.87))
+	_fit_zoom = clampf(minf(area.size.x / box.size.x, area.size.y / box.size.y), 0.4, 3.0)
+	cam_zoom = _fit_zoom
+	cam_pan = area.get_center() - box.get_center() * cam_zoom - Vector2(vp.x * 0.5, vp.y * 0.22)
+	apply_zoom_ratio(ratio, false)
+
+
+func _refit_if_needed() -> void:
+	# đang trang trí thì không tự dời phòng mỗi lần thêm bớt ô sàn
+	var floor_map: Variant = null if GameStore.build_mode else GameStore.layout.get("floorMap", [])
+	var key := [get_viewport_rect().size, GameStore.build_mode, floor_map]
+	if key == _fit_key:
+		return
+	_fit_key = key.duplicate(true)
+	if not _cam_touched:
+		_fit_camera(get_zoom_ratio())
 
 
 func _set_hover_hint(hint: String) -> void:
@@ -189,9 +230,7 @@ func _set_hover_hint(hint: String) -> void:
 func _update_camera_transform() -> void:
 	var vp := get_viewport_rect().size
 	_world_container.scale = Vector2(cam_zoom, cam_zoom)
-	# kho đồ chiếm phần dưới màn hình, đẩy phòng lên để vẫn thấy chỗ đang bày
-	var dock_shift := vp.y * 0.13 if GameStore.build_mode else 0.0
-	_world_container.position = Vector2(vp.x * 0.5 + cam_pan.x, vp.y * 0.22 + cam_pan.y - dock_shift)
+	_world_container.position = Vector2(vp.x * 0.5 + cam_pan.x, vp.y * 0.22 + cam_pan.y)
 
 
 func _to_world_grid(screen_pos: Vector2) -> Dictionary:
@@ -1015,6 +1054,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		if _is_panning:
 			cam_pan = mm.position - _pan_start
+			_cam_touched = true
 			return
 		var coords := _to_world_grid(mm.position)
 		_hover_grid = {
@@ -1211,6 +1251,7 @@ func _process(delta: float) -> void:
 	var now_ticks := Time.get_ticks_msec()
 	var now_unix_ms := GameStore.now_ms()
 
+	_refit_if_needed()
 	_update_camera_transform()
 
 	var sig := _compute_layout_signature()
@@ -1621,6 +1662,12 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			"now_ms": now_unix_ms,
 		})
 
+	# phòng thu nhỏ thì thẻ tên vẫn giữ cỡ đọc được
+	var px_scale := cam_zoom * float(get_window().size.y) / get_viewport_rect().size.y
+	var tag_scale := maxf(1.0, 1.0 / px_scale)
+	_avatar_ui_layer.scale = Vector2.ONE * tag_scale
+	for entry in ui_draw_list:
+		entry["pos"] = ((entry["pos"] as Vector2) - Vector2(0, 10.0 * (tag_scale - 1.0))) / tag_scale # lớn lên phía trên, không che mặt
 	_avatar_ui_layer.items = ui_draw_list
 	_avatar_ui_layer.queue_redraw()
 
@@ -1670,9 +1717,37 @@ func _update_atmosphere_and_rain(dt: float) -> void:
 # INTERNAL HELPER DRAWER NODES
 # ===================================================================
 
-class _BackdropDrawer extends Node2D:
-	var floor_map: Array = []
+## Tường sơn trơn, chân tường ốp gỗ. Mỗi lần vẽ một ô, các ô liền nhau không lộ mối nối.
+class _WallPainter extends Node2D:
+	const PANEL_H: float = 60.0
 	var palette: Dictionary = {}
+
+	func _draw_wall(p0: Vector2, p1: Vector2, is_left: bool) -> void:
+		var paint: Color = palette.get("left" if is_left else "right", Color("#d6c7b2"))
+		var trim: Color = palette.get("trim", Color("#efe5d6"))
+		var base: Color = palette.get("base", Color("#8f7e6a"))
+		var panel := paint.lerp(base, 0.42)
+		_band(p0, p1, PANEL_H, GameData.WALL_HEIGHT, paint)
+		_band(p0, p1, 0.0, PANEL_H, panel)
+		for i in range(4):
+			var q := p0.lerp(p1, (float(i) + 0.5) / 4.0)
+			draw_line(q - Vector2(0, 11), q - Vector2(0, PANEL_H - 5.0), panel.darkened(0.16), 1.25)
+			draw_line(q - Vector2(-1.25, 11), q - Vector2(-1.25, PANEL_H - 5.0), panel.lightened(0.12), 1.25)
+		_band(p0, p1, 0.0, 10.0, base)
+		_band(p0, p1, 10.0, 11.25, base.lightened(0.2))
+		_band(p0, p1, PANEL_H - 5.0, PANEL_H, base.lerp(paint, 0.25))
+		_band(p0, p1, PANEL_H, PANEL_H + 1.25, trim)
+		_band(p0, p1, GameData.WALL_HEIGHT - 7.0, GameData.WALL_HEIGHT - 2.5, paint.darkened(0.09))
+		_band(p0, p1, GameData.WALL_HEIGHT - 2.5, GameData.WALL_HEIGHT + 2.5, trim)
+
+	func _band(p0: Vector2, p1: Vector2, low: float, high: float, color: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([
+			p0 - Vector2(0, low), p1 - Vector2(0, low), p1 - Vector2(0, high), p0 - Vector2(0, high),
+		]), color)
+
+
+class _BackdropDrawer extends _WallPainter:
+	var floor_map: Array = []
 	var has_custom_walls: bool = false
 	var custom_walls: Array = []
 	var grid_w: int = 10
@@ -1693,9 +1768,9 @@ class _BackdropDrawer extends Node2D:
 		# Back walls
 		if not has_custom_walls:
 			for gy in range(grid_h):
-				_draw_tiled_wall_panel(GameData.grid_to_screen(0.0, float(gy)), GameData.grid_to_screen(0.0, float(gy + 1)), true)
+				_draw_wall(GameData.grid_to_screen(0.0, float(gy)), GameData.grid_to_screen(0.0, float(gy + 1)), true)
 			for gx in range(grid_w):
-				_draw_tiled_wall_panel(GameData.grid_to_screen(float(gx), 0.0), GameData.grid_to_screen(float(gx + 1), 0.0), false)
+				_draw_wall(GameData.grid_to_screen(float(gx), 0.0), GameData.grid_to_screen(float(gx + 1), 0.0), false)
 		else:
 			var back_segs: Array = []
 			for wk_val in custom_walls:
@@ -1721,7 +1796,7 @@ class _BackdropDrawer extends Node2D:
 				var is_left := bool(seg["is_left"])
 				var p0 := GameData.grid_to_screen(float(sx), float(sy))
 				var p1 := GameData.grid_to_screen(float(sx), float(sy + 1)) if is_left else GameData.grid_to_screen(float(sx + 1), float(sy))
-				_draw_tiled_wall_panel(p0, p1, is_left)
+				_draw_wall(p0, p1, is_left)
 
 		# 3D Diorama Floor Slab
 		for gy in range(grid_h):
@@ -1751,26 +1826,6 @@ class _BackdropDrawer extends Node2D:
 						Color("#33241c")
 					)
 
-	func _draw_tiled_wall_panel(p0: Vector2, p1: Vector2, is_left: bool) -> void:
-		var base_color: Color = palette.get("left" if is_left else "right", Color("#3b2c59"))
-		var trim_color: Color = palette.get("trim", Color("#523e7a"))
-		var base_board: Color = palette.get("base", Color("#1e1530"))
-		var row_h := GameData.WALL_HEIGHT / 3.0
-		for r in range(3):
-			var y0 := float(r) * row_h
-			var y1 := float(r + 1) * row_h
-			var pts := PackedVector2Array([
-				Vector2(p0.x, p0.y - y0),
-				Vector2(p1.x, p1.y - y0),
-				Vector2(p1.x, p1.y - y1),
-				Vector2(p0.x, p0.y - y1),
-			])
-			draw_colored_polygon(pts, base_color)
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#090512", 0.24), 1.25, true)
-			draw_line(Vector2(p0.x, p0.y - y1 + 1.5), Vector2(p1.x, p1.y - y1 + 1.5), Color(1.0, 1.0, 1.0, 0.08 if is_left else 0.13), 1.0, true)
-		draw_line(Vector2(p0.x, p0.y - GameData.WALL_HEIGHT), Vector2(p1.x, p1.y - GameData.WALL_HEIGHT), trim_color, 5.0, true)
-		draw_line(Vector2(p0.x, p0.y - 5.0), Vector2(p1.x, p1.y - 5.0), Color(base_board, 0.78), 7.0, true)
-
 
 class _BuildGridDrawer extends Node2D:
 	var grid_w: int = 0
@@ -1784,31 +1839,13 @@ class _BuildGridDrawer extends Node2D:
 			draw_line(GameData.grid_to_screen(0.0, float(y)), GameData.grid_to_screen(float(grid_w), float(y)), col, 1.0, true)
 
 
-class _WallSegmentDrawer extends Node2D:
+class _WallSegmentDrawer extends _WallPainter:
 	var p0: Vector2
 	var p1: Vector2
 	var is_left: bool = false
-	var palette: Dictionary = {}
 
 	func _draw() -> void:
-		var base_color: Color = palette.get("left" if is_left else "right", Color("#3b2c59"))
-		var trim_color: Color = palette.get("trim", Color("#523e7a"))
-		var base_board: Color = palette.get("base", Color("#1e1530"))
-		var row_h := GameData.WALL_HEIGHT / 3.0
-		for r in range(3):
-			var y0 := float(r) * row_h
-			var y1 := float(r + 1) * row_h
-			var pts := PackedVector2Array([
-				Vector2(p0.x, p0.y - y0),
-				Vector2(p1.x, p1.y - y0),
-				Vector2(p1.x, p1.y - y1),
-				Vector2(p0.x, p0.y - y1),
-			])
-			draw_colored_polygon(pts, base_color)
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#090512", 0.24), 1.25, true)
-			draw_line(Vector2(p0.x, p0.y - y1 + 1.5), Vector2(p1.x, p1.y - y1 + 1.5), Color(1.0, 1.0, 1.0, 0.08 if is_left else 0.13), 1.0, true)
-		draw_line(Vector2(p0.x, p0.y - GameData.WALL_HEIGHT), Vector2(p1.x, p1.y - GameData.WALL_HEIGHT), trim_color, 5.0, true)
-		draw_line(Vector2(p0.x, p0.y - 5.0), Vector2(p1.x, p1.y - 5.0), Color(base_board, 0.78), 7.0, true)
+		_draw_wall(p0, p1, is_left)
 
 
 class _HoverCursorDrawer extends Node2D:

@@ -39,8 +39,8 @@ const TABS: Array = [
 ]
 
 const FLOOR_BRUSHES: Array = [
-	{"id": "W", "label": "Gỗ sồi", "color": "#d97706", "desc": "Ấm áp"},
-	{"id": "C", "label": "Thảm", "color": "#d9843b", "desc": "Khu ngồi"},
+	{"id": "W", "label": "Gỗ sồi", "color": "#c8955f", "desc": "Ấm áp"},
+	{"id": "C", "label": "Thảm", "color": "#a95c43", "desc": "Khu ngồi"},
 	{"id": "B", "label": "Gạch men", "color": "#e5d5c3", "desc": "Bếp, tắm"},
 	{"id": ".", "label": "Xóa ô sàn", "color": "#261b15", "desc": "Tạo góc khuyết"},
 ]
@@ -94,7 +94,7 @@ var room_node: Node2D = null
 
 var _root: Control
 var _ui_theme: Theme
-var _mono_font: Font
+var _num_font: Font
 var _title_font: Font
 var _pulse_time: float = 0.0
 
@@ -165,6 +165,7 @@ var _focus_stand_btn: Button
 var _todo_count_label: Label
 var _todo_input: LineEdit
 var _todo_list_vbox: VBoxContainer
+var _todo_scroll: ScrollContainer
 
 # BuildCatalogDock refs
 var _build_dock: PanelContainer
@@ -322,6 +323,8 @@ func _fit_ui_scale() -> void:
 	var px_per_unit := float(get_window().size.y) / view.y
 	var k := maxf(1.0, MIN_UI_SCALE / px_per_unit)
 	scale = Vector2(k, k)
+	# dựng chữ đúng cỡ thật trên màn hình; mặc định chỉ tính độ co cửa sổ nên chữ ở mini bị nhòe
+	get_viewport().oversampling_override = px_per_unit * k
 	_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_root.size = view / k
 
@@ -343,21 +346,7 @@ func _init_theme() -> void:
 	_ui_theme = Theme.new()
 	_ui_theme.default_font = GameData.ui_font(600)
 	_title_font = GameData.ui_font(700, "res://fonts/Baloo2.ttf")
-	if DisplayServer.get_name() != "headless":
-		var mf := SystemFont.new()
-		mf.font_names = PackedStringArray([
-			"JetBrains Mono",
-			"SF Mono",
-			"Cascadia Mono",
-			"Consolas",
-			"Menlo",
-			"Monaco",
-		])
-		mf.generate_mipmaps = true
-		mf.oversampling = 2.0
-		_mono_font = mf
-	else:
-		_mono_font = ThemeDB.fallback_font
+	_num_font = GameData.ui_font(700) # chữ số của Nunito rộng bằng nhau nên đồng hồ không giật khi đếm
 	_ui_theme.default_font_size = 13
 
 	# HSlider warm pixel styling
@@ -605,10 +594,9 @@ func _focusable(b: Button) -> void:
 	b.add_theme_stylebox_override("focus", ring)
 
 
-func _mono_lbl(text: String, size: int = 12, col: Color = COL_TEXT) -> Label:
+func _num_lbl(text: String, size: int = 12, col: Color = COL_TEXT) -> Label:
 	var l := _lbl(text, size, col, false)
-	if _mono_font != null:
-		l.add_theme_font_override("font", _mono_font)
+	l.add_theme_font_override("font", _num_font)
 	return l
 
 
@@ -1049,7 +1037,7 @@ func _build_topbar() -> void:
 	_top_crown_icon = _make_icon(PixelIcons.get_colored_icon("crown"), 14)
 	rb_h.add_child(_top_crown_icon)
 
-	_top_room_label = _mono_lbl("GENERAL", 12, Color("#fff3dc"))
+	_top_room_label = _num_lbl("GENERAL", 12, Color("#fff3dc"))
 	_top_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rb_h.add_child(_top_room_label)
 
@@ -1060,7 +1048,7 @@ func _build_topbar() -> void:
 	rb_h.add_child(_make_divider(true, 13))
 	rb_h.add_child(_make_icon(PixelIcons.get_icon("users", COL_TEXT_SUB), 14))
 
-	_top_count_label = _mono_lbl("1", 11, COL_TEXT_SUB)
+	_top_count_label = _num_lbl("1", 11, COL_TEXT_SUB)
 	_top_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rb_h.add_child(_top_count_label)
 
@@ -1112,8 +1100,7 @@ func _build_topbar() -> void:
 
 	_top_focus_btn = _btn("25:00", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color("#593e2e"), 1, 10, 5, 11, COL_TEXT_GOLD, PixelIcons.get_icon("timer", COL_AMBER_GLOW), 14)
 	_top_focus_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if _mono_font != null:
-		_top_focus_btn.add_theme_font_override("font", _mono_font)
+	_top_focus_btn.add_theme_font_override("font", _num_font)
 	_top_focus_btn.tooltip_text = "Pomodoro và việc cần làm"
 	_top_focus_btn.pressed.connect(func(): GameStore.set_show_focus_panel(not GameStore.show_focus_panel))
 	h.add_child(_top_focus_btn)
@@ -1159,13 +1146,13 @@ func _build_mini_topbar() -> void:
 	_mini_status_dot = _make_status_dot(9)
 	h.add_child(_mini_status_dot)
 
-	_mini_room_label = _mono_lbl("#GENERAL", 12, COL_TEXT)
+	_mini_room_label = _num_lbl("#GENERAL", 12, COL_TEXT)
 	h.add_child(_mini_room_label)
 
 	var timer_pill := PanelContainer.new()
 	timer_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color("#4d3629"), 1, 8, 2, 1, 0))
 	h.add_child(timer_pill)
-	_mini_timer_label = _mono_lbl("25:00", 12, COL_TEXT_GOLD)
+	_mini_timer_label = _num_lbl("25:00", 12, COL_TEXT_GOLD)
 	timer_pill.add_child(_mini_timer_label)
 
 	var sp := Control.new()
@@ -1217,7 +1204,7 @@ func _build_focus_panel() -> void:
 	th.add_theme_constant_override("separation", 4)
 	tomo_pill.add_child(th)
 	th.add_child(_make_icon(PixelIcons.get_colored_icon("tomato"), 13))
-	_focus_pomo_count = _mono_lbl("x0", 10, COL_TEXT_GOLD)
+	_focus_pomo_count = _num_lbl("x0", 10, COL_TEXT_GOLD)
 	th.add_child(_focus_pomo_count)
 
 	var sp := Control.new()
@@ -1250,7 +1237,7 @@ func _build_focus_panel() -> void:
 	cv.add_theme_constant_override("separation", 8)
 	clock_card.add_child(cv)
 
-	_focus_time_label = _mono_lbl("25:00", 36, Color("#fff3dc"))
+	_focus_time_label = _num_lbl("25:00", 36, Color("#fff3dc"))
 	_focus_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(_focus_time_label)
 
@@ -1285,7 +1272,7 @@ func _build_focus_panel() -> void:
 	cv.add_child(_focus_sync_btn)
 
 	# Stand up button when seated
-	_focus_stand_btn = _btn("Đứng dậy (WASD)", Color("#4d2c22"), Color("#63392c"), 4, COL_CORAL, 1, 10, 6, 11, Color("#ffd8cf"))
+	_focus_stand_btn = _btn("Đứng dậy (WASD)", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 6, 11, COL_TEXT)
 	_focus_stand_btn.pressed.connect(func(): GameStore.stand_up())
 	_focus_stand_btn.visible = false
 	v.add_child(_focus_stand_btn)
@@ -1301,7 +1288,7 @@ func _build_focus_panel() -> void:
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	todo_hdr.add_child(sp2)
-	_todo_count_label = _mono_lbl("0/0", 10, COL_TEXT_SUB)
+	_todo_count_label = _num_lbl("0/0", 10, COL_TEXT_SUB)
 	todo_hdr.add_child(_todo_count_label)
 
 	var add_row := HBoxContainer.new()
@@ -1323,13 +1310,15 @@ func _build_focus_panel() -> void:
 	)
 	add_row.add_child(add_b)
 
-	var todo_scroll := ScrollContainer.new()
-	todo_scroll.custom_minimum_size = Vector2(0, 96)
-	v.add_child(todo_scroll)
+	_todo_scroll = ScrollContainer.new()
+	_todo_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(_todo_scroll)
 	_todo_list_vbox = VBoxContainer.new()
 	_todo_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_todo_list_vbox.add_theme_constant_override("separation", 6)
-	todo_scroll.add_child(_todo_list_vbox)
+	_todo_scroll.add_child(_todo_list_vbox)
+	# cao vừa đủ danh sách, tối đa bốn việc rồi mới cuộn
+	_todo_list_vbox.minimum_size_changed.connect(_fit_todo_scroll)
 
 
 func _build_catalog_dock() -> void:
@@ -1373,7 +1362,7 @@ func _build_catalog_dock() -> void:
 	var cnt_pill := PanelContainer.new()
 	cnt_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color("#4d3629"), 1, 8, 4, 1, 0))
 	top_row.add_child(cnt_pill)
-	_build_count_label = _mono_lbl("Đồ vật: 0", 11, COL_TEXT_SUB)
+	_build_count_label = _num_lbl("Đồ vật: 0", 11, COL_TEXT_SUB)
 	cnt_pill.add_child(_build_count_label)
 
 	_build_moving_box = PanelContainer.new()
@@ -1433,7 +1422,7 @@ func _build_catalog_dock() -> void:
 	)
 	fl_row1.add_child(_build_wall_rem_btn)
 
-	var auto_wall_btn := _btn("Tự dựng tường", Color("#2c3347"), Color("#39425c"), 4, Color("#6b83b5"), 1, 10, 8, 11, Color("#dce7ff"))
+	var auto_wall_btn := _btn("Tự dựng tường", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 8, 11, COL_TEXT)
 	auto_wall_btn.pressed.connect(func(): GameStore.auto_build_walls())
 	fl_row1.add_child(auto_wall_btn)
 
@@ -1441,9 +1430,9 @@ func _build_catalog_dock() -> void:
 	sp_fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fl_row1.add_child(sp_fl)
 
-	_build_floor_budget_label = _mono_lbl("", 11, COL_TEXT_GOLD)
+	_build_floor_budget_label = _num_lbl("", 11, COL_TEXT_GOLD)
 	fl_row1.add_child(_build_floor_budget_label)
-	_build_wall_budget_label = _mono_lbl("", 11, COL_TEXT_SUB)
+	_build_wall_budget_label = _num_lbl("", 11, COL_TEXT_SUB)
 	fl_row1.add_child(_build_wall_budget_label)
 
 	var fl_row2 := HBoxContainer.new()
@@ -1547,7 +1536,7 @@ func _build_audio_mixer() -> void:
 		var sp2 := Control.new()
 		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(sp2)
-		var pct := _mono_lbl("0%", 11, COL_TEXT_SUB)
+		var pct := _num_lbl("0%", 11, COL_TEXT_SUB)
 		r.add_child(pct)
 		_audio_pct_labels[cid] = pct
 
@@ -1732,7 +1721,7 @@ func _build_zoom_pill() -> void:
 	)
 	h.add_child(z_out)
 
-	_zoom_label = _mono_lbl("100%", 11, COL_TEXT)
+	_zoom_label = _num_lbl("100%", 11, COL_TEXT)
 	_zoom_label.custom_minimum_size = Vector2(44, 0)
 	_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(_zoom_label)
@@ -1825,7 +1814,7 @@ func _build_room_modal() -> void:
 	var code_h := HBoxContainer.new()
 	code_h.add_theme_constant_override("separation", 8)
 	left_v.add_child(code_h)
-	_room_modal_code = _mono_lbl("#GENERAL", 18, COL_AMBER_GLOW)
+	_room_modal_code = _num_lbl("#GENERAL", 18, COL_AMBER_GLOW)
 	code_h.add_child(_room_modal_code)
 	_room_modal_host_badge = _make_badge_pill("Chủ phòng", Color("#4a3319"), COL_AMBER_GLOW, COL_TEXT_GOLD, PixelIcons.get_colored_icon("crown"))
 	code_h.add_child(_room_modal_host_badge)
@@ -1861,8 +1850,7 @@ func _build_room_modal() -> void:
 	v.add_child(join_h)
 	_room_modal_input = _input_box("Ví dụ: STUDY24", 16)
 	_room_modal_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if _mono_font != null:
-		_room_modal_input.add_theme_font_override("font", _mono_font)
+	_room_modal_input.add_theme_font_override("font", _num_font)
 	_room_modal_input.text_submitted.connect(func(txt: String):
 		if not txt.strip_edges().is_empty():
 			GameStore.join_room(txt)
@@ -2413,6 +2401,17 @@ func _refresh_pomodoro() -> void:
 
 	var seated := not str(GameStore.local_player.get("seatedOnItemUid", "")).is_empty() or str(GameStore.local_player.get("activity", "")) == "sit_floor"
 	_focus_stand_btn.visible = seated
+
+
+func _fit_todo_scroll() -> void:
+	var rows := _todo_list_vbox.get_children()
+	var h := 0.0
+	for i in range(mini(rows.size(), 4)):
+		h += (rows[i] as Control).get_combined_minimum_size().y + (6.0 if i > 0 else 0.0)
+	# màn hình thấp thì cuộn sớm hơn để bảng không đè lên ô chat
+	var room_left := _root.size.y - 500.0
+	_todo_scroll.custom_minimum_size.y = minf(h, maxf(room_left, 70.0))
+	_focus_panel.reset_size.call_deferred()
 
 
 func _refresh_todos() -> void:

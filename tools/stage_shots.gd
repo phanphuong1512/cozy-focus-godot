@@ -22,7 +22,7 @@ func snap(n2):
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png"%[out,n2]); print("SHOT ",n2)
 func cam(z,px,py):
-	room.cam_zoom=z; room.cam_pan=Vector2(px,py); room._update_camera_transform()
+	room._cam_touched=true; room.cam_zoom=z; room.cam_pan=Vector2(px,py); room._update_camera_transform()
 func _init():
 	await process_frame
 	var scene=load("res://node_2d.tscn").instantiate(); root.add_child(scene); current_scene=scene
@@ -69,7 +69,7 @@ func _init():
 			s.players[q[0]]["chatBubble"]={"text":q[1],"expiresAt":t9+60000}
 		s.state_changed.emit(); await snap("shot_chat")
 		for q in ["p_Linh","p_Sora","p_Leo"]: s.players[q].erase("chatBubble")
-		s.build_mode=true; s.set_build_tab("living_room"); cam(.95,-40,130); await snap("shot_build")
+		s.build_mode=true; s.set_build_tab("living_room"); cam(.8,-40,-20); await snap("shot_build")
 		s.build_mode=false; s.set_show_profile_modal(true); await snap("shot_avatar"); s.set_show_profile_modal(false)
 		root.size=Vector2i(720,720); s.mini_mode=true; s.state_changed.emit()
 		for i3 in 20: await process_frame
