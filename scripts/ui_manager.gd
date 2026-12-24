@@ -672,7 +672,7 @@ func _build_login_screen() -> void:
 	margin.add_child(vbox)
 	_login_main = vbox
 
-	var logo := _make_icon(GameData.get_texture("res://sprites/menu/logo.png"), 120)
+	var logo := _make_icon(GameData.get_texture("res://icon.png"), 120)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	vbox.add_child(logo)
 	vbox.add_child(_title("Gác Sách", 56))

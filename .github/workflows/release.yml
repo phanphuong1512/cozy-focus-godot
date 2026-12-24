@@ -168,6 +168,7 @@ jobs:
         run: |
           mkdir -p build/macos
           "$GODOT_BIN" --headless --path . --export-release "macOS" "build/macos/GacSach_${RELEASE_VERSION}_macos.app.zip"
+          .github/macos/set_name.sh "build/macos/GacSach_${RELEASE_VERSION}_macos.app.zip"
           .github/macos/make_dmg.sh "build/macos/GacSach_${RELEASE_VERSION}_macos.app.zip" "build/macos/GacSach_${RELEASE_VERSION}_universal.dmg"
           ls -lh build/macos/
 

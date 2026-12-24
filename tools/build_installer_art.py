@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow"]
+# dependencies = ["pillow", "numpy", "resvg-py==0.6.0"]
 # ///
-"""Vẽ ảnh cho bộ cài: cạnh trái bộ cài Windows (tranh gác mái) và nền cửa sổ .dmg của macOS (ảnh menu).
+"""Vẽ ảnh cho bộ cài: cạnh trái bộ cài Windows (tranh góc bàn học) và nền cửa sổ .dmg của macOS (ảnh menu).
 
     uv run tools/build_installer_art.py
 """
@@ -10,13 +10,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from build_icon import paper
+
 ROOT = Path(__file__).resolve().parent.parent
 room = Image.open(ROOT / "sprites/menu/menu_sunset.webp").convert("RGB")
 
 
 def windows_side() -> None:
-    attic = Image.open(ROOT / "tools/icon_art/gac_mai.png").convert("RGB")
-    attic.crop((320, 0, 320 + 535, 1024)).resize((164, 314), Image.LANCZOS).save(ROOT / ".github/windows/side.bmp")
+    paper("ban_hoc.svg", (0, -420, 491, 940), 1).resize((164, 314), Image.LANCZOS).save(ROOT / ".github/windows/side.bmp")
 
 
 def font(size: int, weight: int) -> ImageFont.FreeTypeFont:

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Bản ít chi tiết của ban_hoc.svg cho icon từ 48 px trở xuống -->
+<rect width="512" height="512" fill="#c65f3f"/>
+<path d="M196 200L130 412H452L280 150Z" fill="#eda066"/>
+<path d="M312 316V168a80 80 0 0 1 160 0V316Z" fill="#f6e6c8"/><path d="M338 292V170a54 54 0 0 1 108 0V292Z" fill="#23403f"/><circle cx="396" cy="194" r="34" fill="#f2b445"/><circle cx="380" cy="182" r="30" fill="#23403f"/>
+<rect y="404" width="512" height="108" fill="#5a3324"/><rect y="396" width="512" height="22" fill="#2b1a17"/>
+<path d="M100 392L54 262L150 170" stroke="#2b1a17" stroke-width="30" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 402c0-38 128-38 128 0Z" fill="#2b1a17"/>
+<g transform="translate(186 160) rotate(-30)"><path d="M-98 42a98 98 0 0 1 196 0Z" fill="#23503f"/></g>
+<path d="M296 400C268 362 218 354 178 366V406H414V366C374 354 324 362 296 400Z" fill="#fff1d6"/>
+</svg>

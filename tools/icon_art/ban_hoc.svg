@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Góc bàn học, tranh cắt giấy. Màu: #c65f3f tường, #db8558 ánh đèn, #f6e6c8 kem, #e9a83c vàng, #2f5a4a và #5e8c62 xanh lá, #23403f trời đêm, #6b3f2b gỗ, #2b1a17 nét -->
+<rect id="wall" x="-20" y="-460" width="560" height="1020" fill="#c65f3f"/>
+<path id="light" d="M160 214L86 398H352L236 172Z" fill="#db8558"/>
+<g id="window">
+<path d="M270 344V148a92 92 0 0 1 184 0V344Z" fill="#f6e6c8"/><path d="M286 332V150a76 76 0 0 1 152 0V332Z" fill="#23403f"/>
+<circle cx="402" cy="128" r="23" fill="#e9a83c"/><circle cx="391" cy="121" r="20" fill="#23403f"/>
+<g fill="#e9a83c"><circle cx="312" cy="142" r="4"/><circle cx="336" cy="106" r="3.5"/><circle cx="384" cy="184" r="3.5"/><circle cx="326" cy="188" r="3"/></g>
+<path d="M286 288l28-26 26 22v-38h26v32l26-22 26 26v-20h20V332H286Z" fill="#2b1a17"/>
+<g fill="#e9a83c"><rect x="308" y="290" width="9" height="11"/><rect x="308" y="308" width="9" height="11"/><rect x="348" y="258" width="8" height="10"/></g>
+<path d="M362 74V332M286 212H438" stroke="#f6e6c8" stroke-width="10"/><rect x="254" y="332" width="216" height="17" rx="3" fill="#f6e6c8"/>
+</g>
+<g id="curtain"><path d="M446 -460V40C458 120 448 236 474 366H540V-460Z" fill="#e9a83c"/><path d="M470 -460V60c6 90 4 190 22 290M498 -460V60c4 90 2 190 10 280" stroke="#2b1a17" stroke-width="4" fill="none" opacity=".5"/></g>
+<g id="vine"><path d="M-10 28C44 46 90 28 140 42C166 48 184 40 204 48" stroke="#2f5a4a" stroke-width="7" fill="none"/>
+<g fill="#2f5a4a"><path transform="translate(12 36) rotate(74) scale(1.15)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/><path transform="translate(72 36) rotate(64) scale(1.2)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/><path transform="translate(136 42) rotate(100) scale(1)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/><path transform="translate(200 47) rotate(28) scale(.8)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/></g>
+<g fill="#5e8c62"><path transform="translate(44 40) rotate(104) scale(1.3)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/><path transform="translate(106 36) rotate(84) scale(1.1)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/><path transform="translate(172 44) rotate(70) scale(.9)" d="M0 0C14-16 40-18 58 0C40 16 14 14 0 0Z"/></g></g>
+<!-- khung tranh nằm ngoài icon, chỉ thấy ở ảnh dọc của bộ cài -->
+<g id="frame" transform="translate(150 -210)"><rect width="150" height="176" fill="#f6e6c8"/><rect x="18" y="18" width="114" height="140" fill="#e9a83c"/><path d="M18 158v-42l38-46 28 32 20-20 28 34v42Z" fill="#2f5a4a"/><circle cx="98" cy="52" r="14" fill="#c65f3f"/></g>
+<g id="desk"><rect x="-20" y="404" width="560" height="160" fill="#6b3f2b"/><rect x="-20" y="394" width="560" height="17" fill="#2b1a17"/><path d="M130 410V560M382 410V560" stroke="#2b1a17" stroke-width="5"/><rect x="156" y="432" width="200" height="60" rx="4" fill="#8a5536"/><circle cx="256" cy="462" r="9" fill="#e9a83c"/><path d="M14 450c40-6 60 6 96 0M404 442c40-6 60 6 110 0M412 480c30 4 60-4 100 0M10 486c40 4 60-4 96 0" stroke="#2b1a17" stroke-width="3" fill="none" opacity=".45"/></g>
+<g id="lamp"><path d="M84 388L48 282L132 194" stroke="#2b1a17" stroke-width="14" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="282" r="13" fill="#e9a83c"/><path d="M34 397c0-26 100-26 100 0Z" fill="#2b1a17"/>
+<g transform="translate(168 186) rotate(-30) scale(1.18)"><circle cx="0" cy="24" r="15" fill="#f6e6c8"/><path d="M-58 26a58 58 0 0 1 116 0Z" fill="#2f5a4a"/><rect x="-15" y="-44" width="30" height="18" rx="6" fill="#2f5a4a"/><path d="M-42 8a44 44 0 0 1 26-26" stroke="#5e8c62" stroke-width="8" fill="none" stroke-linecap="round"/></g></g>
+<g id="book"><path d="M222 392C200 368 166 364 134 374V396H310V374C278 364 244 368 222 392Z" fill="#f6e6c8"/><path d="M222 390V398M154 380c16-4 32-2 48 6M290 380c-16-4-32-2-48 6" stroke="#2b1a17" stroke-width="4" fill="none"/></g>
+<g id="stack"><rect x="326" y="372" width="122" height="24" rx="3" fill="#2f5a4a"/><rect x="336" y="350" width="106" height="23" rx="3" fill="#e9a83c"/><path d="M342 373V395M424 351V372M350 351V372" stroke="#2b1a17" stroke-width="4"/>
+<path d="M354 292H410V326a24 24 0 0 1-24 24H378a24 24 0 0 1-24-24Z" fill="#c65f3f"/><path d="M410 302c24-4 24 30-2 28" stroke="#c65f3f" stroke-width="9" fill="none"/><path d="M354 306H410" stroke="#f6e6c8" stroke-width="6"/><path d="M372 282c-9-13 9-17 0-32M392 282c-9-13 9-17 0-32" stroke="#f6e6c8" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+</svg>

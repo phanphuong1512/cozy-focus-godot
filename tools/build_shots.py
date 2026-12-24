@@ -45,7 +45,7 @@ def cover() -> Image.Image:
     for y in range(h):
         bottom.putpixel((0, y), max(0, int(200 * (y - 660) / 160)))
     im.paste(flat, mask=bottom.resize((w, h)))
-    icon = Image.open(ROOT / "sprites/menu/logo.png").resize((200, 200), Image.LANCZOS)
+    icon = Image.open(ROOT / "icon.png").resize((200, 200), Image.LANCZOS)
     im.paste(icon, (84, 140), icon)
     d = ImageDraw.Draw(im)
     d.text((92, 340), "Gác Sách", font=font("Handjet.ttf", 176, 800), fill="#fff3dc")
