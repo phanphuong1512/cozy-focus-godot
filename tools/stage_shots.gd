@@ -52,6 +52,9 @@ func _init():
 	seat("Hân","c11",m1); person("Leo","c3",6.5,4.5,"sw","sit_floor",m2,"mat_1"); person("Miu","c6",2.6,5.2,"se"); person("Na","c10",7.4,2.9,"sw")
 	s.layout_changed.emit(); s.players_changed.emit(); s.state_changed.emit()
 	await create_timer(.4).timeout
+	if "readme" in want:
+		for i in 12:
+			root.get_node("AvatarRenderer").get_texture(root.get_node("AvatarRenderer").config_of({"outfit":"c%d"%(i+1)}),"idle_se").get_image().save_png("%s/cast_%d.png"%[out,i])
 	if "readme" in want: # đổi cỡ cửa sổ, nên chạy riêng với "menu"
 		ui.visible=false; room._avatar_ui_layer.visible=false
 		cam(1.05,-30,60)

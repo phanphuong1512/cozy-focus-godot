@@ -35,11 +35,11 @@ Hơn 50 món đồ từ góc học, phòng khách, bếp đến phòng tắm. L�
 
 Đổi ánh sáng của căn phòng, bật thêm mưa. Trộn âm thanh theo ý bạn: nhạc lo-fi, tiếng mưa, lửa trại, bàn phím cơ và gió đêm, mỗi loại một thanh âm lượng.
 
-## Chọn một người giống bạn
+## Tạo một người giống bạn
 
-<img src="docs/images/cast.webp" alt="Mười hai nhân vật: Minh, Khoa, Leo, Linh, Vy, Miu, Kaito, Bách, Sora, Na, Hân, An">
+<img src="docs/images/cast.webp" alt="Mười hai cách phối tóc, mắt, kính, áo, quần và giày khác nhau">
 
-Mười hai nhân vật, đổi riêng được màu tóc, da, áo và quần.
+Chọn riêng tóc, mắt, miệng, kính, áo, quần, giày, rồi đổi màu từng món theo ý bạn.
 
 ## Thu nhỏ vào góc màn hình
 

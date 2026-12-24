@@ -26,181 +26,111 @@
  "head": [
   [
    0,
-   1
-  ],
-  [
-   0,
-   1
-  ],
-  [
-   0,
-   1
+   0
   ],
   [
    0,
    0
   ],
   [
-   0,
-   1
+   1,
+   6
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   -1,
+   6
   ],
   [
    0,
    0
   ],
   [
-   0,
-   1
-  ],
-  [
-   0,
-   0
-  ],
-  [
-   0,
-   1
-  ],
-  [
-   0,
-   0
-  ],
-  [
-   -5,
-   -4
-  ],
-  [
-   9,
+   1,
    3
   ],
   [
-   -5,
+   0,
    -4
   ],
   [
-   0,
+   -1,
+   3
+  ],
+  [
+   -1,
+   0
+  ],
+  [
+   4,
+   -9
+  ],
+  [
+   6,
+   8
+  ],
+  [
+   4,
+   -9
+  ],
+  [
+   4,
    16
   ]
  ],
  "lum": {
-  "body/top_tee": {
-   "skin": 0.7019,
-   "top": 0.822
+  "body/top_knit": {
+   "skin": 194.7,
+   "top": 225.9
   },
   "body/top_sweater": {
-   "skin": 0.7074,
-   "top": 0.8063
+   "skin": 204.9,
+   "top": 229.6
   },
-  "body/top_knit": {
-   "skin": 0.6721,
-   "top": 0.7754
-  },
-  "body/top_hoodie": {
-   "skin": 0.6721,
-   "top": 0.7686
-  },
-  "body/top_shirt": {
-   "skin": 0.6951,
-   "top": 0.8044
-  },
-  "body/top_vest": {
-   "skin": 0.6951,
-   "top": 0.817
-  },
-  "body/top_varsity": {
-   "skin": 0.6721,
-   "top": 0.82
-  },
-  "body/top_jacket": {
-   "skin": 0.6951,
-   "top": 0.807
+  "body/top_cardigan": {
+   "skin": 199.7,
+   "top": 150.9
   },
   "body/bottom_slim": {
-   "bottom": 0.3137,
-   "shoe": 0.7513
+   "bottom": 35.3,
+   "shoe": 32.2
   },
   "body/bottom_jogger": {
-   "bottom": 0.2987,
-   "shoe": 0.7389
-  },
-  "body/bottom_cargo": {
-   "bottom": 0.3017,
-   "shoe": 0.7283
-  },
-  "body/bottom_wide": {
-   "bottom": 0.3072,
-   "shoe": 0.6722
-  },
-  "body/bottom_shorts": {
-   "skin": 0.7353,
-   "bottom": 0.3078,
-   "shoe": 0.7626
+   "bottom": 55.2,
+   "shoe": 220.0
   },
   "body/bottom_skirt": {
-   "skin": 0.7248,
-   "bottom": 0.3169,
-   "shoe": 0.7623
+   "bottom": 42.2,
+   "shoe": 216.6
   },
   "head/skull": {
-   "skin": 0.7951
-  },
-  "head/eyes_round": {
-   "eye": 0.3262
-  },
-  "head/eyes_sparkle": {
-   "eye": 0.3192
-  },
-  "head/eyes_lash": {
-   "eye": 0.3179
-  },
-  "head/eyes_sleepy": {
-   "eye": 0.3428
-  },
-  "head/eyes_sharp": {
-   "eye": 0.3475
-  },
-  "head/eyes_smile": {},
-  "head/eyes_dot": {},
-  "head/hair_buzz": {
-   "hair": 0.3271
-  },
-  "head/hair_short": {
-   "hair": 0.3182
+   "skin": 210.1
   },
   "head/hair_messy": {
-   "hair": 0.3145
+   "hair": 40.4
   },
   "head/hair_part": {
-   "hair": 0.3184
-  },
-  "head/hair_spiky": {
-   "hair": 0.279
-  },
-  "head/hair_wolf": {
-   "hair": 0.308
-  },
-  "head/hair_curly": {
-   "hair": 0.3114
-  },
-  "head/hair_afro": {
-   "hair": 0.3061
-  },
-  "head/hair_bob": {
-   "hair": 0.3158
+   "hair": 71.6
   },
   "head/hair_long": {
-   "hair": 0.2766
+   "hair": 34.0
   },
-  "head/hair_wavy": {
-   "hair": 0.2826
+  "head/hair_bob": {
+   "hair": 65.2
   },
-  "head/hair_ponytail": {
-   "hair": 0.2933
+  "head/eyes_round": {
+   "eye": 33.9
   },
-  "head/hair_buns": {
-   "hair": 0.3136
+  "head/eyes_sparkle": {
+   "eye": 38.1
   },
-  "head/hair_braid": {
-   "hair": 0.291
-  }
+  "head/eyes_smile": {},
+  "head/mouth_soft": {},
+  "head/mouth_sweet": {},
+  "head/mouth_grin": {},
+  "head/glasses_round": {}
  }
 }

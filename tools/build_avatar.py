@@ -2,726 +2,546 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "scipy", "pillow"]
 # ///
-"""Dựng các lớp của nhân vật tự phối: một thân người chung, rồi tóc, mắt, áo, quần xếp chồng lên.
+"""Tách tranh pixel của 12 nhân vật cũ thành các lớp phối được với nhau, căn về cùng một đầu và một thân.
 
-Mọi món vẽ trên cùng một bộ khớp xương (POSES) nên món nào cũng khớp món nào, ở mọi dáng.
-Ra sprites/avatar/:
-- body/<món>.png: các dáng xếp ngang theo FRAMES. Áo có hai hàng: thân áo, rồi tay áo và bàn tay.
-- head/<món>.png: hai ô, nhìn từ trước và từ sau; tóc, đầu, mắt, miệng, kính. Tóc có hai hàng: sau người, rồi trước đầu.
-- rig.json: chỗ đặt đầu ở từng dáng, danh sách món và độ sáng trung bình để đổi màu.
-Alpha 255 là màu cố định; 254 - n là vùng đổi màu số n trong PARTS; 128 (chỉ ở tóc) là chỗ xóa bớt đầu.
-Chạy: uv run tools/build_avatar.py [ảnh xem thử.png]
+Tranh gốc và mặt nạ vùng màu đọc từ commit SOURCE. Khuôn đầu, dáng người chuẩn là nhân vật c1.
+Ra sprites/avatar/ (khung 180x240):
+- body/<món>.png: các dáng xếp ngang theo FRAMES; áo gồm cả bàn tay.
+- head/<món>.png: hai ô, nhìn từ trước và từ sau. Tóc có hai hàng: phần nằm sau người, rồi phần trước.
+- rig.json: chỗ đặt đầu ở từng dáng và độ sáng trung bình để đổi màu.
+Alpha 255 là màu cố định; 254 - n là vùng đổi màu số n trong PARTS.
+Chạy: uv run tools/build_avatar.py
 """
+import io
 import json
-import sys
+import subprocess
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+SOURCE = "e245c68"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "sprites/avatar"
-W, H = 90, 120  # một điểm ở đây là 2x2 điểm trong game
+W, H = 180, 240
 FRAMES = ["idle_se", "idle_nw", "walk_se_0", "walk_se_1", "walk_se_2", "walk_se_3", "walk_nw_0", "walk_nw_1",
           "walk_nw_2", "walk_nw_3", "sit_typing_se", "sit_typing_nw", "sit_chill_se", "sit_floor_se"]
 PARTS = ["skin", "hair", "eye", "top", "bottom", "shoe"]
 SKIN, HAIR, EYE, TOP, BOTTOM, SHOE = range(6)
 FIXED = -1
-INK = (22, 13, 20)
-YY, XX = np.mgrid[:H, :W].astype(float)
+M_HAIR, M_SKIN, M_TOP, M_BOTTOM = 1, 2, 3, 4
+FACE = []  # vùng da mặt chuẩn nhìn từ trước, để cắt phần mắt lấn ra ngoài mặt
+INK = np.array([20, 13, 22])
+YY, XX = np.mgrid[:H, :W]
 
-COLOR = {SKIN: "f3c5a8", TOP: "e9dcc3", BOTTOM: "4a5470", SHOE: "e6e2e6"}
-WHITE = "efe6d8"
+# Mốc đầu của từng nhân vật: (mép mặt, cằm) nhìn trước, (mép má, cằm) nhìn sau, hệ số phóng về cỡ đầu c1
+HEAD = {
+    1: ((131, 120), (47, 117), 1.0), 2: ((132, 119), (48, 117), 1.0), 4: ((133, 118), (46, 121), 1.0),
+    5: ((130, 115), (47, 113), 1.0), 8: ((132, 111), (48, 107), 1.0), 9: ((130, 103), (55, 103), 1.19),
+    10: ((141, 101), (49, 100), 1.1), 12: ((128, 92), (55, 88), 1.23),
+}
+EYES_AT = {1: ((86, 95), (120, 90)), 2: ((90, 97), (121, 91)), 4: ((94, 93), (125, 87)), 5: ((94, 89), (122, 84)),
+           8: ((92, 82), (123, 78)), 12: ((92, 69), (117, 65))}
+MOUTH_AT = {1: (107, 111), 8: (108, 100), 10: (121, 95)}
 
-
-def rgb(h):
-    return np.array([int(h[i : i + 2], 16) for i in (0, 2, 4)], float)
-
-
-# ---------------------------------------------------------------- dáng
-
-def walk(phase, facing):
-    """Một nhịp trong chu kỳ bốn nhịp; facing 1 đi về phía người xem bên phải, -1 đi vào trong bên trái."""
-    s = [1, 0, -1, 0][phase]
-    near_up, far_up = (5 if phase == 3 else 0), (5 if phase == 1 else 0)
-    bob = 0 if s else -1
-    f = facing
-    # trong góc nhìn chéo, chân gần lệch trái-dưới, chân xa lệch phải-trên, bước theo hướng (2, 1)
-    near = [(43, 81 + bob), (43.5 + 4 * s * f, 93 + bob - near_up * 0.5), (43 + 7.5 * s * f - 4 * f * (near_up > 0), 104.5 + 2.5 * s * f - near_up)]
-    far = [(52, 81 + bob), (51.5 - 4 * s * f, 92 + bob - far_up * 0.5), (52 - 7.5 * s * f - 4 * f * (far_up > 0), 101.5 - 2.5 * s * f - far_up)]
-    return dict(
-        near=near, far=far, bob=bob,
-        arm_near=[(36.5, 57 + bob), (33.5 - 3 * s * f, 66 + bob), (33 - 5 * s * f, 75 + bob - abs(s))],
-        arm_far=[(58.5, 57 + bob), (60.5 + 2 * s * f, 65 + bob), (60.5 + 5 * s * f, 73 + bob - abs(s))],
-        torso=[(37, 52 + bob), (58, 52 + bob), (59.5, 81 + bob), (36.5, 81 + bob)], head=(0, 1 + bob),
-    )
+TOPS = {"knit": 1, "sweater": 2, "cardigan": 8}
+BOTTOMS = {"slim": 1, "jogger": 9, "skirt": 10}
+HAIRS = {"messy": 1, "part": 2, "long": 4, "bob": 5}
+EYES = {"round": 1, "sparkle": 4, "smile": 12}
+MOUTHS = {"soft": 1, "sweet": 10, "grin": 8}
+REORDER = {"walk_nw_0": "walk_nw_1", "walk_nw_1": "walk_nw_3", "walk_nw_3": "walk_nw_0"}
+USED = [1, 2, 4, 5, 8, 9, 10, 12]
+# (nhân vật, dáng) -> (nhân vật, dáng) lấy thay vì hình gốc lỗi: tay bắt chéo, mất bàn tay, cốc trùng màu áo
+SWAP = {(2, "walk_se_3"): (2, "idle_se"), (2, "idle_nw"): (2, "walk_nw_0"), (1, "sit_chill_se"): (5, "sit_chill_se")}
 
 
-def idle():
-    p = walk(1, 1)
-    p.update(near=[(42, 81), (41.5, 93), (41.5, 105)], far=[(53, 81), (53, 91), (53.5, 100.5)], bob=0, head=(0, 1),
-             arm_near=[(36.5, 57), (33.5, 66), (33, 76)], arm_far=[(58.5, 57), (61, 65), (61.5, 73)],
-             torso=[(37, 52), (58, 52), (59.5, 81), (36.5, 81)])
-    return p
+def git_png(path):
+    data = subprocess.run(["git", "show", f"{SOURCE}:sprites/characters/{path}.png"], cwd=ROOT, check=True, capture_output=True).stdout
+    return np.array(Image.open(io.BytesIO(data)))
 
 
-SIT = dict(
-    near=[(35, 80), (53, 83), (52, 103)], far=[(46, 77), (64, 80), (64, 98)], head=(-5, -4),
-    torso=[(32, 47), (53, 47), (55, 76), (30, 78)],
-)
-POSES = {"idle_se": idle(), "idle_nw": idle()}
-for i in range(4):
-    POSES[f"walk_se_{i}"] = walk(i, 1)
-    POSES[f"walk_nw_{i}"] = walk(i, -1)
-POSES["sit_typing_se"] = SIT | dict(arm_near=[(31.5, 54), (34, 68), (49, 64)], arm_far=[(54, 53), (58, 63), (67, 60)])
-POSES["sit_chill_se"] = SIT | dict(arm_near=[(31.5, 54), (32, 67), (45, 66)], arm_far=[(54, 53), (60, 62), (57, 65)], mug=(51, 63))
-POSES["sit_typing_nw"] = dict(
-    near=[(61, 88), (34, 86), (36, 104)], far=[(64, 86), (47, 86), (49, 97)], head=(9, 3),
-    torso=[(46, 54), (67, 54), (69.5, 87), (45.5, 88)],
-    arm_near=[(46, 61), (38, 73), (29, 63)], arm_far=[(50, 57), (43, 56), (37, 51)],
-)
-POSES["sit_floor_se"] = dict(
-    near=[(43, 99), (28, 101), (52, 106)], far=[(54, 98), (68, 95), (50, 107)], head=(0, 16),
-    torso=[(37, 67), (58, 67), (59, 100), (37, 100)],
-    arm_near=[(36.5, 73), (33.5, 86), (45, 96)], arm_far=[(59.5, 73), (62, 85), (54, 95)],
-)
+def lum(a):
+    return a[..., :3].astype(float) @ [0.299, 0.587, 0.114]
 
 
-def nw(name):
-    return "nw" in name
+def disk(r):
+    y, x = np.mgrid[-r : r + 1, -r : r + 1]
+    return x * x + y * y <= r * r
 
 
-# ---------------------------------------------------------------- nét vẽ
+class Char:
+    def __init__(self, n):
+        self.n = n
+        mask = git_png(f"c{n}/mask") // 60
+        # nhịp đi của c1 nhìn từ sau: xếp lại thành bước, thu, bước, thu
+        order = [REORDER.get(f, f) if n == 1 else f for f in FRAMES]
+        self.img = [git_png(f"c{n}/{f}") for f in order]
+        self.mask = [mask[:, i * W : (i + 1) * W] for i in map(FRAMES.index, order)]
+        if n == 10:  # nền trắng sót giữa hai chân
+            for i, foot in ((0, 213), (1, 204)):
+                a = self.img[i]
+                labels, _ = nd.label((lum(a) > 100) & (a[..., 3] > 0) & (YY > 186) & (YY < foot))
+                a[np.isin(labels, np.unique(labels[190:200])[1:])] = 0
+        self.off = [self._head_offset(i) for i in range(len(FRAMES))]
 
-class Layer:
-    def __init__(self):
-        self.rgb = np.zeros((H, W, 3))
-        self.a = np.zeros((H, W), int)
-
-    def paint(self, mask, part, color=None, light=1.0, outline=True, soft=False):
-        """Tô một mảng: sáng ở trên trái, tối ở mép phải và dưới, viền tối một điểm bên ngoài."""
-        base = rgb(color or COLOR[part]) * light
-        shade = np.ones((H, W))
-        solid = nd.binary_dilation(mask) & mask
-        low = mask & ~(np.roll(mask, (-1, -2), (0, 1)) & np.roll(mask, -2, 1))
-        high = mask & ~np.roll(mask, (2, 2), (0, 1)) & ~low
-        shade[low], shade[high] = 0.84, 1.07
-        if soft:
-            shade[:] = 1.0
-        if outline:
-            ring = nd.binary_dilation(mask) & ~mask
-            inner = ring & (self.a > 0)
-            self.rgb[inner] = base * 0.42
-            self.a[inner] = self.alpha(part)
-            outer = ring & ~inner
-            self.rgb[outer] = INK
-            self.a[outer] = 255
-        self.rgb[solid] = np.clip(base * shade[solid][:, None], 0, 255)
-        self.a[solid] = self.alpha(part)
-
-    @staticmethod
-    def alpha(part):
-        return 255 if part == FIXED else 254 - part
-
-    def tone(self, mask, k):
-        """Đậm nhạt chi tiết trên phần đã tô, không đụng nét viền."""
-        m = mask & (self.a > 0) & (self.rgb.sum(-1) > 120)
-        self.rgb[m] = np.clip(self.rgb[m] * k, 0, 255)
-
-    def dot(self, x, y, color, part=FIXED):
-        self.rgb[int(y), int(x)] = rgb(color)
-        self.a[int(y), int(x)] = self.alpha(part)
-
-    def image(self):
-        return np.dstack([self.rgb.round().clip(0, 255), self.a]).astype("uint8")
+    def _head_offset(self, i):
+        """Đầu ở dáng i lệch bao nhiêu so với dáng đứng cùng hướng."""
+        base = int("nw" in FRAMES[i])
+        if i == base:
+            return (0, 0)
+        chin = HEAD[self.n][base][1]
+        a, b = self.img[base].astype(int), self.img[i].astype(int)
+        ys, xs = np.where((a[..., 3] > 0) & (YY < chin - 4))
+        ys, xs = ys[::5], xs[::5]
+        best = None
+        for dy in range(-20, 34):
+            for dx in range(-22, 23):
+                y, x = ys + dy, xs + dx
+                ok = (y >= 0) & (y < H) & (x >= 0) & (x < W)
+                cost = (np.abs(a[ys[ok], xs[ok]] - b[y[ok], x[ok]]).sum() + 400 * (~ok).sum(), abs(dx) + abs(dy))
+                if best is None or cost < best[0]:
+                    best = (cost, (dx, dy))
+        return best[1]
 
 
-def limb(points, radii):
-    m = np.zeros((H, W), bool)
-    for (x0, y0), (x1, y1), r0, r1 in zip(points, points[1:], radii, radii[1:]):
-        dx, dy = x1 - x0, y1 - y0
-        t = np.clip(((XX - x0) * dx + (YY - y0) * dy) / max(dx * dx + dy * dy, 1e-6), 0, 1)
-        m |= np.hypot(XX - x0 - t * dx, YY - y0 - t * dy) <= r0 + (r1 - r0) * t
-    return m
+def shift(m, dx, dy):
+    return nd.shift(m.astype(np.uint8), (dy, dx), order=0) > 0
 
 
-def ell(x, y, rx, ry):
-    return ((XX - x) / (rx + 0.3)) ** 2 + ((YY - y) / (ry + 0.3)) ** 2 <= 1  # +0.3 để không mọc gai một điểm ở bốn phía
+def warp(rgb, part, solid, sx, sy, src, dst):
+    """Phóng quanh điểm src rồi đặt vào dst. part đi theo điểm gần nhất, màu nội suy."""
+    inv = (1 / sx, 0, src[0] - dst[0] / sx, 0, 1 / sy, src[1] - dst[1] / sy)
+
+    def tf(a, mode):
+        return np.array(Image.fromarray(a).transform((W, H), Image.AFFINE, inv, mode))
+
+    if sx == 1 and sy == 1:
+        inv = (1, 0, src[0] - dst[0], 0, 1, src[1] - dst[1])
+        keep = tf(solid.astype(np.uint8), Image.NEAREST) > 0
+        return tf(rgb.astype(np.uint8), Image.NEAREST), tf((part + 1).astype(np.uint8), Image.NEAREST).astype(int) - 1, keep
+    # loang màu ra ngoài mép để viền không lẫn nền trong suốt
+    idx = nd.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    full = rgb[idx[0], idx[1]].astype(np.uint8)
+    keep = tf((solid * 255).astype(np.uint8), Image.BICUBIC) > 127
+    return tf(full, Image.BICUBIC), tf((part + 1).astype(np.uint8), Image.NEAREST).astype(int) - 1, keep
 
 
-def poly(points):
-    img = Image.new("1", (W * 4, H * 4))
-    from PIL import ImageDraw
-    ImageDraw.Draw(img).polygon([(x * 4 + 2, y * 4 + 2) for x, y in points], fill=1)
-    return np.array(img, float).reshape(H, 4, W, 4).mean((1, 3)) > 0.5
-
-
-def tail(points, back):
-    """Phần nằm sau điểm cách cuối đoạn `back` điểm, đo dọc theo đoạn cuối: cổ tay, gấu quần."""
-    a, b = np.array(points[-2], float), np.array(points[-1], float)
-    d = (b - a) / max(np.hypot(*(b - a)), 1e-6)
-    return (XX - b[0]) * d[0] + (YY - b[1]) * d[1] > -back
-
-
-def cut(points, t):
-    """Đoạn đầu của đường gấp khúc, dài t phần của cả đường."""
-    seg = [np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(points, points[1:])]
-    left, out = t * sum(seg), [points[0]]
-    for a, b, d in zip(points, points[1:], seg):
-        if left <= d:
-            k = left / d
-            return out + [(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)]
-        out.append(b)
-        left -= d
+def cell(rgb, part, keep):
+    out = np.zeros((H, W, 4), np.uint8)
+    out[..., :3] = rgb
+    out[..., 3] = np.where(part >= 0, 254 - part, 255)
+    out[~keep] = 0
     return out
 
 
-# ---------------------------------------------------------------- quần và giày
+# ---------------------------------------------------------------- thân
 
-LEG = [5.8, 5.0, 4.4]
-
-
-def shoe(layer, name, ankle, side):
-    x, y = ankle
-    if name == "sit_floor_se":
-        if side == "near":
-            m = limb([(x + 3, y + 1), (x + 9, y + 2)], [3.8, 3.4])
-        else:
-            m = limb([(x - 3, y + 4), (x + 1, y + 6)], [3.6, 3.0])
+def body_layers(c, i, ref, at=None):
+    """at: dáng sẽ đặt vào, khi hình lấy từ dáng khác."""
+    at = i if at is None else at
+    a, m = c.img[i], c.mask[i]
+    nw = int("nw" in FRAMES[i])
+    dx, dy = c.off[i]
+    chin = HEAD[c.n][nw][1] + dy
+    solid = a[..., 3] > 0
+    head = shift((c.img[nw][..., 3] > 0) & (YY <= HEAD[c.n][nw][1] + 1), dx, dy)
+    m = m.copy()
+    legs = nd.label(m == M_BOTTOM)
+    low = nd.maximum(YY, legs[0], range(1, legs[1] + 1))
+    waist = np.percentile(YY[m == M_BOTTOM], 25)
+    m[(YY > 190) & (np.isin(m, (M_HAIR, M_TOP)) | (m == M_SKIN) & (FRAMES[i] != "sit_floor_se"))] = 0
+    if FRAMES[i] != "sit_floor_se":
+        m[(m == M_SKIN) & (YY > np.percentile(YY[m == M_TOP], 97) + 24)] = 0
+    for k, y in enumerate(low, 1):  # tay, tay áo bị mặt nạ cũ nhận nhầm là quần
+        if y < waist:
+            m[legs[0] == k] = 0
+    lab = m.copy()
+    lab[(m == M_SKIN) & head] = 5
+    dist, idx = nd.distance_transform_edt(lab == 0, return_indices=True)
+    near = lab[idx[0], idx[1]]
+    owner = np.where(solid, near, 0)
+    other = solid & (m == 0)
+    bright = other & (lum(a) > 110)
+    legs_top = np.percentile(YY[m == M_BOTTOM], 25)
+    if c.n == 10:  # nền trắng sót giữa tóc và vai
+        solid &= ~(bright & (YY > chin - 10) & (YY < legs_top) & ~nd.binary_dilation(m == M_SKIN, disk(3)))
+        owner[~solid] = 0
+    owner[bright & solid & (YY > chin) & (YY < legs_top)] = M_TOP
+    if FRAMES[i] == "sit_chill_se":  # cốc, sách trên tay
+        prop = nd.binary_opening(other, np.ones((5, 5))) & (YY > chin + 14) & (YY < 200)
+        owner[nd.binary_dilation(prop, np.ones((3, 3)), iterations=3) & other] = M_TOP
+    # bàn tay: màu da nằm ngoài đầu, kể cả khi mặt nạ cũ bỏ sót
+    tone = np.median(a[..., :3][m == M_SKIN].astype(float), axis=0)
+    hand = solid & ~head & (m != M_TOP) & (YY < (212 if FRAMES[i] == "sit_floor_se" else 185)) & (np.sqrt(((a[..., :3] - tone) ** 2).sum(-1)) < 42) & (lum(a) > 120)
+    if c.n == 1:
+        solid &= ~(other & (lum(a) > 150) & (YY > 178))
     else:
-        d = -1 if nw(name) else 1
-        # cổ giày, rồi mũi giày chếch theo hướng nhìn
-        m = limb([(x - 0.5 * d, y + 3), (x + 1.5 * d, y + 6), (x + 5.5 * d, y + 6.6)], [4.2, 4.0, 3.3])
-    layer.paint(m, SHOE)
-    sole = m & ~np.roll(m, -2, 0)
-    layer.tone(sole, 0.72)
+        solid &= ~(other & (lum(a) > 150) & (YY > legs_top + 8) & (YY < 190) & ~hand)
+    owner[~solid] = 0
+    hand = biggest(hand, 12)
+    owner[hand] = M_SKIN
+    owner[nd.binary_dilation(hand, disk(3)) & other] = M_SKIN
+    # vệt nhỏ tối màu ở cổ tay, gấu áo bị mặt nạ cũ nhận là quần
+    legs = m == M_BOTTOM
+    core = nd.binary_dilation(nd.binary_opening(np.pad(legs, 6), disk(5))[6:-6, 6:-6], disk(2))
+    cuff = legs & ~core & (YY < waist + 14)
+    m[cuff], owner[cuff] = 0, M_TOP
+    # vệt màu da lẫn trong nếp tay áo
+    if "sit" not in FRAMES[i]:
+        flesh = (hand | (m == M_SKIN)) & ~head
+        slit = flesh & ~nd.binary_dilation(nd.binary_opening(flesh, disk(2)), disk(2))
+        hand &= ~slit
+        m[slit], owner[slit] = M_TOP, M_TOP
+    labels, n = nd.label((hand | (m == M_SKIN)) & ~head, np.ones((3, 3)))
+    for k in range(1, n + 1):
+        blob = labels == k
+        if blob.sum() < 45 and YY[blob].min() < np.percentile(YY[m == M_TOP], 97) - 12:
+            hand &= ~blob
+            m[blob], owner[blob] = M_TOP, M_TOP
+    owner[head & solid & ~np.isin(m, (M_TOP, M_BOTTOM))] = 5
+    top = np.isin(owner, (M_TOP, M_SKIN))
+    bottom = owner == M_BOTTOM
+    # nét ngăn giữa vạt áo và quần thuộc về áo
+    top |= bottom & (m == 0) & nd.binary_dilation(m == M_TOP, disk(3)) & (lum(a) < 80)
+    bottom &= ~top
+    rgb = a[..., :3].copy()
+
+    # chỗ tóc buông che mất áo: lấp phẳng bằng màu áo
+    hole = solid & ~top & ~bottom & (YY > chin + 5) & nd.binary_closing(np.pad(top, 30), disk(9))[30:-30, 30:-30]
+    src = (m == M_TOP) & (lum(a) > 45)
+    rgb[hole] = np.median(rgb[src], axis=0)
+    top |= hole
+    top = biggest(top, 60)
+    bottom = biggest(bottom, 60)
+
+    hem = np.percentile(YY[m == M_TOP], 97)
+    top &= (YY < hem + (28 if "chill" in FRAMES[i] else 7)) | nd.binary_dilation(hand | (m == M_SKIN), disk(4))
+    wisp = top & ~nd.binary_dilation(nd.binary_opening(np.pad(top, 4), disk(2))[4:-4, 4:-4], disk(1))  # sợi tóc, vệt sót
+    top &= ~(("chill" not in FRAMES[i]) & wisp & (m != M_TOP) & ~nd.binary_dilation(hand | (m == M_SKIN), disk(4)))
+    if "chill" in FRAMES[i]:  # bóng của sách trên đùi
+        top &= (YY < hem + 7) | nd.binary_dilation(nd.binary_opening(top, disk(4)), disk(1))
+    top = biggest(top, 60)
+    tpart = np.full((H, W), FIXED)
+    tpart[(m == M_TOP) | hole] = TOP
+    tpart[(m == M_SKIN) & ~head | hand] = SKIN
+    # nét gân, nét viền trong áo đổi màu theo áo; nét sát bàn tay thì về màu mực
+    loose = top & (tpart == FIXED) & (m == 0)
+    if "chill" in FRAMES[i]:
+        loose &= ~(nd.binary_dilation(prop, disk(4)) & (XX > 98))
+    wrist = nd.binary_dilation(hand | (m == M_SKIN) & ~head, disk(3))
+    tpart[loose & ~wrist & (lum(a) > 45) & (lum(a) < (150 if c.n == 8 else 256))] = TOP
+    dark = loose & (lum(a) <= 45)
+    rgb[dark] = lum(a)[dark][:, None]
+    rgb[loose & wrist & (lum(a) < 110)] = INK
+    rim = top & ~nd.binary_erosion(a[..., 3] > 0, disk(1)) & (tpart != SKIN)
+    rgb[rim], tpart[rim] = INK, FIXED
+    bare = hole & ~nd.binary_erosion(top | bottom, disk(1))
+    rgb[bare], tpart[bare] = INK, FIXED
+
+    bpart = np.full((H, W), FIXED)
+    bpart[bottom & (m == M_BOTTOM)] = BOTTOM
+    brgb = a[..., :3].copy()
+    shoes = shoe_mask(c, i, bottom, m, a)
+    shoes &= nd.binary_dilation(nd.binary_opening(shoes, disk(2)), disk(2))
+    shoes = biggest(shoes, 25)
+    sliver = bottom & (m == 0) & (lum(a) > 110) & ~shoes  # nền trắng sót giữa hai chân
+    bottom &= ~sliver
+    bpart[shoes] = SHOE
+    edge = bottom & ~nd.binary_erosion((a[..., 3] > 0) & ~sliver, disk(1))
+    brgb[edge], bpart[edge] = INK, FIXED
+    if c.n == 1:
+        most = np.percentile(lum(brgb)[bpart == BOTTOM], 96)  # điểm sáng thành trắng khi đổi màu
+        glare = (bpart == BOTTOM) & (lum(brgb) > most)
+        brgb[glare] = (brgb[glare] * (most / lum(brgb)[glare])[:, None]).astype(np.uint8)
+    stray = bottom & (bpart == FIXED) & (lum(brgb) > 60)
+    toe = stray & nd.binary_dilation(shoes, disk(2))
+    brgb[stray], bpart[stray] = np.median(brgb[bpart == BOTTOM], axis=0), BOTTOM
+    if toe.any():
+        brgb[toe], bpart[toe] = np.median(brgb[bpart == SHOE], axis=0), SHOE
+    # kéo cạp quần lên dưới vạt áo để áo ngắn hơn cũng không hở
+    flat = np.median(brgb[bpart == BOTTOM], axis=0) * 0.92
+    lift = 45 if FRAMES[i] == "sit_chill_se" else 22
+    body = nd.binary_erosion((a[..., 3] > 0) & (YY < 205) if "floor" in FRAMES[i] else solid | hole, np.ones((1, 5)))
+    first = np.where((bpart == BOTTOM).any(0), (bpart == BOTTOM).argmax(0), H)
+    waist_cols = np.where(first < first.min() + (30 if "sit" in FRAMES[i] else 14))[0]
+    span = np.where(((m == M_TOP) & (YY > hem - 12)).any(0))[0]
+    mid, wide = c.neck[nw] + dx, (232 - HEAD[c.n][0][1]) / 112
+    left, right = mid - (20 if nw else 32) * wide, mid + (34 if nw else 24) * wide
+    for x in range(int(max(waist_cols.min(), span.min() - 1, left)), int(min(waist_cols.max(), span.max() + 1, right)) + 1):
+        y1 = min(first[x], first[max(0, x - 2) : x + 3].min() + 6)
+        for y in range(max(0, y1 - lift), min(H, y1 + 8)):
+            if body[y, x] and not (bpart[y, x] == BOTTOM) and YY[y, x] > chin + 20 and (y < y1 or not bottom[y, x]):
+                brgb[y, x], bpart[y, x], bottom[y, x] = flat, BOTTOM, True
+    # chỗ bàn tay che mất quần
+    under = nd.binary_closing(np.pad(bottom, 20), disk(15 if "floor" in FRAMES[i] else 9))[20:-20, 20:-20] & solid & ~bottom & (YY > hem - 4)
+    brgb[under], bpart[under], bottom[under] = flat, BOTTOM, True
+    if "sit" in FRAMES[i]:  # khe hở giữa cạp quần và đùi
+        under = nd.binary_closing(np.pad(bottom, 20), np.ones((13, 3)))[20:-20, 20:-20] & ~bottom & (YY < 205)
+        brgb[under], bpart[under], bottom[under] = flat, BOTTOM, True
+
+    ref_chin = HEAD[1][nw][1] + ref.off[at][1]
+    sy = (232 - HEAD[1][0][1]) / (232 - HEAD[c.n][0][1])
+    sx = sy**0.6
+    ax, rx = c.neck[nw] + dx, ref.neck[nw] + ref.off[at][0]
+    t = warp(rgb, tpart, top, sx, sy, (ax, chin), (rx, ref_chin))
+    b = warp(brgb, bpart, bottom, sx, sy, (ax, 232), (rx, 232))
+    # cổ: nối đầu với cổ áo khi áo khoét sâu
+    neck = (np.abs(XX - rx - (3 if not nw else -1)) < 12) & (YY > ref_chin - 14) & (YY < ref_chin + 16) & ~t[2]
+    neck &= np.cumsum(t[2][::-1], 0)[::-1] > 0
+    first = np.where(t[2].any(0), t[2].argmax(0), H)
+    neck &= YY < first[None, :]
+    t[0][neck], t[1][neck] = np.array([176, 128, 108]), SKIN
+    t[2][neck] = True
+    return cell(*t), cell(*b)
 
 
-def legs(style):
-    def draw(name):
-        p, layer = POSES[name], Layer()
-        order = ("near", "far") if name == "sit_floor_se" else ("far", "near")
-        for side in order:
-            pts = p[side]
-            dim = 0.86 if side == "far" else 1.0
-            if style in ("shorts", "skirt"):
-                layer.paint(limb(pts, [4.6, 4.3, 3.6]), SKIN, light=dim)
-                sock = [tuple(np.array(pts[1]) + (np.array(pts[2]) - np.array(pts[1])) * 0.72), pts[2]]
-                layer.paint(limb(sock, [4.0, 4.0]), FIXED, WHITE, light=dim)
-            shoe(layer, name, pts[2], side)
-            if style == "shorts":
-                layer.paint(limb(cut(pts, 0.5), [6.4, 6.6, 6.6]), BOTTOM, light=dim)
-            elif style == "skirt":
-                pass
-            else:
-                r = {"slim": LEG, "wide": [6.2, 6.4, 6.6], "jogger": [6.0, 5.9, 5.0], "cargo": [6.0, 5.9, 5.6]}[style]
-                end = [pts[0], pts[1], tuple(np.array(pts[2]) + [0, 1 if style == "wide" else -0.5])]
-                m = limb(end, r)
-                layer.paint(m, BOTTOM, light=dim)
-                knee, foot = np.array(end[1]), np.array(end[2])
-                cuff = tail(end, 1.0) & m
-                if style == "jogger":
-                    layer.tone(cuff, 0.78)
-                if style == "slim":  # gấu quần lộn
-                    layer.tone(cuff, 1.22)
-                if style == "cargo" and side == "near":
-                    c = knee + (foot - knee) * 0.12
-                    box = (abs(XX - c[0] + 1) <= 3.2) & (abs(YY - c[1]) <= 4) & m
-                    layer.tone(box, 0.9)
-                    layer.tone(box & ~nd.binary_erosion(box), 0.72)
-        t = p["torso"]
-        hips = poly([(t[3][0] + 1, t[3][1] - 8), (t[2][0] - 1, t[2][1] - 8), (t[2][0] - 1.5, t[2][1] + 2), (t[3][0] + 1.5, t[3][1] + 2)])
-        if style == "skirt":
-            if name.startswith("sit"):
-                m = hips | limb([p["near"][0], tuple(np.array(p["near"][1]) - 0.0)], [7, 7.4]) | limb([p["far"][0], p["far"][1]], [6.4, 7])
-            else:
-                m = poly([(t[3][0] + 1, t[3][1] - 6), (t[2][0] - 1, t[2][1] - 6), (t[2][0] + 4.5, t[2][1] + 12), (t[3][0] - 4, t[3][1] + 14)])
-            layer.paint(m, BOTTOM)
-            layer.tone(m & ((XX + (YY - 81) * (XX - 48) * -0.02).round() % 5 == 0) & (YY > t[2][1]), 0.76)
-        elif name != "sit_floor_se":
-            keep = layer.a.copy()
-            layer.paint(hips & (keep == 0), BOTTOM, outline=False, soft=True)
-        return [layer]
-    return draw
+def biggest(m, small):
+    labels, n = nd.label(m, np.ones((3, 3)))
+    sizes = nd.sum(m, labels, range(1, n + 1))
+    return np.isin(labels, [k + 1 for k, s in enumerate(sizes) if s >= small])
 
 
-# ---------------------------------------------------------------- áo
-
-ARM = [4.4, 4.2, 3.7]
-
-
-def top(style):
-    def draw(name):
-        p = POSES[name]
-        body, arms = Layer(), Layer()
-        back = nw(name)
-        t = p["torso"]
-        cx = (t[0][0] + t[1][0]) / 2
-        neck_y = t[0][1]
-        long = style != "tee"
-        sleeve = {"vest": (FIXED, WHITE), "varsity": (FIXED, WHITE)}.get(style, (TOP, None))
-        fat = 0.8 if style in ("hoodie", "knit", "varsity") else (0.3 if style != "tee" else 0.0)
-
-        def arm(layer, pts, dim):
-            hand = np.array(pts[2]) + (np.array(pts[2]) - np.array(pts[1])) / 9.0 * 3.4
-            layer.paint(ell(*hand, 3.5, 3.5), SKIN, light=dim)
-            if long:
-                m = limb(pts, [r + fat for r in ARM])
-                layer.paint(m, sleeve[0], sleeve[1], light=dim)
-                band = tail(pts, 2.6) & m
-                if style == "varsity":
-                    ring = band & ~nd.binary_erosion(band, iterations=1)
-                    layer.tone(ring, 0.6)
-                else:
-                    layer.tone(band, 0.88)
-                if style == "knit":
-                    layer.tone(m & (XX.astype(int) % 3 == 0), 0.9)
-            else:
-                layer.paint(limb(pts, [3.7, 3.6, 3.2]), SKIN, light=dim)
-                layer.paint(limb(cut(pts, 0.42), [5.0, 5.4, 5.4]), TOP, light=dim)
-
-        front_far = name in ("sit_typing_se", "sit_chill_se", "sit_floor_se")
-        if not front_far:
-            arm(body, p["arm_far"], 0.9)
-        # thân áo: vai tròn, gấu áo cong xuống
-        r = 3.2
-        core = poly([(t[0][0] + 1, t[0][1] + r - 1), (cx - 5, t[0][1] - 1.5), (cx + 5, t[0][1] - 1.5), (t[1][0] - 1, t[1][1] + r - 1),
-                     (t[2][0], t[2][1] - 1), (t[2][0] - 3, t[2][1] + 1), ((t[2][0] + t[3][0]) / 2, (t[2][1] + t[3][1]) / 2 + 1.6), (t[3][0] + 3, t[3][1] + 1), (t[3][0], t[3][1] - 1)])
-        core |= ell(t[0][0] + r, t[0][1] + r, r, r) | ell(t[1][0] - r, t[1][1] + r, r, r)
-        if fat > 0.5:
-            core |= np.roll(core, 1, 0) & (YY < t[3][1] + 4)
-        body.paint(core, TOP)
-        rel = YY - (t[3][1] + (XX - t[3][0]) * (t[2][1] - t[3][1]) / (t[2][0] - t[3][0]))
-        hem = core & (rel > -2.2)
-        if style in ("hoodie", "knit", "varsity", "sweater", "vest"):
-            body.tone(hem, 0.86)
-        # cổ áo
-        nx = cx + (0 if back else 1.5)
-        if style == "knit":
-            body.tone(core & (XX.astype(int) % 3 == 0), 0.9)
-            col = ell(nx, neck_y, 7.5, 3.4)
-            body.paint(col & (YY > neck_y - 3), TOP)
-        elif style == "hoodie":
-            if back:
-                hood = ell(cx, neck_y + 3, 10.5, 6.5)
-                body.paint(hood, TOP, light=0.97)
-                body.tone(ell(cx, neck_y - 0.5, 8, 4) & hood, 0.74)
-            else:
-                hood = ell(nx, neck_y + 1, 10.5, 4.2)
-                body.paint(hood, TOP, light=0.95)
-                body.tone(ell(nx, neck_y - 0.5, 7, 3) & hood, 0.6)
-                for dx in (-3, 3):
-                    for dy in range(5, 11):
-                        body.dot(nx + dx, neck_y + dy, "f3ece0")
-                pocket = poly([(cx - 5, t[2][1] - 11), (cx + 6, t[2][1] - 11), (cx + 9, t[2][1] - 3), (cx - 8, t[2][1] - 3)]) & core
-                body.tone(pocket & ~nd.binary_erosion(pocket), 0.7)
-        elif style in ("jacket", "varsity"):
-            if not back:
-                w = 4.2 if style == "jacket" else 2.0
-                open_ = poly([(nx - 4.5, neck_y - 2), (nx + 4.5, neck_y - 2), (nx + w * 0.6, t[2][1] - 1), (nx - w * 0.6, t[2][1] - 1)] if style == "jacket"
-                             else [(nx - 4.5, neck_y - 2), (nx + 4.5, neck_y - 2), (nx, neck_y + 6)])
-                body.paint(open_ & core, FIXED, WHITE)
-                if style == "varsity":
-                    body.tone(core & (abs(XX - nx) < 0.6) & (YY > neck_y + 6), 0.55)
-                    for dy in (10, 15, 20):
-                        body.dot(nx + 2, neck_y + dy, "f3ece0")
-                else:
-                    pk = (abs(XX - (cx - 7)) <= 2.4) & (abs(YY - neck_y - 9) <= 2.6) & core
-                    body.tone(pk & ~nd.binary_erosion(pk), 0.7)
-            else:
-                yoke = core & (abs(YY - neck_y - 7) < 0.6)
-                body.tone(yoke, 0.74)
-            if style == "varsity":
-                for k in (0, 2):
-                    line = core & (abs(rel + 0.4 - k * -1.0) < 0.5)
-                    body.rgb[line & (body.a < 255)] = rgb(WHITE)
-                    body.a[line & (body.a < 255)] = 255
-        elif style == "shirt":
-            if not back:
-                body.tone(core & (abs(XX - nx) < 0.6) & (YY > neck_y + 3), 0.72)
-                for dy in (8, 13, 18, 23):
-                    body.dot(nx + 1, min(neck_y + dy, H - 1), "6b4a3a") if core[int(neck_y + dy), int(nx + 1)] else None
-                for s in (-1, 1):
-                    body.paint(poly([(nx, neck_y + 2), (nx + s * 6.5, neck_y - 2), (nx + s * 5.5, neck_y + 5)]), TOP, light=1.05)
-            else:
-                body.paint(ell(cx, neck_y - 0.5, 7, 2.6), TOP, light=1.05)
-        elif style == "vest":
-            if not back:
-                v = poly([(nx - 6, neck_y - 2), (nx + 6, neck_y - 2), (nx, neck_y + 9)])
-                body.paint(v & core, FIXED, WHITE)
-                body.tone(core & (abs(YY - neck_y - 20) < 1.1), 0.84)
-            else:
-                body.paint(ell(cx, neck_y - 0.5, 7, 2.4), FIXED, WHITE)
-        elif not back:
-            col = ell(nx, neck_y - 0.6, 6.4, 3.2) & core
-            body.paint(ell(nx, neck_y - 1.4, 5.2, 2.6) & core, SKIN, light=0.9, outline=False, soft=True)
-            body.tone(col & ~ell(nx, neck_y - 1.4, 5.2, 2.6), 0.82)
-        else:
-            body.tone(core & ell(cx, neck_y - 1, 7, 2.6), 0.82)
-
-        if name == "sit_typing_nw":
-            behind = Layer()
-            arm(behind, p["arm_far"], 0.95)
-            under = (body.a == 0) & (behind.a > 0)
-            body.rgb[under], body.a[under] = behind.rgb[under], behind.a[under]
-        if front_far:
-            arm(arms, p["arm_far"], 0.93)
-        if "mug" in p:
-            mx, my = p["mug"]
-            cup = (abs(XX - mx) <= 3.6) & (abs(YY - my) <= 4.2)
-            arms.paint(cup, FIXED, "e8e1da")
-            arms.paint((abs(XX - mx) <= 2.6) & (abs(YY - my + 3.4) <= 0.9), FIXED, "6b412c", outline=False, soft=True)
-        arm(arms, p["arm_near"], 1.0)
-        return [body, arms]
-    return draw
+def shoe_mask(c, i, bottom, m, a):
+    if c.n == 1:  # giày đen liền màu quần: lấy phần bàn chân ở sát đất
+        if FRAMES[i] == "sit_floor_se":
+            return np.zeros((H, W), bool)
+        low = np.where(bottom.any(0), H - 1 - bottom[::-1].argmax(0), 0)
+        low = nd.maximum_filter1d(low, 13)
+        return bottom & (m == M_BOTTOM) & (YY > (214 if FRAMES[i] == "sit_typing_nw" else 198)) & (YY > low[None, :] - 11)
+    return bottom & (m != M_BOTTOM) & (lum(a) > 28) & (YY > (178 if "sit" in FRAMES[i] else 184 if "walk" in FRAMES[i] else 195))
 
 
-# ---------------------------------------------------------------- đầu (tọa độ của dáng đứng)
+# ---------------------------------------------------------------- đầu
 
-def skull(back):
-    layer = Layer()
-    if back:
-        neck = limb([(47, 44), (47.5, 47.5)], [4.6, 4.6])
-        head = ell(47, 31, 19, 18.5) | ell(45, 38, 16, 12)
-        ear = ell(34.5, 40, 3.2, 3.8)
-    else:
-        neck = limb([(49, 44), (49, 48)], [4.4, 4.4])
-        head = ell(47, 31, 19, 18.5) | ell(50, 38.6, 15.6, 12.4)
-        ear = ell(32.5, 40.5, 3.6, 4.2)
-    layer.paint(neck, SKIN, light=0.86)
-    layer.paint(head, SKIN, soft=True)
-    layer.tone(head & ~np.roll(head, (-2, 0), (0, 1)) & (YY > 40), 0.9)
-    layer.paint(ear, SKIN)
-    layer.tone(ell(33, 41, 1.6, 2.2) if not back else (abs(XX - 34) < 1.1) & (abs(YY - 40) < 1.6), 0.82)
-    if not back:
-        for x, y in ((43, 45), (44, 45), (45, 45), (60, 44), (61, 44)):
-            layer.rgb[y, x] = rgb("e9a48c")
-    return layer
+def head_warp(c, nw, rgb, part, keep, nudge=(0, 0)):
+    s = HEAD[c.n][2]
+    d = HEAD[1][nw]
+    return warp(rgb, part, keep, s, s, HEAD[c.n][nw], (d[0] + nudge[0], d[1] + nudge[1]))
 
 
-NEAR, FAR = (46, 38), (60, 38)
+def eye_zone(c, grow=0):
+    z = np.zeros((H, W), bool)
+    k = 1 / HEAD[c.n][2]
+    for ex, ey in EYES_AT[c.n]:
+        z |= (XX < ex + 10 * k + (3 if ex < 110 * k else 0)) & (((XX - ex) / (13 * k + grow)) ** 2 + ((YY - ey) / (13 * k + grow)) ** 2 <= 1)
+    return z
 
 
-def eyes(style):
-    layer = Layer()
-    ink, white = "2a1b22", "fbf3ec"
-
-    def art(rows, cx, cy):
-        h, w = len(rows), len(rows[0])
-        for j, row in enumerate(rows):
-            for i, ch in enumerate(row):
-                x, y = cx - w // 2 + i, cy - h // 2 + j
-                if ch == "#":
-                    layer.dot(x, y, ink)
-                elif ch == "o":
-                    layer.dot(x, y, "5a3a2c", EYE)
-                elif ch == "O":
-                    layer.dot(x, y, "8a5c44", EYE)
-                elif ch == "w":
-                    layer.dot(x, y, white)
-                elif ch == "-":
-                    layer.dot(x, y, "6b4436")
-    A = {
-        "round": (["..----..", "........", "..####..", ".######.", "##ww##o#", "#wwwooo#", "w#ooooow", "w#oOOOow", ".#OOOO#.", "..####.."],
-                  [".---.", ".....", ".###.", "#####", "#ww##", "#wwo#", "#ooo#", "#OOO#", "#OOO#", ".###."]),
-        "sparkle": (["..----..", "........", ".######.", "########", "#www#oo#", "#wwwooo#", "#wwooow#", "#ooOOww#", "w#OOOO#w", "..####.."],
-                    [".---.", ".....", ".###.", "#####", "#ww##", "#wwo#", "#woo#", "#oOw#", "#OOO#", ".###."]),
-        "lash": (["..----..", "........", "#.#####.", "########", ".#ww##o#", ".#wwooo#", ".#ooooow", ".#oOOOow", "..#OOO#.", "...###.."],
-                 [".---..", "......", "####.#", "######", "#ww##.", "#woo#.", "#ooo#.", "#OOO#.", ".#OO#.", "..##.."]),
-        "sleepy": (["..----..", "........", "........", "........", "########", "w##ooo#w", "w#oOOo#w", ".#OOOO#.", "..####.."],
-                   [".---.", ".....", ".....", ".....", "#####", "##oo#", "#oOO#", "#OOO#", ".###."]),
-        "sharp": (["#-......", ".#---...", "....##..", "........", "#######.", ".##oo###", "w#oOOo#w", ".#OOOO#.", "..####.."],
-                  ["...-#", ".--#.", "##...", ".....", ".####", "##oo#", "#oOO#", "#OOO#", ".###."]),
-        "smile": (["..----..", "........", "........", "..####..", ".######.", "##....##", "#......#"],
-                  [".---.", ".....", ".....", ".###.", "#####", "#...#", "#...#"]),
-        "dot": ([".----.", "......", "......", ".####.", "#ww###", "#w####", "######", ".####."],
-                [".---", "....", "....", ".##.", "#w##", "####", "####", ".##."]),
-    }
-    near, far = A[style]
-    # canh theo mép dưới để mọi kiểu mắt cùng nằm trên một đường
-    art(near, NEAR[0], NEAR[1] + 5 - (len(near) - 1 - len(near) // 2))
-    art(far, FAR[0], FAR[1] + 5 - (len(far) - 1 - len(far) // 2))
-    return layer
-
-
-def mouth(style):
-    layer = Layer()
-    c = "a4574a"
-    dots = {
-        "soft": [(53, 46), (54, 47), (55, 47), (56, 47), (57, 46)],
-        "flat": [(53, 47), (54, 47), (55, 47), (56, 47)],
-        "small": [(54, 47), (55, 47)],
-    }
-    if style == "open":
-        for x in range(52, 58):
-            layer.dot(x, 45, c)
-        for y, xs in ((46, range(52, 58)), (47, range(53, 57)), (48, range(54, 56))):
-            for x in xs:
-                layer.dot(x, y, "8c3a3a" if y < 48 else "e08a80")
-    elif style == "cat":
-        for x, y in ((51, 46), (52, 47), (53, 47), (54, 46), (55, 47), (56, 47), (57, 46)):
-            layer.dot(x, y, c)
-    else:
-        for x, y in dots[style]:
-            layer.dot(x, y, c)
-    return layer
+def hair_cells(c):
+    out = []
+    for nw in (0, 1):
+        a, m = c.img[nw], c.mask[nw]
+        solid = a[..., 3] > 0
+        hair = (m == M_HAIR) & (YY < HEAD[c.n][nw][1] + 72)
+        hair &= nd.binary_dilation(nd.binary_opening(hair, disk(2)), disk(4))
+        if not nw:  # nét mảnh quanh cổ bị mặt nạ cũ nhận là tóc
+            hair &= (YY < HEAD[c.n][0][1] - 8) | nd.binary_dilation(nd.binary_opening(hair, disk(3)), disk(1))
+        lash = (c.n == 1 and not nw) & (XX > 113) & (XX <= 125) & (YY >= 80) & (YY < 102)  # mi mắt dính liền lọn tóc
+        hair &= ~lash
+        dist, idx = nd.distance_transform_edt(m == 0, return_indices=True)
+        near = m[idx[0], idx[1]]
+        line = solid & (m == 0) & (near == M_HAIR) & (nd.distance_transform_edt(~hair) < 5)
+        if not nw:
+            line &= ~eye_zone(c) & ~lash
+            line &= ~(nd.binary_dilation(m == M_SKIN, disk(4)) & (YY > HEAD[c.n][0][1] - 12))  # nét cằm, nét cổ
+        line &= lum(a) < 95
+        keep = biggest(hair | line, 40)
+        keep = nd.binary_fill_holes(keep) & solid & ~lash & (keep | (near == M_HAIR) & (nd.distance_transform_edt(~hair) < 2.5))
+        rgb = a[..., :3].copy()
+        part = np.where(hair | keep & (lum(a) > 34), HAIR, FIXED)
+        rim = keep & nd.binary_dilation(~solid, disk(1)) & ((lum(a) > 45) | (m == 0))
+        fray = keep & ~rim & nd.binary_dilation(~keep, disk(2)) & (lum(a) > np.median(lum(a)[hair]) * 1.05)  # mép tóc sáng lên thành đốm khi nhuộm
+        rgb[fray] = np.percentile(rgb[hair], 30, axis=0)
+        labels, n = nd.label(hair & (lum(rgb) > np.median(lum(a)[hair]) * 1.35) & (YY > 70), np.ones((3, 3)))
+        for k in range(1, n + 1):  # đốm sáng lẻ trên mái
+            if (labels == k).sum() < 14:
+                rgb[labels == k] = np.median(rgb[hair], axis=0)
+        rgb[rim], part[rim] = INK, FIXED
+        front = cell(*head_warp(c, nw, rgb, part, keep))
+        # phần sau người: bóng tóc lấp khoảng hở giữa tóc và vai của thân khác
+        back = np.zeros((H, W, 4), np.uint8)
+        f = front[..., 3] > 0
+        low = f & (YY > 112)
+        if low.sum() > 700 and not nw:
+            fill = nd.binary_closing(np.pad(f, 40), np.ones((1, 61)))[40:-40, 40:-40] & (YY > 100) & ~f
+            rows = low.sum(1) > 0
+            fill &= rows[:, None] & (YY < YY[low].max() - 6)
+            tone = np.percentile(lum(front)[f & (front[..., 3] == 254 - HAIR)], 15)
+            back[fill] = (tone, tone, tone, 254 - HAIR)
+        out.append((back, front))
+    return np.vstack([np.hstack([o[0] for o in out]), np.hstack([o[1] for o in out])])
 
 
-def glasses(style, back):
-    layer = Layer()
-    if back:
-        for x in range(27, 33):
-            layer.dot(x, 38, "2b2129")
-        return layer
-    def frame(cx, cy, rx, ry):
-        if style == "square":
-            m = (abs(XX - cx) <= rx) & (abs(YY - cy) <= ry - 0.5)
-        else:
-            m = ell(cx, cy, rx + 0.3, ry + 0.3)
-        ring = m & ~nd.binary_erosion(m)
-        layer.rgb[ring], layer.a[ring] = rgb("2b2129"), 255
-    frame(NEAR[0], NEAR[1] + 1, 5, 5)
-    frame(FAR[0] + 0.5, FAR[1] + 1, 4, 5)
-    for x in range(53, 57):
-        layer.dot(x, 39, "2b2129")
-    for x in range(35, 42):
-        layer.dot(x, 38, "2b2129")
-    return layer
+def skull(c1):
+    out = []
+    for nw in (0, 1):
+        a, m = c1.img[nw], c1.mask[nw]
+        rgb = a[..., :3].astype(float)
+        chin = HEAD[1][nw][1]
+        cx, cy, rx, ry = ((92, 76, 41, 43), (90, 76, 41, 43))[nw]
+        egg = ((XX - cx) / rx) ** 2 + ((YY - cy) / ry) ** 2 <= 1
+        skin = biggest((m == M_SKIN) & (YY <= chin + 1), 30)
+        face = nd.binary_fill_holes(nd.binary_closing(skin, disk(9)) | egg)
+        base = np.median(rgb[skin & (lum(a) > 185)], axis=0)
+        shade = base * 0.86
+        col = np.repeat(np.repeat(base[None, None], H, 0), W, 1)
+        # tối dần ở phía sau gáy và dưới cằm
+        dark = (((XX - cx - (5 if not nw else -5)) / rx) ** 2 + ((YY - cy + 6) / ry) ** 2 > 1) & face & (YY < 88) & bool(nw)
+        col[dark] = shade
+        plain = skin & ~nd.binary_dilation(eye_zone(c1, 3) if not nw else np.zeros((H, W), bool), disk(2))
+        plain &= ~(((XX - 107) / 9) ** 2 + ((YY - 111) / 5) ** 2 <= 1) if not nw else True
+        plain &= (YY > 92) & ((lum(a) > 160) | (XX < 60) | (YY > 104))
+        col[plain] = rgb[plain]
+        part = np.where(face, SKIN, FIXED)
+        rim = nd.binary_dilation(face, disk(2)) & ~face
+        col[rim] = INK
+        # nét gốc quanh tai và hàm
+        ink = (a[..., 3] > 0) & (m == 0) & (lum(a) < 60) & (YY > 88) & (YY <= chin + 4) & nd.binary_dilation(skin, disk(4)) & ~face
+        col[ink] = rgb[ink]
+        out.append(cell(col.clip(0, 255).astype(np.uint8), part, face | rim | ink))
+    return np.hstack(out)
 
 
-# ---------------------------------------------------------------- tóc
-
-CAP = ell(47, 30, 22, 21)
-CROWN = (48, 11)
-BELOW = [(80, 60), (16, 60)]  # khép đa giác khuôn mặt ở phía dưới
-HAIR_BASE = "6f4a3a"
-
-
-def tri(*pts):
-    return poly(pts)
-
-
-def spikes(items):
-    m = np.zeros((H, W), bool)
-    for tip, a, b in items:
-        m |= tri(tip, a, b)
-    return m
+def feature(c, zone, dst, thr=38):
+    """Mắt, miệng: những điểm khác hẳn màu da quanh đó."""
+    a, m = c.img[0], c.mask[0]
+    rgb = a[..., :3].astype(float)
+    skin = (m == M_SKIN) & nd.binary_dilation(zone, disk(4))
+    base = np.median(rgb[skin & (lum(a) > np.percentile(lum(a)[skin], 40))], axis=0)
+    diff = np.sqrt(((rgb - base) ** 2).sum(-1))
+    keep = zone & (a[..., 3] > 0) & (m != M_HAIR) & (diff > thr)
+    return keep, rgb
 
 
-def blobs(items):
-    m = np.zeros((H, W), bool)
-    for x, y, r in items:
-        m |= ell(x, y, r, r)
-    return m
+def eye_cells(c):
+    zone = eye_zone(c, 1)
+    keep, rgb = feature(c, zone, None)
+    a, right = c.img[0], XX > np.mean(EYES_AT[c.n], axis=0)[0]
+    limit, brow = {1: (125, 80), 4: (999, 76), 12: (121, 59)}[c.n]
+    if c.n == 1:  # mi trên và đuôi mắt phải dính liền lọn tóc nên mặt nạ cũ tính là tóc
+        keep |= (XX > 113) & (YY >= 80) & (YY < 102) & (lum(a) < 70)
+        keep &= ~(right & (lum(a) > 150) & ((XX > 121) | (YY < 84)))
+    keep &= ~(right & ((XX > limit) | (YY < brow)))
+    keep &= ~((lum(a) > 125) & (rgb[..., 0] - rgb[..., 2] > 42))  # vệt da hồng quanh mắt
+    labels, n = nd.label(keep, np.ones((3, 3)))
+    for k in range(1, n + 1):  # vệt hồng nhạt quanh mi không phải nét mắt
+        blob = labels == k
+        if blob.sum() < 6 or lum(rgb)[blob].min() > 95:
+            keep[blob] = False
+    part = np.full((H, W), FIXED)
+    labels, n = nd.label(keep, np.ones((3, 3)))
+    for ex, ey in EYES_AT[c.n]:
+        near = ((XX - ex) ** 2 + (YY - ey) ** 2) < 170
+        dark = keep & near & (lum(rgb) < 125)
+        core = nd.binary_erosion(nd.binary_fill_holes(dark), disk(1)) & dark
+        if core.sum() < 25:
+            continue
+        ys = YY[core]
+        part[core & (YY > ys.min() + (np.ptp(ys)) * 0.42)] = EYE
+    s = HEAD[c.n][2]
+    want = np.mean(EYES_AT[1], axis=0)
+    got = (np.mean(EYES_AT[c.n], axis=0) - HEAD[c.n][0]) * s + HEAD[1][0]
+    r = cell(*head_warp(c, 0, rgb.astype(np.uint8), part, keep, tuple(np.round(want - got))))
+    r[~nd.binary_erosion(FACE[0], disk(3))] = 0
+    return np.hstack([r, np.zeros_like(r)])
 
 
-def groove(layer, mask, lines, k=0.72):
-    """Rãnh tóc: nét tối từ kẽ giữa hai lọn chạy về phía đỉnh đầu."""
-    for (x0, y0), (x1, y1), t in lines:
-        n = int(max(abs(x1 - x0), abs(y1 - y0)) * t) + 1
-        for i in range(n):
-            u = i / max(n - 1, 1) * t
-            bend = np.sin(u * np.pi) * 1.5 * (1 if x0 > x1 else -1)
-            x, y = round(x0 + (x1 - x0) * u + bend), round(y0 + (y1 - y0) * u)
-            if 0 <= x < W and 0 <= y < H and mask[y, x]:
-                layer.tone((XX == x) & (YY == y), k)
+def mouth_cells(c):
+    x, y = MOUTH_AT[c.n]
+    zone = ((XX - x) / 9) ** 2 + ((YY - y) / 5) ** 2 <= 1
+    keep, rgb = feature(c, zone, None, 42)
+    s = HEAD[c.n][2]
+    got = (np.array((x, y)) - HEAD[c.n][0]) * s + HEAD[1][0]
+    r = cell(*head_warp(c, 0, rgb.astype(np.uint8), np.full((H, W), FIXED), keep, tuple(np.round(np.array(MOUTH_AT[1]) - got))))
+    return np.hstack([r, np.zeros_like(r)])
 
 
-def shine(layer, mask, cx=47, cy=30, rx=22, ry=21, back=False):
-    """Vệt bóng gãy khúc vòng quanh đầu."""
-    d = np.hypot((XX - cx) / rx, (YY - cy) / ry)
-    ang = np.arctan2(YY - cy, XX - cx)
-    band = (abs(d - 0.66) < 0.055) & (YY < cy - 3) & (np.sin(ang * 11 + 1) > -0.45)
-    layer.tone(band & mask, 1.24)
-    layer.tone(mask & (d > 0.86) & ((XX - cx) + (YY - cy) * 0.8 > 6), 0.86)
-
-
-def style_masks(name, back):
-    """Trả về (lớp sau đầu, lớp trước đầu, các đỉnh lọn mái). Mái là đường gấp khúc từ trái sang phải."""
-    empty = np.zeros((H, W), bool)
-    behind, extra = empty, empty
-    cap = CAP
-    if back:
-        nape = {"bob": 50, "wolf": 53, "messy": 49, "curly": 48}.get(name, 47)
-        nape = nape + 1 - ((XX - 49) / 17) ** 2 * 4
-        shell = CAP & (YY < nape) | (ell(48, 38, 16.5, 12) & (YY < nape))
-        face = [(16, 37), (31, 35), (33, 39), (36, 37), (38, 42), (37, 48), (34, 60)]
-        if name in ("long", "wavy", "bob", "hime"):
-            face = [(16, 34), (30, 32), (31, 38), (32, 44), (33, 60)]
-        if name == "long":
-            extra = poly([(29, 34), (69, 30), (69.5, 60), (67, 78), (62, 76), (57, 79), (51, 77), (45, 79), (39, 76), (34, 78), (31, 58)])
-        elif name == "wavy":
-            extra = poly([(29, 34), (69, 30), (71, 44), (69, 52), (72, 60), (67, 66), (61, 64), (54, 67), (47, 64), (40, 67), (33, 64), (29, 58), (31, 48)])
-        elif name == "bob":
-            extra = poly([(29, 32), (69, 30), (71, 47), (66, 51), (58, 49), (50, 52), (42, 49), (34, 51), (30, 46)])
-        elif name == "ponytail":
-            extra = limb([(58, 13), (70, 18), (74, 34), (71, 50), (75, 60)], [5, 7, 7, 5.5, 1.5])
-        elif name == "braid":
-            extra = blobs([(49, 48, 5.5), (50, 55, 5), (50, 62, 4.6), (51, 68, 4), (51, 74, 2.6)])
-        elif name == "buns":
-            extra = blobs([(30, 12, 7.5), (63, 10, 7)])
-        elif name == "wolf":
-            extra = spikes([((36, 57), (37, 44), (45, 48)), ((44, 60), (42, 46), (52, 47)), ((52, 59), (49, 46), (58, 46)), ((62, 56), (55, 45), (66, 40))])
-        elif name == "messy":
-            extra = MESSY_BACK
-        elif name == "spiky":
-            extra = SPIKY
-        elif name == "curly":
-            extra = CURLY
-        elif name == "afro":
-            extra = AFRO
-        window = poly(face + [(16, 60)])
-        if name == "short":
-            shell = shell & (YY < nape - 1)
-        front = (shell & ~window) | (extra & ~(window & (YY > 34)))
-        notch = [(x, 46) for x in (43, 48, 53, 58)] if name not in ("long", "wavy") else [(39, 74), (45, 76), (51, 75), (57, 76), (63, 74)]
-        return empty, front, notch
-
-    ear_l, ear_r = [(16, 41), (30, 36)], [(66, 38), (80, 40)]
-    fringe = {
-        "short": ear_l + [(35, 38), (38, 31), (41, 34), (45, 29), (49, 33), (53, 28), (57, 32), (60, 28), (63, 33)] + ear_r,
-        "messy": ear_l + [(34, 41), (37, 31), (41, 36), (44, 28), (48, 35), (51, 27), (55, 34), (58, 27), (62, 34), (64, 30)] + ear_r,
-        "part": [(16, 44), (31, 39), (35, 41), (37, 35), (39, 30), (43, 26), (48, 23), (51, 19), (54, 23), (59, 25), (63, 30), (65, 36), (66, 42), (80, 43)],
-        "wolf": [(16, 47), (30, 45), (35, 43), (36, 36), (40, 33), (42, 28), (46, 27), (49, 22), (52, 28), (56, 27), (60, 32), (63, 31), (65, 38), (66, 46), (80, 47)],
-        "spiky": ear_l + [(35, 36), (37, 27), (42, 25), (48, 27), (54, 24), (60, 26), (64, 25)] + ear_r,
-        "curly": [(16, 41), (30, 37), (35, 38), (37, 33), (41, 33), (44, 29), (48, 31), (52, 28), (56, 31), (60, 28), (64, 32), (67, 38), (80, 40)],
-        "afro": [(16, 48), (30, 46), (34, 37), (39, 28), (45, 26), (52, 24), (58, 26), (63, 30), (66, 38), (68, 46), (80, 48)],
-        "bob": [(33, 60), (35, 44), (36, 36), (40, 33), (43, 29), (46, 33), (50, 29), (54, 33), (58, 28), (62, 32), (65, 37), (66, 46), (65, 60)],
-        "long": [(34, 60), (35, 46), (36, 32), (41, 33), (42, 31), (46, 33), (47, 31), (51, 33), (52, 31), (56, 33), (57, 31), (61, 32), (64, 32), (65, 46), (65, 60)],
-        "wavy": [(34, 60), (36, 45), (35, 37), (39, 33), (44, 25), (49, 32), (54, 26), (58, 31), (61, 27), (64, 35), (66, 45), (65, 60)],
-        "ponytail": ear_l + [(35, 40), (37, 32), (42, 34), (46, 28), (51, 33), (55, 27), (60, 32), (62, 29), (64, 36), (65, 44), (67, 45), (80, 45)],
-        "buns": ear_l + [(34, 46), (36, 45), (37, 33), (41, 34), (44, 29), (48, 33), (52, 28), (56, 32), (60, 28), (63, 33), (65, 43), (67, 42), (80, 42)],
-        "braid": [(16, 44), (31, 40), (35, 41), (36, 35), (39, 29), (44, 25), (49, 21), (54, 22), (59, 26), (63, 31), (65, 38), (80, 39)],
-    }[name]
-    if name == "messy":
-        extra = MESSY
-    elif name == "spiky":
-        extra = SPIKY
-    elif name in ("curly", "afro"):
-        extra = (CURLY if name == "curly" else AFRO) & ~poly(fringe + BELOW)
-    elif name == "buns":
-        extra = blobs([(28, 11, 7.5), (64, 9, 7)])
-        extra |= limb([(34, 38), (33.5, 47)], [2, 0.8])
-    elif name == "bob":
-        extra = poly([(25, 28), (37, 28), (36, 40), (37, 48), (31, 51), (25, 48), (23, 42)]) | poly([(64, 28), (69, 28), (71, 42), (69, 49), (65, 48), (66, 40)])
-    elif name == "long":
-        extra = poly([(25, 30), (36, 30), (36, 60), (32, 63), (28, 60)]) | poly([(64, 30), (69, 30), (69, 56), (66, 59), (64, 54)])
-        behind = poly([(26, 26), (69, 26), (71, 58), (69, 74), (63, 72), (57, 74), (39, 74), (33, 77), (27, 74), (23, 76), (24, 56)])
-    elif name == "wavy":
-        extra = poly([(25, 30), (36, 30), (35, 40), (37, 47), (35, 56), (30, 58), (25, 50)]) | poly([(64, 30), (69, 30), (70, 44), (68, 52), (65, 46)])
-        behind = poly([(26, 28), (69, 28), (70, 42), (72, 50), (70, 60), (64, 62), (32, 62), (25, 64), (20, 58), (23, 48), (22, 40)])
-    elif name == "ponytail":
-        behind = limb([(34, 12), (22, 16), (17, 30), (20, 44), (15, 57)], [5, 7, 7.5, 6, 1.5])
-        extra = limb([(65, 36), (65.5, 45)], [2.2, 0.8])
-    elif name == "braid":
-        extra = blobs([(31, 46, 5), (32, 53, 5), (33.5, 60, 4.6), (35, 66, 4.2), (36, 72, 2.6)])
-        behind = poly([(26, 30), (68, 30), (67, 50), (60, 54), (34, 54), (27, 48)])
-    elif name == "wolf":
-        extra = spikes([((25, 55), (25, 38), (36, 44)), ((32, 57), (28, 42), (37, 42)), ((71, 52), (64, 40), (69, 34))])
-        behind = spikes([((38, 58), (30, 44), (46, 46)), ((60, 57), (52, 46), (68, 44))])
-    window = poly(fringe + BELOW)
-    front = (cap & ~window) | extra
-    tips = [q for a, q, b in zip(fringe, fringe[1:], fringe[2:]) if q[1] < a[1] and q[1] <= b[1] and q[1] < 40]
-    return behind, front, tips
-
-
-MESSY = spikes([((21, 27), (27, 20), (27, 33)), ((22, 38), (26, 28), (31, 38)), ((29, 9), (28, 20), (38, 12)), ((44, 5), (40, 12), (52, 11)),
-                ((60, 6), (50, 11), (62, 16)), ((74, 22), (65, 16), (68, 28)), ((73, 35), (67, 26), (66, 38))])
-MESSY_BACK = spikes([((21, 27), (27, 20), (27, 33)), ((29, 9), (28, 20), (38, 12)), ((46, 5), (42, 12), (54, 11)), ((62, 7), (52, 11), (64, 17)),
-                     ((74, 24), (66, 18), (68, 30)), ((72, 40), (68, 28), (62, 42)), ((42, 53), (38, 44), (48, 46)), ((52, 54), (46, 45), (58, 45)), ((64, 50), (56, 44), (67, 38))])
-SPIKY = spikes([((22, 13), (27, 26), (38, 14)), ((30, 6), (32, 18), (44, 12)), ((43, 5), (38, 13), (51, 11)), ((55, 5), (46, 12), (60, 13)),
-                ((67, 7), (54, 13), (66, 19)), ((75, 14), (62, 16), (69, 27))])
-CURLY = blobs([(27, 34, 5), (25, 26, 5.5), (28, 19, 6), (34, 14, 6), (42, 12, 6), (50, 11.5, 6), (58, 13, 6), (65, 18, 6), (69, 24, 5.5), (69, 32, 4.5), (47, 20, 14)])
-AFRO = ell(47, 28.5, 26.5, 22) & (YY < 46)
-
-
-def hair(name, back):
-    if name == "buzz":
-        behind, front, tips = np.zeros((H, W), bool), None, []
-        line = (YY < 27 + abs(XX - 50) * 0.12) | ((XX < 33) & (YY < 35)) if not back else (YY < 44) & ~poly([(16, 34), (32, 33), (37, 40), (36, 60), (16, 60)])
-        front = ell(47, 30.5, 20, 19.5) & line
-    else:
-        behind, front, tips = style_masks(name, back)
-    under, over = Layer(), Layer()
-    if behind.any():
-        under.paint(behind, HAIR, HAIR_BASE, light=0.72)
-        groove(under, behind, [((x, 72), (x + (47 - x) * 0.2, 50), 0.8) for x in (28, 34, 60, 66)])
-        if name == "ponytail":
-            groove(under, behind, [((18, 48), (20, 20), 0.9), ((22, 40), (25, 16), 0.8)], 0.8)
-    over.paint(front, HAIR, HAIR_BASE)
-    if name == "spiky":  # hai bên cạo ngắn
-        over.tone(front & (YY > 24 + (47 - XX) * (0.1 if not back else -0.02)) & ~SPIKY, 0.66)
-    shine(over, front)
-    if name in ("curly", "afro"):
-        rng = np.random.default_rng(4)
-        for _ in range(46 if name == "curly" else 80):
-            x, y = rng.integers(22, 73), rng.integers(3, 46)
-            curl = ell(x, y, 3, 2.6) & ~ell(x, y - 1, 3, 2.6)
-            over.tone(curl & front & nd.binary_erosion(front, iterations=1), 0.78)
-    elif name != "buzz":
-        inner = nd.binary_erosion(front)
-        long_back = back and name in ("long", "wavy")
-        groove(over, inner, [((x, y), CROWN if not long_back else (x + (48 - x) * 0.25, 34), 0.45 if not long_back else 0.9) for x, y in tips])
-        groove(over, inner, [((28, 30), CROWN, 0.5), ((67, 28), CROWN, 0.45)], 0.8)
-        if name == "braid":
-            pts = [(31, 49.5), (32.5, 56.5), (34, 63), (35.5, 69)] if not back else [(49.5, 51.5), (50, 58.5), (50.5, 65), (51, 71)]
-            for x, y in pts:
-                over.tone((abs(YY - y - abs(XX - x) * -0.5) < 0.8) & front & (abs(XX - x) < 5), 0.55)
-        if name == "buns":
-            for x, y in ((28, 11), (64, 9)) if not back else ((30, 12), (63, 10)):
-                over.tone((ell(x, y, 5, 5) & ~ell(x, y, 4, 4)) | (ell(x, y, 2.4, 2.4) & ~ell(x, y, 1.4, 1.4)), 0.76)
-        if name == "ponytail":
-            x, y = (31, 13) if not back else (60, 14)
-            over.paint(ell(x, y, 2.6, 3.4), FIXED, "d9756b")
-    # đầu trần lòi ra ngoài tóc thì xóa
-    for y in range(0, 34 if name != "buzz" else 0):
-        xs = np.where(front[y])[0]
-        if len(xs):
-            over.a[y, ((XX[y] < xs.min()) | (XX[y] > xs.max())) & (over.a[y] == 0)] = 128
-    return under, over
-
-
-HAIRS = ["buzz", "short", "messy", "part", "spiky", "wolf", "curly", "afro", "bob", "long", "wavy", "ponytail", "buns", "braid"]
-TOPS = ["tee", "sweater", "knit", "hoodie", "shirt", "vest", "varsity", "jacket"]
-BOTTOMS = ["slim", "jogger", "cargo", "wide", "shorts", "skirt"]
-EYES = ["round", "sparkle", "lash", "sleepy", "sharp", "smile", "dot"]
-MOUTHS = ["soft", "small", "flat", "open", "cat"]
-GLASSES = ["round", "square"]
-
-
-def save(path, cells):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    rows = [np.hstack([c.image() for c in row]) for row in cells]
-    sheet = np.vstack(rows)
-    Image.fromarray(sheet).save(path, optimize=True)
-    lums = {}
-    lum = sheet[..., :3] @ [0.299, 0.587, 0.114]
-    for k in range(len(PARTS)):
-        sel = (sheet[..., 3] == 254 - k) & (lum > 40)
-        if sel.any():
-            lums[PARTS[k]] = round(float(lum[sel].mean()) / 255, 4)
-    return lums
+def glasses_cells(c):
+    a, m = c.img[0], c.mask[0]
+    keep = np.zeros((H, W), bool)
+    (x0, y0), (x1, y1) = EYES_AT[c.n]
+    for ex, ey in EYES_AT[c.n]:
+        r = np.hypot(XX - ex, YY - ey)
+        keep |= (r > 8) & (r < 15)
+    keep |= (XX > x0) & (XX < x1) & (np.abs(YY - (y0 + y1) / 2) < 5) & (np.hypot(XX - x0, YY - y0) > 9) & (np.hypot(XX - x1, YY - y1) > 9)
+    keep |= (XX > x0 - 27) & (XX < x0 - 9) & (np.abs(YY - y0 + 1) < 5)
+    keep &= (lum(a) < 100) & (a[..., 3] > 0) & (m != M_HAIR)
+    keep &= XX <= x1 + 10  # phía ngoài là tóc
+    keep = biggest(keep, 12)
+    s = HEAD[c.n][2]
+    want = np.mean(EYES_AT[1], axis=0)
+    got = (np.mean(EYES_AT[c.n], axis=0) - HEAD[c.n][0]) * s + HEAD[1][0]
+    r = cell(*head_warp(c, 0, a[..., :3], np.full((H, W), FIXED), keep, tuple(np.round(want - got))))
+    return np.hstack([r, np.zeros_like(r)])
 
 
 def main():
+    with ProcessPoolExecutor() as pool:
+        chars = dict(zip(USED, pool.map(Char, USED)))
+    for c in chars.values():
+        c.neck = []
+        for nw in (0, 1):
+            t = c.mask[nw] == M_TOP
+            t &= YY > YY[t].max() - 45
+            c.neck.append((np.percentile(XX[t], 2) + np.percentile(XX[t], 98)) / 2)
+    ref = chars[1]
+    (OUT / "body").mkdir(parents=True, exist_ok=True)
+    (OUT / "head").mkdir(parents=True, exist_ok=True)
+    for old in OUT.rglob("*.png"):
+        old.unlink()
     lums = {}
-    for s in TOPS:
-        d = [top(s)(f) for f in FRAMES]
-        lums[f"body/top_{s}"] = save(OUT / f"body/top_{s}.png", [[x[0] for x in d], [x[1] for x in d]])
-    for s in BOTTOMS:
-        lums[f"body/bottom_{s}"] = save(OUT / f"body/bottom_{s}.png", [[legs(s)(f)[0] for f in FRAMES]])
-    lums["head/skull"] = save(OUT / "head/skull.png", [[skull(False), skull(True)]])
-    for s in EYES:
-        lums[f"head/eyes_{s}"] = save(OUT / f"head/eyes_{s}.png", [[eyes(s), Layer()]])
-    for s in MOUTHS:
-        save(OUT / f"head/mouth_{s}.png", [[mouth(s), Layer()]])
-    for s in GLASSES:
-        save(OUT / f"head/glasses_{s}.png", [[glasses(s, False), glasses(s, True)]])
-    for s in HAIRS:
-        a, b = hair(s, False), hair(s, True)
-        lums[f"head/hair_{s}"] = save(OUT / f"head/hair_{s}.png", [[a[0], b[0]], [a[1], b[1]]])
-    rig = {"frames": FRAMES, "parts": PARTS, "head": [list(POSES[f]["head"]) for f in FRAMES], "lum": lums}
+
+    def write(name, sheet):
+        means = {}
+        for p, label in enumerate(PARTS):
+            px = sheet[..., 3] == 254 - p
+            if px.any():
+                v = lum(sheet)[px]
+                if p == BOTTOM:  # chân váy sáng hơn tất nhiều quá: nén lại
+                    top = np.percentile(v, 60) * 1.1
+                    gain = np.where(v > top, (top + (v - top) * 0.15) / np.maximum(v, 1), 1)
+                    sheet[px, :3] = (sheet[px, :3] * gain[:, None]).astype(np.uint8)
+                means[label] = round(float(np.percentile(v, 85) if p == SKIN and "body" in name else np.percentile(v, 60) if p in (SKIN, TOP, BOTTOM, SHOE) else v.mean() * (1.1 if p == HAIR else 1)), 1)
+        lums[name] = means
+        Image.fromarray(sheet).save(OUT / f"{name}.png", optimize=True)
+
+    for name, n in TOPS.items():
+        cells = []
+        for at, f in enumerate(FRAMES):
+            k, src = SWAP.get((n, f), (n, f))
+            cells.append(body_layers(chars[k], FRAMES.index(src), ref, at)[0])
+        if n == 1:  # cốc trên tay không đổi màu theo áo
+            mug = cells[FRAMES.index("sit_chill_se")][131:162, 105:133]
+            mug[mug[..., 3] == 254 - TOP, 3] = 255
+        write(f"body/top_{name}", np.hstack(cells))
+    for name, n in BOTTOMS.items():
+        # dáng cầm cốc, cầm sách ngồi y như dáng gõ phím mà chân không bị che
+        poses = [FRAMES.index("sit_typing_se") if f == "sit_chill_se" else i for i, f in enumerate(FRAMES)]
+        # ngồi bệt: tay áo rộng của c9 che mất đùi, mượn chân c1
+        who = [1 if n == 9 and f == "sit_floor_se" else n for f in FRAMES]
+        if n != 1:  # tranh gốc bước liền ba khung rồi mới thu chân, nhìn như đi khập khiễng
+            for d in ("se", "nw"):
+                for step in (1, 3):
+                    poses[FRAMES.index(f"walk_{d}_{step}")] = FRAMES.index(f"idle_{d}")
+        cells = [body_layers(chars[k], i, ref, at)[1] for at, (k, i) in enumerate(zip(who, poses))]
+        if n == 9:  # quần c1 tối hơn: kéo độ sáng về bằng quần c9
+            pants = [x[..., 3] == 254 - BOTTOM for x in (cells[0], cells[-1])]
+            gain = np.percentile(lum(cells[0])[pants[0]], 60) / np.percentile(lum(cells[-1])[pants[1]], 60)
+            cells[-1][pants[1], :3] = (cells[-1][pants[1], :3] * gain).clip(0, 255)
+        write(f"body/bottom_{name}", np.hstack(cells))
+    sheet = skull(ref)
+    FACE.append(sheet[:, :W, 3] == 254 - SKIN)
+    write("head/skull", sheet)
+    for name, n in HAIRS.items():
+        write(f"head/hair_{name}", hair_cells(chars[n]))
+    for name, n in EYES.items():
+        write(f"head/eyes_{name}", eye_cells(chars[n]))
+    for name, n in MOUTHS.items():
+        write(f"head/mouth_{name}", mouth_cells(chars[n]))
+    write("head/glasses_round", glasses_cells(chars[8]))
+    rig = {"frames": FRAMES, "parts": PARTS, "head": [list(map(int, o)) for o in ref.off], "lum": lums}
     (OUT / "rig.json").write_text(json.dumps(rig, indent=1) + "\n")
 
 

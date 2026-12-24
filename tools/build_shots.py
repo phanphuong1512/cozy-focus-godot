@@ -61,15 +61,13 @@ def light() -> Image.Image:
 
 
 def cast() -> Image.Image:
-    im = Image.new("RGB", (1920, 400), BG)
-    d = ImageDraw.Draw(im)
-    for i, name in enumerate("Minh Khoa Leo Linh Vy Miu Kaito Bách Sora Na Hân An".split()):
-        a = Image.open(ROOT / f"sprites/characters/c{i + 1}/idle_se.png").convert("RGBA")
+    im = Image.new("RGB", (1920, 350), BG)
+    for i in range(12):
+        a = Image.open(SRC / f"cast_{i}.png").convert("RGBA")
         a = a.crop(a.getbbox())
         a = a.resize((a.width * 270 // a.height, 270), Image.LANCZOS)
         x = 80 + i * 160
         im.paste(a, (x - a.width // 2, 40), a)
-        d.text((x, 350), name, font=font("Handjet.ttf", 42, 700), fill="#fde09b", anchor="mm")
     return im
 
 

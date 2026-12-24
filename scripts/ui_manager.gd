@@ -128,7 +128,9 @@ var _lobby_general_badge: Label
 var _lobby_custom_room_input: LineEdit
 
 # TopBar refs
-var _topbar_panel: PanelContainer
+const HUD_MARGIN: int = 16
+const HUD_HEIGHT: int = 44
+var _topbar: HBoxContainer
 var _mini_topbar_panel: PanelContainer
 var _mini_status_dot: Panel
 var _mini_room_label: Label
@@ -194,7 +196,8 @@ var _audio_sliders: Dictionary = {}
 var _audio_pct_labels: Dictionary = {}
 
 # ChatBar refs
-var _chat_bar: VBoxContainer
+var _chat_bar: HBoxContainer
+var _react_strip: HBoxContainer
 var _chat_log_panel: PanelContainer
 var _chat_log_vbox: VBoxContainer
 var _chat_sit_btn: Button
@@ -232,7 +235,10 @@ var _profile_preview_tab_btns: Dictionary = {}
 var _profile_preview_name: Label
 var _profile_preview_badge: PanelContainer
 var _profile_preview_tex: TextureRect
-var _profile_skin_btns: Dictionary = {}
+var _part_tab: String = "hair"
+var _part_tab_btns: Dictionary = {}
+var _part_pages: Dictionary = {}
+var _part_option_btns: Dictionary = {}
 var _profile_name_input: LineEdit
 var _profile_part_btns: Dictionary = {}
 var _profile_color_btns: Dictionary = {}
@@ -627,18 +633,6 @@ func _make_badge_pill(text: String, bg: Color, border: Color, text_col: Color, i
 	return p
 
 
-func _set_player_avatar_texture(tr: TextureRect, outfit: String, custom_cfg: Variant) -> void:
-	if outfit == "custom":
-		var cfg: Dictionary = custom_cfg if custom_cfg is Dictionary else GameData.DEFAULT_CUSTOM_AVATAR
-		tr.texture = AvatarRenderer.get_custom_avatar_texture("avatar", cfg)
-	else:
-		var av_path := "res://sprites/characters/%s/avatar.png" % outfit
-		var tex := GameData.get_texture(av_path)
-		if tex == null:
-			tex = GameData.get_texture("res://sprites/characters/c1/avatar.png")
-		tr.texture = tex
-
-
 func _build_root() -> void:
 	_root = Control.new()
 	_root.name = "UIRoot"
@@ -986,8 +980,8 @@ func _build_game_hud() -> void:
 	_build_chat_emote_bar()
 	_bottom_left = VBoxContainer.new()
 	_bottom_left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_bottom_left.offset_left = 16
-	_bottom_left.offset_bottom = -16
+	_bottom_left.offset_left = HUD_MARGIN
+	_bottom_left.offset_bottom = -HUD_MARGIN
 	_bottom_left.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bottom_left.add_theme_constant_override("separation", 8)
 	_bottom_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -997,20 +991,13 @@ func _build_game_hud() -> void:
 
 
 func _build_topbar() -> void:
-	var top_center := HBoxContainer.new()
-	top_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_center.offset_top = 12
-	top_center.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_game_hud.add_child(top_center)
-
-	_topbar_panel = PanelContainer.new()
-	_topbar_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 10, 6, 6))
-	top_center.add_child(_topbar_panel)
-
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	_topbar_panel.add_child(h)
+	# ba nhóm: phòng ở trái, thời tiết ở giữa, công cụ ở phải
+	_topbar = _hud_row()
+	_topbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, HUD_MARGIN)
+	_game_hud.add_child(_topbar)
+	var h := _hud_group(_topbar, BoxContainer.ALIGNMENT_BEGIN)
+	var mid := _hud_group(_topbar, BoxContainer.ALIGNMENT_CENTER)
+	var tools := _hud_group(_topbar, BoxContainer.ALIGNMENT_END)
 
 	# 1. Back to Lobby
 	var lobby_btn := _btn("Sảnh", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color("#593e2e"), 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("home", COL_AMBER_GLOW), 14)
@@ -1074,16 +1061,8 @@ func _build_topbar() -> void:
 	)
 	h.add_child(_top_copy_btn)
 
-	h.add_child(_make_divider(true, 20))
-
-	# 3. Atmosphere Segmented Control Well
-	var atmo_well := PanelContainer.new()
-	atmo_well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	atmo_well.add_theme_stylebox_override("panel", _px_well(COL_WELL, Color("#4d3629"), 3, 2, 4))
-	h.add_child(atmo_well)
-	var atmo_h := HBoxContainer.new()
-	atmo_h.add_theme_constant_override("separation", 2)
-	atmo_well.add_child(atmo_h)
+	# 3. Atmosphere
+	var atmo_h := mid
 
 	_top_day_btn = _icon_btn(PixelIcons.get_colored_icon("sun"), "Ban ngày", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 26, 15)
 	_top_day_btn.pressed.connect(func(): GameStore.set_lighting_mode("day"))
@@ -1101,43 +1080,67 @@ func _build_topbar() -> void:
 	_top_rain_btn.pressed.connect(func(): GameStore.toggle_rain())
 	atmo_h.add_child(_top_rain_btn)
 
-	h.add_child(_make_divider(true, 20))
-
 	# 4. Workspace & Productivity Tools
 	_top_decor_btn = _btn("Trang trí (B)", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color("#593e2e"), 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("brush", COL_AMBER_GLOW), 14)
 	_top_decor_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top_decor_btn.pressed.connect(func(): GameStore.toggle_build_mode())
-	h.add_child(_top_decor_btn)
+	tools.add_child(_top_decor_btn)
 
 	_top_focus_btn = _btn("25:00", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color("#593e2e"), 1, 10, 5, 11, COL_TEXT_GOLD, PixelIcons.get_icon("timer", COL_AMBER_GLOW), 14)
 	_top_focus_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top_focus_btn.add_theme_font_override("font", _num_font)
 	_top_focus_btn.tooltip_text = "Pomodoro và việc cần làm"
 	_top_focus_btn.pressed.connect(func(): GameStore.set_show_focus_panel(not GameStore.show_focus_panel))
-	h.add_child(_top_focus_btn)
+	tools.add_child(_top_focus_btn)
 
 	_top_audio_btn = _icon_btn(PixelIcons.get_icon("headphones", COL_AMBER_GLOW), "Âm thanh", COL_BTN_WARM, COL_BTN_WARM_HOV, Color("#593e2e"), 28, 16)
 	_top_audio_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top_audio_btn.pressed.connect(func(): GameStore.set_show_audio_mixer(not GameStore.show_audio_mixer))
-	h.add_child(_top_audio_btn)
+	tools.add_child(_top_audio_btn)
 
-	h.add_child(_make_divider(true, 20))
+	tools.add_child(_make_divider(true, 20))
 
 	# 5. Window Companion Controls
 	_top_pin_btn = _icon_btn(PixelIcons.get_icon("pin_off", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 28, 15)
 	_top_pin_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top_pin_btn.pressed.connect(func(): GameStore.toggle_always_on_top())
-	h.add_child(_top_pin_btn)
+	tools.add_child(_top_pin_btn)
 
 	var mini_btn := _icon_btn(PixelIcons.get_icon("minimize", COL_TEXT_SUB), "Thu nhỏ thành cửa sổ mini", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 28, 15)
 	mini_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mini_btn.pressed.connect(func(): GameStore.toggle_mini_mode())
-	h.add_child(mini_btn)
+	tools.add_child(mini_btn)
 
 	_top_full_btn = _icon_btn(PixelIcons.get_icon("fullscreen", COL_TEXT_SUB), "Toàn màn hình (F11)", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 28, 15)
 	_top_full_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top_full_btn.pressed.connect(func(): GameStore.toggle_fullscreen())
-	h.add_child(_top_full_btn)
+	tools.add_child(_top_full_btn)
+
+
+## Hàng trên, hàng dưới của phòng: cùng lề, cùng chiều cao; nhóm giữa nằm đúng tâm cửa sổ.
+func _hud_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return row
+
+
+func _hud_group(row: HBoxContainer, align: BoxContainer.AlignmentMode) -> HBoxContainer:
+	var holder := HBoxContainer.new()
+	holder.alignment = align
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if align != BoxContainer.ALIGNMENT_CENTER:
+		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(holder)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(0, HUD_HEIGHT)
+	panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 8, 4, 5))
+	holder.add_child(panel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	panel.add_child(h)
+	return h
 
 
 func _build_mini_topbar() -> void:
@@ -1191,7 +1194,7 @@ func _build_focus_panel() -> void:
 	_focus_panel.anchor_bottom = 0.0
 	_focus_panel.offset_left = -284
 	_focus_panel.offset_right = -16
-	_focus_panel.offset_top = 66
+	_focus_panel.offset_top = HUD_MARGIN + HUD_HEIGHT + 8
 	_focus_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_focus_panel.custom_minimum_size = Vector2(268, 0)
 	_focus_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 14, 12, 6))
@@ -1564,28 +1567,28 @@ func _build_audio_mixer() -> void:
 
 
 func _build_chat_emote_bar() -> void:
-	_chat_bar = VBoxContainer.new()
-	_chat_bar.anchor_left = 1.0
-	_chat_bar.anchor_right = 1.0
-	_chat_bar.anchor_top = 1.0
-	_chat_bar.anchor_bottom = 1.0
-	_chat_bar.offset_left = -460
-	_chat_bar.offset_right = -16
-	_chat_bar.offset_top = -120
-	_chat_bar.offset_bottom = -16
-	_chat_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_chat_bar = _hud_row()
+	_chat_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, HUD_MARGIN)
 	_chat_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_chat_bar.alignment = BoxContainer.ALIGNMENT_END
-	_chat_bar.add_theme_constant_override("separation", 8)
-	_chat_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_game_hud.add_child(_chat_bar)
+	var left_gap := Control.new() # chỗ của cụm zoom
+	left_gap.custom_minimum_size = Vector2(196, 0)
+	left_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chat_bar.add_child(left_gap)
+	var chat_col := VBoxContainer.new()
+	chat_col.add_theme_constant_override("separation", 8)
+	chat_col.alignment = BoxContainer.ALIGNMENT_END
+	chat_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chat_bar.add_child(chat_col)
+	var me := _hud_group(_chat_bar, BoxContainer.ALIGNMENT_END)
 
 	# Chat Log Popover
 	_chat_log_panel = PanelContainer.new()
 	_chat_log_panel.custom_minimum_size = Vector2(340, 190)
 	_chat_log_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 12, 10, 6))
 	_chat_log_panel.visible = false
-	_chat_bar.add_child(_chat_log_panel)
+	chat_col.add_child(_chat_log_panel)
 	var cl_v := VBoxContainer.new()
 	cl_v.add_theme_constant_override("separation", 6)
 	_chat_log_panel.add_child(cl_v)
@@ -1612,28 +1615,15 @@ func _build_chat_emote_bar() -> void:
 	_chat_log_vbox.add_theme_constant_override("separation", 5)
 	cl_scroll.add_child(_chat_log_vbox)
 
-	# Row 1: Sit floor + Pixel Reactions Strip + Profile Pill (uniform 32px height)
-	var row1 := HBoxContainer.new()
-	row1.alignment = BoxContainer.ALIGNMENT_END
-	row1.add_theme_constant_override("separation", 6)
-	_chat_bar.add_child(row1)
-
-	_chat_sit_btn = _btn("Ngồi bệt (G)", COL_PANEL, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 2, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("sit", COL_AMBER_GLOW), 15)
-	_chat_sit_btn.custom_minimum_size = Vector2(0, 32)
+	_chat_sit_btn = _btn("Ngồi bệt (G)", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color("#593e2e"), 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("sit", COL_AMBER_GLOW), 15)
 	_chat_sit_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chat_sit_btn.tooltip_text = "Ngồi xuống sàn ngay tại chỗ"
 	_chat_sit_btn.pressed.connect(func(): GameStore.sit_on_floor())
-	row1.add_child(_chat_sit_btn)
+	me.add_child(_chat_sit_btn)
 
-	# Cozy Pixel-Art Reactions Strip (zero OS emojis)
-	var react_panel := PanelContainer.new()
-	react_panel.custom_minimum_size = Vector2(0, 32)
-	react_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	react_panel.add_theme_stylebox_override("panel", _px_box(COL_PANEL, 5, COL_BORDER_WOOD, 2, 6, 2, 3, 1))
-	row1.add_child(react_panel)
 	var react_h := HBoxContainer.new()
-	react_h.add_theme_constant_override("separation", 2)
-	react_panel.add_child(react_h)
+	react_h.add_theme_constant_override("separation", 0)
+	_react_strip = react_h
 	for r_item in REACTION_ITEMS:
 		var r_code := str(r_item["code"])
 		var r_icon := PixelIcons.get_colored_icon(str(r_item["icon"]))
@@ -1643,10 +1633,9 @@ func _build_chat_emote_bar() -> void:
 
 	# Profile Pill (PanelContainer — auto-sizes cleanly to avatar + player name + pixel gear)
 	var prof_pill := PanelContainer.new()
-	prof_pill.custom_minimum_size = Vector2(0, 32)
 	prof_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var prof_norm_box := _px_box(COL_PANEL, 5, COL_BORDER_WOOD, 2, 10, 4, 3, 1)
-	var prof_hov_box := _px_box(COL_BTN_WARM_HOV, 5, COL_AMBER_GLOW, 2, 10, 4, 3, 1)
+	var prof_norm_box := _px_box(COL_WELL, 4, Color("#4d3629"), 1, 8, 3, 2, 0)
+	var prof_hov_box := _px_box(Color("#38281f"), 4, COL_BORDER_LIGHT, 1, 8, 3, 2, 0)
 	prof_pill.add_theme_stylebox_override("panel", prof_norm_box)
 	prof_pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	prof_pill.tooltip_text = "Đổi nhân vật, tên, màu thẻ tên"
@@ -1675,12 +1664,13 @@ func _build_chat_emote_bar() -> void:
 
 	pb_h.add_child(_make_icon(PixelIcons.get_icon("gear", COL_AMBER_GLOW), 14))
 
-	row1.add_child(prof_pill)
+	me.add_child(prof_pill)
 
 	# Row 2: Single-Border Integrated Chat Pill (seamless borderless LineEdit inside PanelContainer)
 	var chat_pill := PanelContainer.new()
-	chat_pill.add_theme_stylebox_override("panel", _px_panel(COL_WELL, COL_BORDER_WOOD, 8, 5, 6))
-	_chat_bar.add_child(chat_pill)
+	chat_pill.custom_minimum_size = Vector2(0, HUD_HEIGHT)
+	chat_pill.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 8, 4, 5))
+	chat_col.add_child(chat_pill)
 	var ch_h := HBoxContainer.new()
 	ch_h.add_theme_constant_override("separation", 6)
 	chat_pill.add_child(ch_h)
@@ -1695,6 +1685,7 @@ func _build_chat_emote_bar() -> void:
 	_chat_input = LineEdit.new()
 	_chat_input.placeholder_text = "Nhắn cho cả phòng..."
 	_chat_input.max_length = 140
+	_chat_input.custom_minimum_size = Vector2(190, 0)
 	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chat_input.add_theme_font_size_override("font_size", 12)
 	_chat_input.add_theme_color_override("font_color", COL_TEXT)
@@ -1704,6 +1695,7 @@ func _build_chat_emote_bar() -> void:
 	_chat_input.add_theme_stylebox_override("focus", _px_box(Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, 4, 4, 0, 0))
 	_chat_input.text_submitted.connect(func(txt: String): _submit_chat(txt))
 	ch_h.add_child(_chat_input)
+	ch_h.add_child(react_h)
 
 	var send_b := _icon_btn(PixelIcons.get_icon("send", Color("#1f130d")), "Gửi tin nhắn", COL_AMBER, COL_AMBER_HOVER, Color("#784218"), 28, 15)
 	send_b.pressed.connect(func(): _submit_chat(_chat_input.text))
@@ -1719,6 +1711,7 @@ func _submit_chat(txt: String) -> void:
 
 func _build_zoom_pill() -> void:
 	_zoom_pill = PanelContainer.new()
+	_zoom_pill.custom_minimum_size = Vector2(0, HUD_HEIGHT)
 	_zoom_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_zoom_pill.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 8, 4, 5))
 	_bottom_left.add_child(_zoom_pill)
@@ -1966,7 +1959,7 @@ func _build_profile_modal() -> void:
 	_profile_preview_badge.add_child(_profile_preview_name)
 
 	_profile_preview_tex = TextureRect.new()
-	_profile_preview_tex.custom_minimum_size = Vector2(150, 176)
+	_profile_preview_tex.custom_minimum_size = Vector2(180, 240)
 	_profile_preview_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_profile_preview_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage_center.add_child(_profile_preview_tex)
@@ -1985,69 +1978,28 @@ func _build_profile_modal() -> void:
 	right_v.add_theme_constant_override("separation", 10)
 	cols.add_child(right_v)
 
-	right_v.add_child(_lbl("Dáng nhân vật", 11, COL_TEXT_SUB))
-	var skin_grid := GridContainer.new()
-	skin_grid.columns = 6
-	skin_grid.add_theme_constant_override("h_separation", 6)
-	skin_grid.add_theme_constant_override("v_separation", 6)
-	right_v.add_child(skin_grid)
-	for skin in GameData.CHARACTER_SKINS:
-		var sid := str(skin["id"])
-		var sb := _btn("", COL_WELL, COL_BTN_WARM_HOV)
-		sb.custom_minimum_size = Vector2(72, 78)
-		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sb.pressed.connect(func():
-			_draft_avatar["base"] = sid
+	var part_tabs := HBoxContainer.new()
+	part_tabs.add_theme_constant_override("separation", 4)
+	right_v.add_child(part_tabs)
+	var page_box := MarginContainer.new() # các thẻ chồng cùng chỗ nên bảng không đổi cỡ khi chuyển thẻ
+	right_v.add_child(page_box)
+	for part in GameData.AVATAR_PARTS:
+		var key := str(part["key"])
+		var tab := _btn(str(part["label"]), COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 8, 5, 12)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.pressed.connect(func():
+			_part_tab = key
 			_refresh_profile_controls()
 		)
-		var sv_box := VBoxContainer.new()
-		sv_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
-		sv_box.add_theme_constant_override("separation", 2)
-		sv_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sb.add_child(sv_box)
-		var av := TextureRect.new()
-		av.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		av.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		av.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		av.texture = GameData.get_texture("res://sprites/characters/%s/avatar.png" % sid)
-		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sv_box.add_child(av)
-		var sn := _lbl(str(skin["name"]), 11, COL_TEXT)
-		sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sv_box.add_child(sn)
-		skin_grid.add_child(sb)
-		_profile_skin_btns[sid] = sb
+		part_tabs.add_child(tab)
+		_part_tab_btns[key] = tab
+		_part_pages[key] = _build_part_page(part)
+		page_box.add_child(_part_pages[key])
 
-	var color_hdr := HBoxContainer.new()
-	right_v.add_child(color_hdr)
-	var color_lbl := _lbl("Màu sắc", 11, COL_TEXT_SUB)
-	color_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	color_hdr.add_child(color_lbl)
-	var rand_b := _btn("Ngẫu nhiên", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 8, 3, 11, COL_TEXT_GOLD, PixelIcons.get_icon("shuffle", COL_AMBER_GLOW), 13)
+	var rand_b := _btn("Ngẫu nhiên", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 4, 12, COL_TEXT_GOLD, PixelIcons.get_icon("shuffle", COL_AMBER_GLOW), 13)
+	rand_b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	rand_b.pressed.connect(_randomize_avatar)
-	color_hdr.add_child(rand_b)
-
-	var color_grid := GridContainer.new()
-	color_grid.columns = 2
-	color_grid.add_theme_constant_override("h_separation", 12)
-	color_grid.add_theme_constant_override("v_separation", 6)
-	right_v.add_child(color_grid)
-	for part in GameData.AVATAR_COLORS:
-		var key := str(part["key"])
-		color_grid.add_child(_lbl(str(part["label"]), 11, COL_TEXT))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		color_grid.add_child(row)
-		_profile_part_btns[key] = {}
-		for color in ["original"] + part["colors"]:
-			var cb := _btn("Gốc" if color == "original" else "", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 8, 1, 10)
-			cb.custom_minimum_size = Vector2(26, 24)
-			cb.pressed.connect(func():
-				_draft_avatar[key] = color
-				_refresh_profile_controls()
-			)
-			row.add_child(cb)
-			_profile_part_btns[key][color] = cb
+	right_v.add_child(rand_b)
 
 	right_v.add_child(_make_divider(false))
 
@@ -2089,6 +2041,55 @@ func _build_profile_modal() -> void:
 	_profile_submit_btn.pressed.connect(_save_profile)
 	_profile_submit_btn.size_flags_vertical = Control.SIZE_SHRINK_END
 	foot_row.add_child(_profile_submit_btn)
+
+
+## Một thẻ của bảng nhân vật: các món để chọn (xem trước ngay trên nhân vật của mình), rồi hàng màu.
+func _build_part_page(part: Dictionary) -> Control:
+	var key := str(part["key"])
+	var page := VBoxContainer.new()
+	page.custom_minimum_size = Vector2(486, 300)
+	page.add_theme_constant_override("separation", 10)
+	if part.has("options"):
+		_part_option_btns[key] = {}
+		var grid := GridContainer.new()
+		grid.columns = 4
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 6)
+		page.add_child(grid)
+		for id in part["options"]:
+			var b := _btn("", COL_WELL, COL_BTN_WARM_HOV)
+			b.custom_minimum_size = Vector2(117, 108)
+			b.tooltip_text = str(part["options"][id])
+			b.pressed.connect(func():
+				_draft_avatar[key] = id
+				_refresh_profile_controls()
+			)
+			var pic := TextureRect.new()
+			pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(pic)
+			grid.add_child(b)
+			_part_option_btns[key][id] = b
+	if part.has("colorKey"):
+		var ckey := str(part["colorKey"])
+		page.add_child(_lbl("Màu " + str(part["label"]).to_lower(), 11, COL_TEXT_SUB))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 7)
+		row.add_theme_constant_override("v_separation", 7)
+		page.add_child(row)
+		_profile_part_btns[ckey] = {}
+		for color in part["colors"]:
+			var cb := _btn("", Color(color), Color(color))
+			cb.custom_minimum_size = Vector2(30, 28)
+			cb.pressed.connect(func():
+				_draft_avatar[ckey] = color
+				_refresh_profile_controls()
+			)
+			row.add_child(cb)
+			_profile_part_btns[ckey][color] = cb
+	return page
 
 
 func _build_toast_banner() -> void:
@@ -2297,8 +2298,7 @@ func _refresh_lobby() -> void:
 	_lobby_user_name.text = "Chào %s, %s" % [part, str(u.get("name", "Khách"))]
 	_lobby_user_sub.text = "Bạn đang vào với tư cách khách" if bool(u.get("isGuest", true)) else str(u.get("email", ""))
 
-	var outfit := str(GameStore.local_player.get("outfit", "c1"))
-	_set_player_avatar_texture(_lobby_user_avatar, outfit, GameStore.local_player.get("customAvatar"))
+	_lobby_user_avatar.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(GameStore.local_player), "avatar")
 
 	var n := GameStore.general_players_count
 	_lobby_online_dot.visible = n > 0
@@ -2321,7 +2321,7 @@ func _refresh_copy_button_icon() -> void:
 
 func _refresh_game_hud() -> void:
 	var is_mini := GameStore.mini_mode
-	_topbar_panel.visible = not is_mini
+	_topbar.visible = not is_mini
 	_mini_topbar_panel.visible = is_mini
 
 	var rem := int(GameStore.pomodoro.get("remainingSec", 25 * 60))
@@ -2405,6 +2405,7 @@ func _refresh_game_hud() -> void:
 	_focus_panel.visible = GameStore.show_focus_panel and not is_mini and not GameStore.build_mode
 	_build_dock.visible = GameStore.build_mode
 	_audio_modal.visible = GameStore.show_audio_mixer
+	_zoom_pill.visible = not (GameStore.show_audio_mixer and GameStore.mini_mode) # cửa sổ mini không đủ chỗ cho cả hai
 	_chat_bar.visible = not GameStore.build_mode and not is_mini
 
 	_refresh_pomodoro()
@@ -2771,30 +2772,25 @@ func _refresh_chat_controls() -> void:
 	_chat_sit_btn.icon = PixelIcons.get_icon("stand" if is_sitting else "sit", Color("#1f130d") if is_sitting else COL_AMBER_GLOW)
 	_style_btn(
 		_chat_sit_btn,
-		COL_AMBER if is_sitting else COL_PANEL,
+		COL_AMBER if is_sitting else COL_BTN_WARM,
 		COL_AMBER_HOVER if is_sitting else COL_BTN_WARM_HOV,
-		5,
-		Color("#784218") if is_sitting else COL_BORDER_WOOD,
-		2,
+		4,
+		Color("#784218") if is_sitting else Color("#593e2e"),
+		1,
 		10,
 		5,
 		Color("#1f130d") if is_sitting else COL_TEXT
 	)
 	_chat_profile_name.text = str(GameStore.local_player.get("name", "Người chơi"))
-	var outfit := str(GameStore.local_player.get("outfit", "c1"))
-	_set_player_avatar_texture(_chat_profile_avatar, outfit, GameStore.local_player.get("customAvatar"))
+	_chat_profile_avatar.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(GameStore.local_player), "avatar")
 	_update_chat_bar_layout()
 
 
 func _update_chat_bar_layout() -> void:
 	if _chat_bar == null or not is_instance_valid(_chat_bar):
 		return
-	var needed_w := maxf(430.0, _chat_bar.get_combined_minimum_size().x)
-	var max_w := maxf(300.0, _root.size.x - 32.0)
-	var final_w := minf(needed_w, max_w)
-	_chat_bar.offset_left = - (final_w + 16.0)
-	_chat_bar.offset_right = -16.0
-	_chat_bar.offset_bottom = -16.0
+	_react_strip.visible = _root.size.x >= 980.0 # cửa sổ hẹp thì nhường chỗ cho ô chat
+	_chat_input.custom_minimum_size.x = clampf(_root.size.x * 0.17, 170.0, 300.0)
 
 
 func _refresh_chat_log() -> void:
@@ -2874,16 +2870,7 @@ func _refresh_profile_modal() -> void:
 	if not _was_profile_modal_open:
 		_was_profile_modal_open = true
 		_draft_name = str(GameStore.local_player.get("name", "Người chơi"))
-		var outfit := str(GameStore.local_player.get("outfit", "c1"))
-		_draft_avatar = GameData.DEFAULT_CUSTOM_AVATAR.duplicate()
-		if outfit == "custom":
-			var saved: Variant = GameStore.local_player.get("customAvatar")
-			if saved is Dictionary:
-				for part in GameData.AVATAR_COLORS:
-					_draft_avatar[part["key"]] = str(saved.get(part["key"], "original"))
-				_draft_avatar["base"] = AvatarRenderer.look_of(saved)
-		else:
-			_draft_avatar["base"] = outfit
+		_draft_avatar = AvatarRenderer.config_of(GameStore.local_player)
 		_draft_color = str(GameStore.local_player.get("tintColor", "#e8a856"))
 		_profile_name_input.text = _draft_name
 
@@ -2893,26 +2880,22 @@ func _refresh_profile_modal() -> void:
 	_refresh_profile_controls()
 
 
-# Không đổi màu nào thì vẫn là nhân vật có sẵn, client cũ cũng vẽ đúng.
-func _draft_outfit() -> String:
-	for part in GameData.AVATAR_COLORS:
-		if _draft_avatar[part["key"]] != "original":
-			return "custom"
-	return str(_draft_avatar["base"])
-
-
 func _refresh_profile_controls() -> void:
-	for sid in _profile_skin_btns.keys():
-		var act: bool = sid == _draft_avatar["base"]
-		_style_btn(_profile_skin_btns[sid], Color("#4f331d") if act else COL_WELL, COL_BTN_WARM_HOV, 5, COL_AMBER_GLOW if act else Color("#4d3629"), 2 if act else 1, 6, 6)
-
-	for key in _profile_part_btns.keys():
-		for color in _profile_part_btns[key].keys():
-			var act: bool = color == _draft_avatar[key]
-			if color == "original":
-				_style_btn(_profile_part_btns[key][color], Color("#4f331d") if act else COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_AMBER_GLOW if act else COL_BORDER_WOOD, 2 if act else 1, 8, 1, COL_TEXT_GOLD if act else COL_TEXT)
-			else:
-				_style_swatch(_profile_part_btns[key][color], Color(color), act)
+	for key in _part_pages:
+		_part_pages[key].visible = key == _part_tab
+		_style_btn(_part_tab_btns[key], COL_AMBER if key == _part_tab else COL_BTN_WARM, COL_AMBER_HOVER if key == _part_tab else COL_BTN_WARM_HOV, 4, Color("#784218") if key == _part_tab else Color("#4d3629"), 1, 8, 5, Color("#1f130d") if key == _part_tab else COL_TEXT_SUB)
+	for part in GameData.AVATAR_PARTS:
+		if part["key"] == _part_tab and part.has("options"):
+			for id in part["options"]:
+				var act: bool = id == _draft_avatar[_part_tab]
+				var b: Button = _part_option_btns[_part_tab][id]
+				_style_btn(b, Color("#4f331d") if act else COL_WELL, COL_BTN_WARM_HOV, 5, COL_AMBER_GLOW if act else Color("#4d3629"), 2 if act else 1, 4, 4)
+				var look := _draft_avatar.duplicate()
+				look[_part_tab] = id
+				(b.get_child(0) as TextureRect).texture = AvatarRenderer.get_texture(look, str(part["crop"]))
+	for ckey in _profile_part_btns:
+		for color in _profile_part_btns[ckey]:
+			_style_swatch(_profile_part_btns[ckey][color], Color(color), color == _draft_avatar[ckey])
 	for c_hex in _profile_color_btns.keys():
 		_style_swatch(_profile_color_btns[c_hex], Color(c_hex), c_hex == _draft_color)
 
@@ -2924,9 +2907,13 @@ func _style_swatch(b: Button, col: Color, active: bool) -> void:
 
 
 func _randomize_avatar() -> void:
-	_draft_avatar["base"] = GameData.CHARACTER_SKINS.pick_random()["id"]
-	for part in GameData.AVATAR_COLORS:
-		_draft_avatar[part["key"]] = part["colors"].pick_random()
+	for part in GameData.AVATAR_PARTS:
+		if part.has("options"):
+			_draft_avatar[part["key"]] = part["options"].keys().pick_random()
+		if part.has("colorKey"):
+			_draft_avatar[part["colorKey"]] = part["colors"].pick_random()
+	if randf() < 0.6:
+		_draft_avatar["glasses"] = "none"
 	_refresh_profile_controls()
 
 
@@ -2950,16 +2937,9 @@ func _update_profile_preview() -> void:
 	_profile_preview_name.text = clean_name if not clean_name.is_empty() else "Người chơi"
 	_profile_preview_badge.add_theme_stylebox_override("panel", _px_box(Color("#1b130f", 0.94), 4, Color.from_string(_draft_color, COL_AMBER_GLOW), 2, 10, 3, 2, 0))
 
-	var outfit := _draft_outfit()
 	var act_type := "idle" if _preview_tab == "walking" else _preview_tab
-	var resolved := GameData.resolve_iso_character_frame(outfit, PREVIEW_FACINGS[_facing_idx], act_type, _preview_tab == "walking", _walk_frame)
-	var tex: Texture2D = null
-	if outfit == "custom":
-		tex = AvatarRenderer.get_custom_avatar_texture(str(resolved["path"]).get_file().get_basename(), _draft_avatar)
-	else:
-		tex = GameData.get_texture(str(resolved["path"]))
-
-	_profile_preview_tex.texture = tex
+	var resolved := GameData.resolve_character_frame(PREVIEW_FACINGS[_facing_idx], act_type, _preview_tab == "walking", _walk_frame)
+	_profile_preview_tex.texture = AvatarRenderer.get_texture(_draft_avatar, str(resolved["frame"]))
 	_profile_preview_tex.flip_h = bool(resolved["flipX"])
 
 
@@ -2967,14 +2947,13 @@ func _save_profile() -> void:
 	var clean_name := _profile_name_input.text.strip_edges()
 	if clean_name.is_empty():
 		clean_name = "Người chơi"
-	# bỏ khóa "original": client trước 1.0.17 đọc màu trực tiếp và có sẵn mặc định khi thiếu khóa
-	var avatar := {}
-	for key in _draft_avatar.keys():
-		if _draft_avatar[key] != "original":
-			avatar[key] = _draft_avatar[key]
+	# "base" để bản game cũ vẽ được nhân vật gần giống nhất
+	var avatar := _draft_avatar.duplicate()
+	avatar["v"] = "2"
+	avatar["base"] = GameData.HAIR_TO_LEGACY[avatar["hair"]]
 	GameStore.update_local_profile({
 		"name": clean_name,
-		"outfit": _draft_outfit(),
+		"outfit": "custom",
 		"customAvatar": avatar,
 		"tintColor": _draft_color,
 	})
@@ -2994,7 +2973,7 @@ func _refresh_toast(msg: String) -> void:
 	_toast_pill.visible = not msg.is_empty()
 	_toast_label.text = msg
 	var under_topbar := GameStore.current_screen == "game" and not GameStore.show_room_modal and not GameStore.show_profile_modal
-	_toast_wrap.offset_top = 64 if under_topbar else 10
+	_toast_wrap.offset_top = HUD_MARGIN + HUD_HEIGHT + 8 if under_topbar else 10
 	if GameStore.mini_mode:
 		_toast_wrap.offset_top = _root.size.y - 100
 

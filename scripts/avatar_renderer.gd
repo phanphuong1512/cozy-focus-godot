@@ -1,77 +1,134 @@
 extends Node
 
-# Avatar tự tạo = một nhân vật có sẵn được đổi màu tóc, da, áo, quần theo mask.png.
-# mask.png và FRAMES do tools/build_characters.py tạo; thứ tự phải khớp.
-const FRAMES: Array = [
-	"idle_se", "idle_nw", "walk_se_0", "walk_se_1", "walk_se_2", "walk_se_3",
-	"walk_nw_0", "walk_nw_1", "walk_nw_2", "walk_nw_3",
-	"sit_typing_se", "sit_typing_nw", "sit_chill_se", "sit_floor_se", "avatar",
-]
-const PARTS: Array = ["", "hairColor", "skinTone", "topColor", "bottomColor"]
-const CELL_W: int = 180
+# Nhân vật = một thân người chung cộng các lớp tóc, mắt, áo, quần... do tools/build_avatar.py tách từ tranh pixel.
+# Alpha trong ảnh lớp: 255 là màu cố định, 254 - n là vùng đổi màu số n trong rig "parts".
+const DIR: String = "res://sprites/avatar/"
+const W: int = 180
+const H: int = 240
+const PART_KEYS: Dictionary = {
+	"skin": "skinTone", "hair": "hairColor", "eye": "eyeColor",
+	"top": "topColor", "bottom": "bottomColor", "shoe": "shoeColor",
+}
+# khung cắt chân dung và khung cắt quần áo cho ô chọn món
+const CROPS: Dictionary = {"avatar": Rect2i(18, 2, 140, 140), "outfit": Rect2i(30, 124, 116, 110)}
 
+var _rig: Dictionary = {}
+var _cells: Dictionary = {}
 var _tex_cache: Dictionary = {}
-var _part_lum: Dictionary = {}
 
 
-func look_of(config: Dictionary) -> String:
-	var base := str(config.get("base", ""))
-	if GameData.is_iso_character(base) and base != "custom":
-		return base
-	# avatar lưu từ bản cũ chỉ có kiểu tóc
-	return str(GameData.LEGACY_HAIR_LOOKS.get(str(config.get("hairStyle", "")), "c4"))
+func _ready() -> void:
+	_rig = JSON.parse_string(FileAccess.get_file_as_string(DIR + "rig.json"))
 
 
-func get_custom_avatar_texture(frame: String, config: Dictionary) -> Texture2D:
-	var look := look_of(config)
-	var colors: Array = PARTS.map(func(part: String) -> String: return str(config.get(part, "original")))
-	var key := "%s|%s|%s" % [look, frame, "|".join(colors)]
+## Cấu hình đầy đủ của một người chơi. Bản game cũ gửi một trong 12 nhân vật cũ (có thể kèm màu): đổi sang bộ gần giống nhất.
+func config_of(player: Dictionary) -> Dictionary:
+	var raw: Variant = player.get("customAvatar")
+	var saved: Dictionary = raw if raw is Dictionary else {}
+	var is_custom := str(player.get("outfit", "")) == "custom"
+	if is_custom and str(saved.get("v", "")) == "2":
+		return normalize(saved)
+	var base := str(player.get("outfit", ""))
+	if is_custom:
+		base = str(saved.get("base", GameData.LEGACY_HAIR_LOOKS.get(str(saved.get("hairStyle", "")), "c4")))
+	var cfg := normalize(GameData.LEGACY_AVATARS.get(base, GameData.LEGACY_AVATARS["c1"]))
+	if is_custom:
+		for key in ["hairColor", "skinTone", "topColor", "bottomColor"]:
+			if str(saved.get(key, "")).is_valid_html_color():
+				cfg[key] = str(saved[key])
+	return cfg
+
+
+## Dữ liệu tới từ người chơi khác, nên món lạ hay màu hỏng thì thay bằng mặc định.
+func normalize(raw: Dictionary) -> Dictionary:
+	var cfg := GameData.DEFAULT_AVATAR.duplicate()
+	for part in GameData.AVATAR_PARTS:
+		var key := str(part["key"])
+		if part.has("options") and part["options"].has(str(raw.get(key, ""))):
+			cfg[key] = str(raw[key])
+		var ckey := str(part.get("colorKey", ""))
+		if not ckey.is_empty() and str(raw.get(ckey, "")).is_valid_html_color():
+			cfg[ckey] = str(raw[ckey])
+	return cfg
+
+
+## frame là tên dáng trong rig, hoặc tên một khung cắt trong CROPS.
+func get_texture(cfg: Dictionary, frame: String) -> Texture2D:
+	var key := frame + "|" + "|".join(cfg.values())
 	if _tex_cache.has(key):
 		return _tex_cache[key]
-
-	var dir := "res://sprites/characters/%s/" % look
-	var img := GameData.get_image(dir + frame + ".png").duplicate() as Image
-	img.clear_mipmaps()
-	img.convert(Image.FORMAT_RGBA8)
-	var mask := GameData.get_image(dir + "mask.png")
-	var lums := _get_part_lums(look, mask)
-	var x0 := FRAMES.find(frame) * CELL_W
-
-	for y in range(img.get_height()):
-		for x in range(img.get_width()):
-			var part := _part_at(mask, x0 + x, y)
-			if part == 0 or not colors[part].begins_with("#"):
-				continue
-			var src := img.get_pixel(x, y)
-			var shade := clampf(src.get_luminance() / float(lums[part]), 0.4, 1.35)
-			var c := Color(str(colors[part])) * shade
-			img.set_pixel(x, y, Color(minf(c.r, 1.0), minf(c.g, 1.0), minf(c.b, 1.0), src.a))
-
+	var img: Image
+	if CROPS.has(frame):
+		var crop: Rect2i = CROPS[frame]
+		img = _compose(cfg, "idle_se").get_region(crop)
+	else:
+		img = _compose(cfg, frame)
 	img.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(img)
-	if _tex_cache.size() > 350:
+	if _tex_cache.size() > 400:
 		_tex_cache.clear()
+	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[key] = tex
 	return tex
 
 
-func _part_at(mask: Image, x: int, y: int) -> int:
-	return roundi(mask.get_pixel(x, y).r * 255.0 / 60.0)
+func _compose(cfg: Dictionary, frame: String) -> Image:
+	var i: int = maxi(0, (_rig["frames"] as Array).find(frame))
+	var back := int(frame.contains("nw"))
+	var off := Vector2i(int(_rig["head"][i][0]), int(_rig["head"][i][1]))
+	var hair := "head/hair_" + str(cfg["hair"])
+	var out := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
+	_put(out, _cell(cfg, hair, back, 0), off)
+	_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
+	_put(out, _cell(cfg, "body/top_" + str(cfg["top"]), i, 0))
+	_put(out, _cell(cfg, "head/skull", back, 0), off)
+	_put(out, _cell(cfg, "head/eyes_" + str(cfg["eyes"]), back, 0), off)
+	_put(out, _cell(cfg, "head/mouth_" + str(cfg["mouth"]), back, 0), off)
+	_put(out, _cell(cfg, hair, back, 1), off)
+	if str(cfg["glasses"]) != "none":
+		_put(out, _cell(cfg, "head/glasses_" + str(cfg["glasses"]), back, 0), off)
+	return out
 
 
-# Độ sáng trung bình của từng vùng ở dáng đứng, để mọi dáng đổi màu cùng một mức.
-func _get_part_lums(look: String, mask: Image) -> Array:
-	if _part_lum.has(look):
-		return _part_lum[look]
-	var idle := GameData.get_image("res://sprites/characters/%s/idle_se.png" % look)
-	var sums := [0.0, 0.0, 0.0, 0.0, 0.0]
-	var counts := [0, 0, 0, 0, 0]
-	for y in range(idle.get_height()):
-		for x in range(CELL_W):
-			var part := _part_at(mask, x, y)
-			sums[part] += idle.get_pixel(x, y).get_luminance()
-			counts[part] += 1
-	for i in range(sums.size()):
-		sums[i] = maxf(sums[i] / maxi(counts[i], 1), 0.05)
-	_part_lum[look] = sums
-	return sums
+func _put(dst: Image, cell: Dictionary, at := Vector2i.ZERO) -> void:
+	if cell["img"] != null:
+		dst.blend_rect(cell["img"], Rect2i(Vector2i.ZERO, cell["img"].get_size()), at + cell["at"])
+
+
+## Một ô của ảnh lớp, đã đổi màu và cắt sát phần có hình ("at" là chỗ đặt lại trong khung).
+func _cell(cfg: Dictionary, sheet: String, col: int, row: int) -> Dictionary:
+	var lums: Dictionary = _rig["lum"].get(sheet, {})
+	var key := "%s|%d|%d" % [sheet, col, row]
+	for part in lums:
+		key += "|" + str(cfg[PART_KEYS[part]])
+	if _cells.has(key):
+		return _cells[key]
+
+	var img := GameData.get_image(DIR + sheet + ".png").get_region(Rect2i(col * W, row * H, W, H))
+	img.convert(Image.FORMAT_RGBA8)
+	var used := img.get_used_rect()
+	if used.size == Vector2i.ZERO:
+		_cells[key] = {"img": null, "at": Vector2i.ZERO}
+		return _cells[key]
+	img = img.get_region(used)
+	var parts: Array = _rig["parts"]
+	var tints := []
+	for part in parts:
+		tints.append(Color(str(cfg[PART_KEYS[part]])) / float(lums[part]) if lums.has(part) else null)
+	var data := img.get_data()
+	for p in range(0, data.size(), 4):
+		var a := data[p + 3]
+		if a == 0 or a == 255:
+			continue
+		data[p + 3] = 255
+		var tint: Variant = tints[254 - a] if 254 - a < tints.size() else null
+		if tint == null:
+			continue
+		# giữ nguyên đậm nhạt của nét vẽ, chỉ thay màu nền
+		var lum := data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114
+		data[p] = mini(255, int(tint.r * lum * 255.0))
+		data[p + 1] = mini(255, int(tint.g * lum * 255.0))
+		data[p + 2] = mini(255, int(tint.b * lum * 255.0))
+	if _cells.size() > 900:
+		_cells.clear()
+	_cells[key] = {"img": Image.create_from_data(used.size.x, used.size.y, false, Image.FORMAT_RGBA8, data), "at": used.position}
+	return _cells[key]

@@ -1671,25 +1671,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		else:
 			vis["walk_phase"] = float(vis["walk_phase"]) + dt * 3.2
 
-		var outfit := str(player.get("outfit", "c1"))
-		var facing := str(player.get("facing", "se"))
-		var resolved := GameData.resolve_iso_character_frame(
-			outfit,
-			facing,
+		var resolved := GameData.resolve_character_frame(
+			str(player.get("facing", "se")),
 			activity,
 			is_moving,
 			int(floor(float(vis["walk_phase"])))
 		)
 		var spr: Sprite2D = vis["sprite"]
-		var tex: Texture2D = null
-		if outfit == "custom":
-			var cfg: Dictionary = player.get("customAvatar", GameData.DEFAULT_CUSTOM_AVATAR)
-			if not (cfg is Dictionary):
-				cfg = GameData.DEFAULT_CUSTOM_AVATAR
-			tex = AvatarRenderer.get_custom_avatar_texture(str(resolved["path"]).get_file().get_basename(), cfg)
-		else:
-			tex = GameData.get_texture(str(resolved["path"]))
-
+		var tex := AvatarRenderer.get_texture(AvatarRenderer.config_of(player), str(resolved["frame"]))
 		spr.texture = tex
 		if tex != null:
 			var tsz := tex.get_size()

@@ -173,7 +173,7 @@ func _init_persistent_state() -> void:
 	var saved_profile: Dictionary = _load_json(PROFILE_FILE, {
 		"name": "Người chơi",
 		"outfit": "c1",
-		"customAvatar": GameData.DEFAULT_CUSTOM_AVATAR.duplicate(true),
+		"customAvatar": {},
 		"tintColor": "#e8a856",
 	})
 	if str(saved_profile.get("name", "")) == "Kaito" or str(saved_profile.get("name", "")).strip_edges().is_empty():
@@ -181,7 +181,7 @@ func _init_persistent_state() -> void:
 		_save_json(PROFILE_FILE, saved_profile)
 
 	if not (saved_profile.get("customAvatar") is Dictionary):
-		saved_profile["customAvatar"] = GameData.DEFAULT_CUSTOM_AVATAR.duplicate(true)
+		saved_profile["customAvatar"] = {}
 
 	var default_todos: Array = [
 		{
@@ -219,7 +219,7 @@ func _init_persistent_state() -> void:
 		"id": "local-player",
 		"name": str(saved_profile.get("name", "Người chơi")),
 		"outfit": str(saved_profile.get("outfit", "c1")),
-		"customAvatar": saved_profile.get("customAvatar", GameData.DEFAULT_CUSTOM_AVATAR).duplicate(true),
+		"customAvatar": saved_profile.get("customAvatar", {}).duplicate(true),
 		"tintColor": str(saved_profile.get("tintColor", "#e8a856")),
 		"gx": 4.5,
 		"gy": 5.5,
@@ -417,7 +417,6 @@ func login_as_guest(guest_name: String = "Khách") -> void:
 		"uid": "guest_%s" % _random_id(8),
 		"name": clean_name,
 		"email": "",
-		"avatarUrl": "res://sprites/characters/c1/avatar.png",
 		"isGuest": true,
 	}
 	_save_json(AUTH_STORAGE_FILE, user)
@@ -887,7 +886,7 @@ func update_local_profile(patch: Dictionary) -> void:
 	_save_json(PROFILE_FILE, {
 		"name": local_player.get("name", "Người chơi"),
 		"outfit": local_player.get("outfit", "c1"),
-		"customAvatar": local_player.get("customAvatar", GameData.DEFAULT_CUSTOM_AVATAR),
+		"customAvatar": local_player.get("customAvatar", {}),
 		"tintColor": local_player.get("tintColor", "#e8a856"),
 	})
 	has_customized_character = true

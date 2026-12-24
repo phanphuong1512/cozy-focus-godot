@@ -34,12 +34,40 @@ const WALL_PALETTES: Dictionary = {
 	},
 }
 
-const DEFAULT_CUSTOM_AVATAR: Dictionary = {
-	"base": "c4",
-	"hairColor": "original",
-	"skinTone": "original",
-	"topColor": "original",
-	"bottomColor": "original",
+const DEFAULT_AVATAR: Dictionary = {
+	"skinTone": "#f6cdb2", "hair": "messy", "hairColor": "#2f2a33", "eyes": "round", "eyeColor": "#3a2a2a",
+	"mouth": "soft", "glasses": "none", "top": "knit", "topColor": "#e9dcc3",
+	"bottom": "slim", "bottomColor": "#2f2c36", "shoeColor": "#2c2830",
+}
+
+# Thứ tự ở đây là thứ tự thẻ trong bảng nhân vật. Món mới phải có ảnh do tools/build_avatar.py dựng.
+const AVATAR_PARTS: Array = [
+	{"key": "skin", "label": "Da", "colorKey": "skinTone", "colors": ["#fbe0cc", "#f6cdb2", "#e8b48c", "#d79a6c", "#b87a50", "#96603c", "#74472c", "#573423"]},
+	{"key": "hair", "label": "Tóc", "crop": "avatar", "options": {
+		"messy": "Rối", "part": "Rẽ ngôi", "bob": "Bob", "long": "Dài thẳng",
+	}, "colorKey": "hairColor", "colors": ["#2f2a33", "#4a2c22", "#6b3d24", "#9a5a34", "#c98d4b", "#e8c675", "#b0adb4", "#e8e2e0", "#d98a9c", "#a78bd0", "#4a68b0", "#5da583", "#b5403c"]},
+	{"key": "eyes", "label": "Mắt", "crop": "avatar", "options": {"round": "Tròn", "sparkle": "Long lanh", "smile": "Cười"}, "colorKey": "eyeColor", "colors": ["#3a2a2a", "#6b4430", "#a8703a", "#5c8a5a", "#4a7fb0", "#7a6ab0", "#8a8f98", "#b0484a"]},
+	{"key": "mouth", "label": "Miệng", "crop": "avatar", "options": {"soft": "Bình thường", "sweet": "Mỉm cười", "grin": "Cười tươi"}},
+	{"key": "glasses", "label": "Kính", "crop": "avatar", "options": {"none": "Không kính", "round": "Kính tròn"}},
+	{"key": "top", "label": "Áo", "crop": "outfit", "options": {"knit": "Áo len", "sweater": "Áo nỉ", "cardigan": "Cardigan"}, "colorKey": "topColor", "colors": ["#f4f1ec", "#e9dcc3", "#e79aa6", "#c9694f", "#d99a45", "#8fa888", "#6fa3c4", "#8f7cb8", "#39436a", "#4a4650", "#2c2a32"]},
+	{"key": "bottom", "label": "Quần", "crop": "outfit", "options": {"slim": "Quần ôm", "jogger": "Quần jogger", "skirt": "Chân váy"}, "colorKey": "bottomColor", "colors": ["#2f2c36", "#4a5470", "#6d8fae", "#55555c", "#6d7b58", "#8a6248", "#c4a888", "#d9d4cc", "#a34e4a", "#7d6a94"]},
+	{"key": "shoes", "label": "Giày", "colorKey": "shoeColor", "colors": ["#e6e2e6", "#2c2830", "#5a3a2c", "#c9694f", "#d99a45", "#7f9c7c", "#5f8cb5", "#d98a9c"]},
+]
+
+# 12 nhân vật vẽ sẵn của các bản tới 1.0.30. Người chưa cập nhật game vẫn gửi các tên này và cũng chỉ vẽ được chúng.
+const LEGACY_AVATARS: Dictionary = {
+	"c1": {},
+	"c2": {"hair": "part", "hairColor": "#6b3d24", "eyeColor": "#6b4430", "top": "sweater"},
+	"c3": {"hair": "part", "hairColor": "#e8c675", "glasses": "round"},
+	"c4": {"hair": "long", "eyes": "sparkle"},
+	"c5": {"hair": "bob", "hairColor": "#9a5a34", "eyeColor": "#6b4430"},
+	"c6": {"hair": "bob", "hairColor": "#c98d4b", "eyeColor": "#6b4430", "glasses": "round", "shoeColor": "#5a3a2c"},
+	"c7": {"hair": "messy", "hairColor": "#a78bd0", "eyeColor": "#7a6ab0", "top": "sweater", "topColor": "#8fa888", "bottom": "jogger", "bottomColor": "#c4a888", "shoeColor": "#e6e2e6"},
+	"c8": {"hair": "messy", "hairColor": "#6b3d24", "eyes": "smile", "mouth": "grin", "glasses": "round", "top": "cardigan", "topColor": "#d99a45", "bottomColor": "#4a5470", "shoeColor": "#5a3a2c"},
+	"c9": {"hair": "part", "hairColor": "#b0adb4", "mouth": "sweet", "top": "cardigan", "topColor": "#39436a", "bottom": "jogger", "bottomColor": "#55555c", "shoeColor": "#e6e2e6"},
+	"c10": {"hair": "long", "hairColor": "#9a5a34", "eyes": "sparkle", "mouth": "sweet", "top": "sweater", "topColor": "#e79aa6", "bottom": "skirt", "shoeColor": "#e6e2e6"},
+	"c11": {"hair": "long", "hairColor": "#d98a9c", "eyeColor": "#6b4430", "mouth": "sweet", "glasses": "round", "top": "cardigan", "topColor": "#c9694f", "bottom": "jogger", "bottomColor": "#c4a888", "shoeColor": "#5a3a2c"},
+	"c12": {"hair": "bob", "hairColor": "#4a68b0", "skinTone": "#e8b48c", "eyes": "smile", "mouth": "grin", "top": "cardigan", "topColor": "#6fa3c4", "bottom": "jogger", "bottomColor": "#6d7b58", "shoeColor": "#e6e2e6"},
 }
 
 # Avatar tự tạo lưu từ bản trước 1.0.17 chỉ có tên kiểu tóc.
@@ -48,32 +76,8 @@ const LEGACY_HAIR_LOOKS: Dictionary = {
 	"girl_bob": "c5", "bob": "c5", "bun": "c6", "spiky": "c3", "short": "c2", "none": "c1",
 }
 
-const AVATAR_COLORS: Array = [
-	{"key": "hairColor", "label": "Tóc", "colors": ["#2c2830", "#6b3d24", "#c48a47", "#eac46a", "#b8bcc6", "#d98a9c", "#a78bd0", "#5f9fc4", "#5da583", "#b5403c"]},
-	{"key": "skinTone", "label": "Da", "colors": ["#fbe0cc", "#f3cdb0", "#e5b88b", "#c98e5b", "#9c643c", "#6e432a"]},
-	{"key": "topColor", "label": "Áo", "colors": ["#efe3c8", "#e79aa6", "#c9694f", "#d99a45", "#7f9c7c", "#6fa3c4", "#8f7cb8", "#39436a", "#4a4650", "#f4f1ec"]},
-	{"key": "bottomColor", "label": "Quần", "colors": ["#2f2c36", "#39436a", "#5d7f9e", "#5a5f45", "#8a6248", "#c7a98a", "#7d6a94", "#a34e4a", "#d9d4cc"]},
-]
-
-const ISO_CHARACTER_IDS: Array = [
-	"custom", "c1", "c2", "c3", "c4", "c5", "c6",
-	"c7", "c8", "c9", "c10", "c11", "c12",
-]
-
-const CHARACTER_SKINS: Array = [
-	{"id": "c1", "name": "Minh"},
-	{"id": "c2", "name": "Khoa"},
-	{"id": "c3", "name": "Leo"},
-	{"id": "c4", "name": "Linh"},
-	{"id": "c5", "name": "Vy"},
-	{"id": "c6", "name": "Miu"},
-	{"id": "c7", "name": "Kaito"},
-	{"id": "c8", "name": "Bách"},
-	{"id": "c9", "name": "Sora"},
-	{"id": "c10", "name": "Na"},
-	{"id": "c11", "name": "Hân"},
-	{"id": "c12", "name": "An"},
-]
+# Kiểu tóc nào thì bản game cũ thấy nhân vật nào.
+const HAIR_TO_LEGACY: Dictionary = {"messy": "c1", "part": "c2", "bob": "c5", "long": "c4"}
 
 # mọi ảnh đồ do tools/build_furniture.py xuất ra ở cùng cỡ pixel
 const ITEM_SCALE: float = 0.3125
@@ -1194,42 +1198,17 @@ func create_personal_room_layout(room_code: String, owner_id: String = "host-loc
 	}
 
 
-func is_iso_character(outfit: String) -> bool:
-	return ISO_CHARACTER_IDS.has(outfit)
-
-
-func resolve_iso_character_frame(
-	outfit: String,
-	facing: String,
-	activity: String,
-	is_moving: bool,
-	walk_frame: int
-) -> Dictionary:
-	var safe_outfit := outfit if is_iso_character(outfit) else "c1"
-	var is_north_side := (facing == "nw" or facing == "ne" or facing == "back")
-	var flip_north := (facing == "ne")
-	var flip_south := (facing == "sw" or facing == "left")
-
-	# avatar tự phối chỉ lấy tên dáng từ đường dẫn này, ảnh do AvatarRenderer chọn
-	var base_dir := "res://sprites/characters/%s" % ("c4" if safe_outfit == "custom" else safe_outfit)
-
-	if activity == "focus_desk":
-		if is_north_side:
-			return {"path": "%s/sit_typing_nw.png" % base_dir, "flipX": flip_north}
-		return {"path": "%s/sit_typing_se.png" % base_dir, "flipX": flip_south}
-
+## Tên dáng trong bộ ảnh nhân vật, và có lật ngang không.
+func resolve_character_frame(facing: String, activity: String, is_moving: bool, walk_frame: int) -> Dictionary:
+	var north := facing in ["nw", "ne", "back"]
+	var view := "nw" if north else "se"
+	var flip := facing == "ne" if north else facing in ["sw", "left"]
 	if activity == "chill_sofa" or activity == "coffee":
-		return {"path": "%s/sit_chill_se.png" % base_dir, "flipX": flip_south}
-
+		return {"frame": "sit_chill_se", "flipX": facing in ["sw", "left"]}
 	if activity == "sit_floor":
-		return {"path": "%s/sit_floor_se.png" % base_dir, "flipX": flip_south}
-
+		return {"frame": "sit_floor_se", "flipX": facing in ["sw", "left"]}
+	if activity == "focus_desk":
+		return {"frame": "sit_typing_" + view, "flipX": flip}
 	if is_moving:
-		var idx := absi(walk_frame) % 4
-		if is_north_side:
-			return {"path": "%s/walk_nw_%d.png" % [base_dir, idx], "flipX": flip_north}
-		return {"path": "%s/walk_se_%d.png" % [base_dir, idx], "flipX": flip_south}
-
-	if is_north_side:
-		return {"path": "%s/idle_nw.png" % base_dir, "flipX": flip_north}
-	return {"path": "%s/idle_se.png" % base_dir, "flipX": flip_south}
+		return {"frame": "walk_%s_%d" % [view, absi(walk_frame) % 4], "flipX": flip}
+	return {"frame": "idle_" + view, "flipX": flip}
