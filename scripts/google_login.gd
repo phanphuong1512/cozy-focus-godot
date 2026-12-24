@@ -9,11 +9,13 @@ signal finished(user: Dictionary, error: String)
 const PORT := 38417
 const MAX_REQUEST := 16384
 const PAGE := """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Cozy Focus Room</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px/1.5 Nunito,system-ui,sans-serif;background:#1b130f;color:#f7ebd9;text-align:center}h1{font-size:30px;margin:0 0 6px}p{margin:0;color:#cfb89e}</style></head>
-<body><main role="status"><h1 id="t">Đang quay lại game...</h1><p id="d"></p></main><script>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px/1.5 Nunito,system-ui,sans-serif;background:#1b130f;color:#f7ebd9;text-align:center}h1{font-size:30px;margin:0 0 6px}p{margin:0;color:#cfb89e}button{margin-top:22px;padding:12px 28px;font:inherit;font-weight:700;color:#1f130d;background:#d9843b;border:0;border-bottom:3px solid #784218;border-radius:6px;cursor:pointer}button:hover{background:#e89a50}button:focus-visible{outline:3px solid #f4c274;outline-offset:3px}</style></head>
+<body><main role="status"><h1 id="t">Đang quay lại game...</h1><p id="d"></p><button id="b" hidden>Mở game</button></main><script>
 const q=location.hash.slice(1);history.replaceState(null,'','/');
 const show=(t,d)=>{document.getElementById('t').textContent=t;document.getElementById('d').textContent=d};
-if(q)fetch('/token',{method:'POST',body:q}).then(r=>{if(!r.ok)throw 0;show('Xong rồi!','Đóng tab này và quay lại Cozy Focus Room.')}).catch(()=>show('Chưa đăng nhập được','Quay lại game và bấm đăng nhập lần nữa.'));
+const b=document.getElementById('b');
+b.onclick=()=>fetch('/open',{method:'POST',body:q}).then(r=>{if(!r.ok)throw 0;window.close();show('Game đã mở','Bạn có thể đóng tab này.')}).catch(()=>show('Không gọi được game','Hãy mở lại cửa sổ Cozy Focus Room trên thanh tác vụ.'));
+if(q)fetch('/token',{method:'POST',body:q}).then(r=>{if(!r.ok)throw 0;b.hidden=false;show('Xong rồi!','Bạn có thể đóng tab này và quay lại game.')}).catch(()=>show('Chưa đăng nhập được','Quay lại game và bấm đăng nhập lần nữa.'));
 else show('Không có gì ở đây','Hãy bấm đăng nhập trong game.');
 </script></body></html>"""
 
@@ -21,6 +23,7 @@ var _server := TCPServer.new()
 var _conns: Array = [] # [StreamPeerTCP, PackedByteArray]
 var _http := HTTPRequest.new()
 var _state := ""
+var _done_state := "" # phiên vừa xong, để nút "Mở game" trên trang còn dùng được
 
 
 func _ready() -> void:
@@ -41,6 +44,7 @@ func start(state: String) -> bool:
 
 func stop() -> void:
 	_state = ""
+	_done_state = ""
 	_http.cancel_request()
 	_server.stop()
 	_conns.clear()
@@ -95,10 +99,15 @@ func _answer(peer: StreamPeerTCP, request_line: String, body: String) -> void:
 	var status := "200 OK"
 	var token := ""
 	var cancelled := false
-	if request_line.begins_with("POST /token "):
-		var form := {}
-		for pair in body.split("&"):
-			form[pair.get_slice("=", 0)] = pair.get_slice("=", 1).uri_decode()
+	var form := {}
+	for pair in body.split("&"):
+		form[pair.get_slice("=", 0)] = pair.get_slice("=", 1).uri_decode()
+	if request_line.begins_with("POST /open "):
+		if _done_state.is_empty() or form.get("state", "") != _done_state:
+			status = "400 Bad Request"
+		else:
+			_raise_window()
+	elif request_line.begins_with("POST /token "):
 		# state khớp mới là phiên do game này mở
 		if _state.is_empty() or form.get("state", "") != _state:
 			status = "400 Bad Request"
@@ -144,10 +153,24 @@ func _call(url: String, post := "") -> Dictionary:
 
 
 func _finish(user: Dictionary, error: String) -> void:
-	# để trình duyệt nhận xong trang rồi mới đóng cổng
+	# giữ cổng thêm một phút cho nút "Mở game"
+	var done := _state
 	_state = ""
+	_done_state = done
+	_raise_window()
 	finished.emit(user, error)
-	get_tree().create_timer(1.0).timeout.connect(func():
-		if _state.is_empty():
+	get_tree().create_timer(60.0).timeout.connect(func():
+		if _done_state == done:
 			stop()
 	)
+
+
+## Windows thường chỉ nháy thanh tác vụ khi app tự đòi lên trước, nên bật rồi tắt "luôn ở trên" để cửa sổ thật sự nổi lên.
+func _raise_window() -> void:
+	var w := get_window()
+	if w.mode == Window.MODE_MINIMIZED:
+		w.mode = Window.MODE_WINDOWED if GameStore.mini_mode else Window.MODE_MAXIMIZED # như lúc mở game
+	if not w.always_on_top:
+		w.always_on_top = true
+		w.always_on_top = false
+	w.grab_focus()
