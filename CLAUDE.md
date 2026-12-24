@@ -1,4 +1,4 @@
-# Gác Sách (Godot client)
+# Deskmates (Godot client)
 
 Tên cũ là Cozy Focus Room. `config/name` và `cozy-focus-room.app` giữ nguyên (thư mục `user://`, updater của máy Mac); tên hiển thị đặt ở `config/name_localized` và `get_window().title`.
 

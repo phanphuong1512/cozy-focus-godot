@@ -33,7 +33,7 @@ def dmg_background() -> None:
     im = Image.blend(im, Image.new("RGB", im.size, (33, 23, 18)), 0.62)
     d = ImageDraw.Draw(im)
     text = lambda y, s, f, c: d.text((320 * k, y * k), s, font=f, fill=c, anchor="mm")
-    text(48, "Kéo Gác Sách vào thư mục Applications", font(24 * k, 800), "#fff3dc")
+    text(48, "Kéo Deskmates vào thư mục Applications", font(24 * k, 800), "#fff3dc")
     text(80, "Xong thì mở game từ Applications hoặc Launchpad", font(14 * k, 600), "#e3c9a6")
     # nền trung tính để tên icon đọc được cả khi macOS vẽ chữ đen lẫn chữ trắng
     for x in (170, 470):

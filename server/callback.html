@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đăng nhập Gác Sách</title>
+<title>Đăng nhập Deskmates</title>
 <style>
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #1b130f; color: #f7ebd9; }
 main { max-width: 400px; margin: 16px; padding: 32px; text-align: center; background: #2b1f18; border: 2px solid #78553d; border-radius: 8px; }
@@ -32,7 +32,7 @@ p { margin: 0; line-height: 1.5; color: #cfb89e; }
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
-    show('Đăng nhập thành công!', 'Bạn có thể đóng tab này và quay lại Gác Sách.');
+    show('Đăng nhập thành công!', 'Bạn có thể đóng tab này và quay lại Deskmates.');
   } catch (err) {
     show('Đăng nhập thất bại', err.message || 'Hãy quay lại game và thử lại.');
   }

@@ -675,7 +675,7 @@ func _build_login_screen() -> void:
 	var logo := _make_icon(GameData.get_texture("res://icon.png"), 120)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	vbox.add_child(logo)
-	vbox.add_child(_title("Gác Sách", 56))
+	vbox.add_child(_title("Deskmates", 56))
 	vbox.add_child(_lbl("Học cùng bạn bè trong một căn phòng ấm, hoặc yên tĩnh trong phòng của riêng mình.", 15, COL_TEXT_SUB, true))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 10)

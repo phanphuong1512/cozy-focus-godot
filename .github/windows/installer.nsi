@@ -5,14 +5,14 @@ ManifestDPIAware true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
-!define APP "Gác Sách"
-!define EXE "GacSach.exe"
+!define APP "Deskmates"
+!define EXE "Deskmates.exe"
 !define OLD "Cozy Focus Room" ; tên game tới bản 1.0.39
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CozyFocusRoom"
 
 Name "${APP}"
 OutFile "${OUT_FILE}"
-InstallDir "$LOCALAPPDATA\Programs\GacSach"
+InstallDir "$LOCALAPPDATA\Programs\Deskmates"
 InstallDirRegKey HKCU "${UNINST}" "InstallLocation"
 BrandingText "${APP} ${VERSION}"
 VIProductVersion "${VERSION}.0"

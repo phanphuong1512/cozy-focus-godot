@@ -12,8 +12,8 @@ config_version=5
 
 config/name="cozy-focus-room"
 config/name_localized={
-"en": "Gác Sách",
-"vi": "Gác Sách"
+"en": "Deskmates",
+"vi": "Deskmates"
 }
 config/version="1.0.14"
 run/main_scene="res://node_2d.tscn"

@@ -48,7 +48,7 @@ def cover() -> Image.Image:
     icon = Image.open(ROOT / "icon.png").resize((200, 200), Image.LANCZOS)
     im.paste(icon, (84, 140), icon)
     d = ImageDraw.Draw(im)
-    d.text((92, 340), "Gác Sách", font=font("Handjet.ttf", 176, 800), fill="#fff3dc")
+    d.text((92, 340), "Deskmates", font=font("Handjet.ttf", 176, 800), fill="#fff3dc")
     d.text((96, 545), "Phòng học chung ấm cúng", font=font("Nunito.ttf", 36, 600), fill="#e3c9a6")
     return im
 

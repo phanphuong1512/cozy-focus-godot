@@ -9,7 +9,7 @@ ditto -x -k "$zip" "$tmp"
 app="$(ls -d "$tmp"/*.app)"
 for l in en vi; do
   mkdir -p "$app/Contents/Resources/$l.lproj"
-  printf '"CFBundleDisplayName" = "Gác Sách";\n"CFBundleName" = "Gác Sách";\n' > "$app/Contents/Resources/$l.lproj/InfoPlist.strings"
+  printf '"CFBundleDisplayName" = "Deskmates";\n"CFBundleName" = "Deskmates";\n' > "$app/Contents/Resources/$l.lproj/InfoPlist.strings"
 done
 plutil -replace LSHasLocalizedDisplayName -bool YES "$app/Contents/Info.plist"
 # sửa nội dung app làm hỏng chữ ký, nên ký lại và giữ nguyên quyền cũ
