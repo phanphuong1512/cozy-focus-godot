@@ -108,6 +108,7 @@ var _oauth_state: String = ""
 var _oauth_started_ms: int = 0
 var _oauth_poll_timer: Timer
 var _oauth_http: HTTPRequest
+var _google_login: GoogleLogin
 var _lobby_poll_timer: Timer
 var _lobby_http: HTTPRequest
 var _update_checking: bool = false
@@ -259,6 +260,10 @@ func _setup_timers_and_http() -> void:
 	_pomodoro_timer.autostart = true
 	_pomodoro_timer.timeout.connect(tick_pomodoro)
 	add_child(_pomodoro_timer)
+
+	_google_login = GoogleLogin.new()
+	_google_login.finished.connect(_on_google_login_finished)
+	add_child(_google_login)
 
 	_oauth_http = HTTPRequest.new()
 	_oauth_http.request_completed.connect(_on_oauth_poll_completed)
@@ -446,11 +451,13 @@ func start_google_login() -> void:
 	auth_error = ""
 	_oauth_state = "%d_%s" % [now_ms(), _random_id(8)]
 	_oauth_started_ms = now_ms()
-	var start_url := "%s/auth/google/start?state=%s" % [GameData.SERVER_URL, _oauth_state.uri_encode()]
+	var local := _google_login.start(_oauth_state)
+	# cổng trên máy bị chiếm thì đi đường cũ qua máy chủ
+	var start_url := _google_login.auth_url() if local else "%s/auth/google/start?state=%s" % [GameData.SERVER_URL, _oauth_state.uri_encode()]
 	var err := OS.shell_open(start_url)
 	if err != OK:
+		cancel_google_login()
 		auth_error = "Không thể mở trình duyệt để đăng nhập Google."
-		is_waiting_google = false
 		auth_changed.emit()
 		return
 	is_waiting_google = true
@@ -461,7 +468,20 @@ func start_google_login() -> void:
 func cancel_google_login() -> void:
 	is_waiting_google = false
 	_oauth_poll_timer.stop()
+	if not _oauth_state.is_empty():
+		_oauth_state = ""
+		_google_login.stop()
 	auth_changed.emit()
+
+
+func _on_google_login_finished(google_user: Dictionary, error: String) -> void:
+	_oauth_state = "" # GoogleLogin tự đóng cổng sau khi trình duyệt nhận xong trang
+	cancel_google_login()
+	if error.is_empty():
+		login_with_user(google_user)
+	else:
+		auth_error = error
+		auth_changed.emit()
 
 
 func _on_oauth_poll_tick() -> void:
@@ -473,7 +493,7 @@ func _on_oauth_poll_tick() -> void:
 		auth_error = "Hết thời gian chờ đăng nhập Google. Vui lòng thử lại."
 		auth_changed.emit()
 		return
-	if _oauth_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+	if _google_login.is_processing() or _oauth_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
 	var url := "%s/api/auth/google/status?state=%s" % [GameData.SERVER_URL, _oauth_state.uri_encode()]
 	_oauth_http.request(url)
