@@ -12,6 +12,10 @@ CI SHALL phát hành bản macOS và Windows cùng `latest.json` cho mỗi push 
 - **WHEN** commit mới nhất chứa `[skip release]`
 - **THEN** không có bản phát hành nào được tạo
 
+#### Scenario: Một hệ điều hành dựng chậm
+- **WHEN** bản Windows xong mà bản macOS còn chờ
+- **THEN** bản Windows được phát hành ngay, bản macOS được thêm vào cùng phiên bản khi xong
+
 ### Requirement: Kiểm tra bản mới
 App SHALL kiểm tra `latest.json` sau khi khởi động, mỗi 60 giây và khi cửa sổ được focus, và SHALL chỉ báo khi phiên bản từ xa lớn hơn phiên bản đang chạy.
 

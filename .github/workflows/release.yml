@@ -198,83 +198,10 @@ jobs:
               --repo "$GITHUB_REPOSITORY" --clobber
           fi
 
-  publish-release:
-    needs: [prepare-release, build-and-release]
-    if: needs.prepare-release.outputs.should_release == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Generate latest.json & publish GitHub Release
+      - name: Publish release with the builds finished so far
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare-release.outputs.tag }}
           VERSION: ${{ needs.prepare-release.outputs.version }}
-        run: |
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,body > release_info.json
-
-          python3 - <<'PY'
-          import json, os, datetime, urllib.parse
-
-          with open("release_info.json", "r", encoding="utf-8") as f:
-              info = json.load(f)
-
-          assets = info.get("assets", [])
-          repo = os.environ["GITHUB_REPOSITORY"]
-          tag = os.environ["TAG"]
-          version = os.environ["VERSION"]
-
-          def find_asset(suffix):
-              for a in assets:
-                  if a.get("name", "").endswith(suffix):
-                      return a["name"]
-              return None
-
-          def dl_url(name):
-              return f"https://github.com/{repo}/releases/download/{tag}/{urllib.parse.quote(name)}"
-
-          mac_zip = find_asset("_macos.app.zip")
-          win_exe = find_asset("_windows_x64.exe")
-          if not mac_zip:
-              raise RuntimeError("Missing macOS updater archive (_macos.app.zip)")
-          if not win_exe:
-              raise RuntimeError("Missing Windows executable (_windows_x64.exe)")
-
-          latest = {
-              "version": version,
-              "notes": (info.get("body") or "").strip() or f"Cozy Focus Room v{version}",
-              "pub_date": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-              "platforms": {
-                  "macos-universal": {"url": dl_url(mac_zip)},
-                  "darwin-aarch64": {"url": dl_url(mac_zip)},
-                  "darwin-x86_64": {"url": dl_url(mac_zip)},
-                  "windows-x86_64": {"url": dl_url(win_exe)},
-              },
-          }
-
-          with open("latest.json", "w", encoding="utf-8") as f:
-              json.dump(latest, f, ensure_ascii=False, indent=2)
-              f.write("\n")
-
-          print("Generated latest.json:")
-          print(json.dumps(latest, ensure_ascii=False, indent=2))
-          PY
-
-          gh release upload "$TAG" latest.json --repo "$GITHUB_REPOSITORY" --clobber
-
-          BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
-          ORIGINAL_BODY="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body)"
-          {
-            echo "### Cài đặt Cozy Focus Room (Godot Edition)"
-            echo ""
-            echo "| Hệ điều hành | File tải về | Mô tả |"
-            echo "| :--- | :--- | :--- |"
-            echo "| **macOS** | [CozyFocusRoom_${VERSION}_universal.dmg]($BASE/CozyFocusRoom_${VERSION}_universal.dmg) | Bộ cài đặt kéo thả cho macOS (Apple Silicon & Intel) |"
-            echo "| **Windows** | [CozyFocusRoom_${VERSION}_windows_x64.exe]($BASE/CozyFocusRoom_${VERSION}_windows_x64.exe) | File chạy trực tiếp cho Windows 10/11 (64-bit) |"
-            echo ""
-            echo "*Lưu ý: Các tệp \`_macos.app.zip\` và \`latest.json\` phục vụ cơ chế tự động cập nhật trong game.*"
-            echo ""
-            echo "#### Ghi chú phát hành"
-            echo ""
-            echo "$ORIGINAL_BODY"
-          } > release_notes.md
-
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release_notes.md --draft=false --latest
+        run: python3 .github/scripts/publish_release.py

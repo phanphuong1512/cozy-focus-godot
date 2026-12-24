@@ -30,7 +30,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 
 ## Dễ sai
 
-- **Push lên `main` là phát hành cho người dùng thật**, app đã cài sẽ tự báo cập nhật. Dùng `[skip release]` trong commit nếu không muốn; xem `paths-ignore` trong `release.yml`.
+- **Push lên `main` là phát hành cho người dùng thật**, app đã cài sẽ tự báo cập nhật. Dùng `[skip release]` trong commit nếu không muốn; xem `paths-ignore` trong `release.yml`. Windows và macOS phát hành riêng, bản nào dựng xong trước lên trước (`.github/scripts/publish_release.py`).
 - Backend nằm ở `server/` (Node, Socket.IO, Postgres). Repo `cozy-focus-room` cũ đã bỏ, đừng lấy code từ đó. App đã cài không cập nhật cùng lúc với server, nên đổi event hay payload phải chạy được với cả bản client trước.
 - Server thật chạy trên Render (`render.yaml`, tự deploy khi push `main`), dữ liệu ở Neon (`server/neon.ts`). `npm run start:neon` nối thẳng vào database thật.
 - `hostId`, `ownerUid`, `ownerGoogleUid` trong layout đã lưu là bí mật. Chỉ gửi layout ra ngoài qua `layoutFor()` trong `server/rooms.js`.
