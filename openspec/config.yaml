@@ -4,12 +4,12 @@ skillsScope: project
 context: |
   Viết mọi artifact bằng tiếng Việt; giữ nguyên tiêu đề mà OpenSpec cần
   (Requirement, Scenario, WHEN, THEN) và từ khóa SHALL/MUST.
-  Backend (Socket.IO + PostgreSQL trên Railway) nằm ở repo khác và dùng chung với bản web:
-  đổi tên event, payload hoặc cấu trúc layout là thay đổi hai phía.
+  Backend nằm trong server/. App đã cài cập nhật chậm hơn server, nên thay đổi giao thức
+  phải tương thích với bản client trước đó.
   Bản phát hành chỉ có macOS và Windows. Mỗi push lên main phát hành cho toàn bộ người dùng.
 
 rules:
   proposal:
-    - Nêu rõ phần ngoài phạm vi, và có cần sửa backend hay không.
+    - Nêu rõ phần ngoài phạm vi, và có đổi giao thức client-server hay không.
   tasks:
     - Task cuối luôn là kiểm chứng theo mục "Lệnh" trong CLAUDE.md.

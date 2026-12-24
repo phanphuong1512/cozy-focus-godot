@@ -40,3 +40,10 @@ Client SHALL gửi vị trí khi đang di chuyển không dày hơn mỗi 45 ms,
 #### Scenario: Dừng lại
 - **WHEN** người chơi ngừng di chuyển
 - **THEN** client gửi ngay `player:update` với `isMoving` là false
+
+### Requirement: Bị mời ra khỏi phòng
+Client SHALL về sảnh và không tự vào lại phòng khi bị mời ra.
+
+#### Scenario: Chủ phòng mời ra
+- **WHEN** client nhận `room:kicked`
+- **THEN** màn hình chuyển về sảnh và hiện lý do

@@ -113,9 +113,6 @@ var _update_check_http: HTTPRequest
 var _update_download_http: HTTPRequest
 var _update_check_timer: Timer
 var _update_download_path: String = ""
-var _reclaim_http: HTTPRequest
-var _reclaim_pending: bool = false
-var _last_reclaim_room: String = ""
 
 
 func now_ms() -> int:
@@ -294,11 +291,6 @@ func _setup_timers_and_http() -> void:
 	_update_check_timer.autostart = true
 	_update_check_timer.timeout.connect(check_for_updates)
 	add_child(_update_check_timer)
-
-	_reclaim_http = HTTPRequest.new()
-	_reclaim_http.timeout = 8.0
-	_reclaim_http.request_completed.connect(_on_reclaim_http_completed)
-	add_child(_reclaim_http)
 
 	if DisplayServer.get_name() != "headless":
 		get_tree().create_timer(2.5).timeout.connect(check_for_updates)
@@ -557,14 +549,7 @@ func _handle_engine_io_packet(pkt: String) -> void:
 		_had_connection = true
 		_warned_offline = false
 		if current_screen == "game":
-			var clean := room_code
-			var is_personal := _is_personal_code(clean)
-			emit_socket("room:join", {
-				"roomCode": clean,
-				"hostKey": host_key,
-				"player": local_player,
-				"isPersonal": is_personal,
-			})
+			_emit_join()
 		state_changed.emit()
 		return
 	if pkt.begins_with("41"):
@@ -610,7 +595,6 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 			layout_changed.emit()
 			players_changed.emit()
 			state_changed.emit()
-			_check_and_reclaim_ghost_or_personal_host()
 
 		"player:joined":
 			if data is Dictionary and data.get("player") is Dictionary:
@@ -706,6 +690,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 			var reason := "Bạn đã được chủ phòng mời ra khỏi phòng"
 			if data is Dictionary and not str(data.get("reason", "")).is_empty():
 				reason = str(data["reason"])
+			leave_room_to_lobby()
 			show_toast(reason)
 
 		"room:toast":
@@ -719,23 +704,6 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 
 func _is_personal_code(code: String) -> bool:
 	return code.begins_with("ROOM_") or code.begins_with("MY_") or code.begins_with("P_")
-
-
-func get_my_personal_room_code() -> String:
-	if user.is_empty() or bool(user.get("isGuest", true)):
-		return ""
-	var uid := str(user.get("uid", "")).strip_edges()
-	if uid.is_empty():
-		return ""
-	var regex := RegEx.new()
-	regex.compile("[^a-zA-Z0-9]")
-	var clean_uid := regex.sub(uid, "", true)
-	if clean_uid.length() > 8:
-		clean_uid = clean_uid.substr(clean_uid.length() - 8)
-	clean_uid = clean_uid.to_upper()
-	if clean_uid.is_empty():
-		return ""
-	return "ROOM_%s" % clean_uid
 
 
 func show_toast(msg: String) -> void:
@@ -774,12 +742,7 @@ func init_network(target_room: String = "") -> void:
 
 	if _socket_connected:
 		if current_screen == "game":
-			emit_socket("room:join", {
-				"roomCode": clean,
-				"hostKey": host_key,
-				"player": local_player,
-				"isPersonal": _is_personal_code(clean),
-			})
+			_emit_join()
 		return
 
 	if _ws == null:
@@ -793,17 +756,11 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 	build_mode = false
 	selected_catalog_id = ""
 	moving_item_uid = ""
-	_last_reclaim_room = ""
 	room_code = clean
 
 	var is_personal := is_personal_opt or _is_personal_code(clean)
 	if _socket_connected:
-		emit_socket("room:join", {
-			"roomCode": clean,
-			"hostKey": host_key,
-			"player": local_player,
-			"isPersonal": is_personal,
-		})
+		_emit_join(is_personal)
 		show_toast("Đang vào phòng #%s" % clean)
 	else:
 		var fallback_layout := (
@@ -823,66 +780,14 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 		state_changed.emit()
 
 
-func _check_and_reclaim_ghost_or_personal_host() -> void:
-	if _reclaim_pending or _reclaim_http == null:
-		return
-	var my_personal := get_my_personal_room_code()
-	var is_my_personal_room := not my_personal.is_empty() and room_code == my_personal
-	var user_name := str(user.get("name", "")).strip_edges().to_lower()
-	var local_name := str(local_player.get("name", "")).strip_edges().to_lower()
-	var is_google_user := not user.is_empty() and not bool(user.get("isGuest", true))
-
-	var ghost_pid := ""
-	var ghost_p: Dictionary = {}
-	for pid_val in players.keys():
-		var pid := str(pid_val)
-		if pid == my_player_id:
-			continue
-		var p_val: Variant = players[pid]
-		if not (p_val is Dictionary):
-			continue
-		var p: Dictionary = p_val
-		var p_name := str(p.get("name", "")).strip_edges().to_lower()
-		var same_google_name := is_google_user and not user_name.is_empty() and p_name == user_name
-		var same_local_in_personal := is_my_personal_room and not local_name.is_empty() and p_name == local_name
-		if (is_my_personal_room and not is_host) or same_google_name or same_local_in_personal:
-			ghost_pid = pid
-			ghost_p = p
-			break
-
-	if ghost_pid.is_empty():
-		return
-
-	var sig := "%s:%s" % [room_code, ghost_pid]
-	if _last_reclaim_room == sig:
-		return
-
-	_reclaim_pending = true
-	_last_reclaim_room = sig
-	local_player["gx"] = float(ghost_p.get("gx", local_player.get("gx", 4.5)))
-	local_player["gy"] = float(ghost_p.get("gy", local_player.get("gy", 5.5)))
-	players[my_player_id] = local_player
-	players.erase(ghost_pid)
-	players_changed.emit()
-	state_changed.emit()
-
-	if _reclaim_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
-		_reclaim_http.cancel_request()
-	var kick_url := "%s/api/kick-player?id=%s" % [GameData.SERVER_URL, ghost_pid.uri_encode()]
-	var err := _reclaim_http.request(kick_url)
-	if err != OK:
-		_reclaim_pending = false
-
-
-func _on_reclaim_http_completed(_result: int, _response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
-	_reclaim_pending = false
-	if _socket_connected and current_screen == "game":
-		emit_socket("room:join", {
-			"roomCode": room_code,
-			"hostKey": host_key,
-			"player": local_player,
-			"isPersonal": _is_personal_code(room_code),
-		})
+func _emit_join(is_personal: bool = false) -> void:
+	emit_socket("room:join", {
+		"roomCode": room_code,
+		"hostKey": host_key,
+		"token": str(user.get("token", "")),
+		"player": local_player,
+		"isPersonal": is_personal or _is_personal_code(room_code),
+	})
 
 
 func get_current_user_key() -> String:

@@ -1,0 +1,60 @@
+# room-server Specification
+
+## Purpose
+
+Máy chủ nhiều người chơi trong `server/`: quyết định ai là chủ phòng, kiểm tra dữ liệu client gửi, phát thay đổi và lưu phòng.
+
+## Requirements
+
+### Requirement: Không lộ thông tin nhận dạng
+Server SHALL không gửi khóa chủ phòng hoặc uid của một người cho người chơi khác, và SHALL không công khai mã phòng hay danh sách người chơi qua HTTP.
+
+#### Scenario: Khách nhận layout
+- **WHEN** khách nhận layout của phòng
+- **THEN** `hostId` rỗng và không có thông tin chủ sở hữu
+
+### Requirement: Chủ phòng cá nhân
+Server SHALL giữ quyền chủ phòng cá nhân cho chủ sở hữu kể cả khi họ vắng mặt, và SHALL chấp nhận tài khoản Google đã xác thực từ bất kỳ máy nào.
+
+#### Scenario: Khách vào khi chủ vắng mặt
+- **WHEN** khách vào phòng cá nhân lúc chủ không ở đó
+- **THEN** khách không thành chủ phòng
+
+#### Scenario: Chủ dùng máy khác
+- **WHEN** chủ đã đăng nhập vào phòng của mình từ một máy mới
+- **THEN** họ là chủ phòng
+
+### Requirement: Chủ phòng chung
+Server SHALL chuyển quyền chủ phòng chung cho người còn lại khi chủ phòng rời đi.
+
+#### Scenario: Chủ phòng rời đi
+- **WHEN** chủ phòng rời phòng chung còn người khác
+- **THEN** một người còn lại thành chủ phòng
+
+### Requirement: Mời ra khỏi phòng
+Server SHALL chỉ cho chủ phòng mời người khác ra, và SHALL chặn người đó vào lại trong 10 phút.
+
+#### Scenario: Vào lại ngay
+- **WHEN** người vừa bị mời ra gửi yêu cầu vào lại
+- **THEN** server từ chối
+
+### Requirement: Dữ liệu không hợp lệ
+Server SHALL bỏ qua dữ liệu sai kiểu hoặc vượt giới hạn mà không dừng tiến trình.
+
+#### Scenario: Gói tin rác
+- **WHEN** client gửi payload sai kiểu cho bất kỳ event nào
+- **THEN** phòng không đổi và server tiếp tục phục vụ
+
+### Requirement: Pomodoro cho người vào sau
+Server SHALL gửi thời gian còn lại thực tế cho người mới vào phòng.
+
+#### Scenario: Vào giữa phiên
+- **WHEN** một phiên 25 phút đã chạy 10 phút
+- **THEN** người mới vào thấy còn 15 phút
+
+### Requirement: Khởi động an toàn
+Server SHALL không khởi động khi không đọc được các phòng đã lưu.
+
+#### Scenario: Cơ sở dữ liệu lỗi
+- **WHEN** không kết nối được Postgres lúc khởi động
+- **THEN** tiến trình thoát với mã lỗi

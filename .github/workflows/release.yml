@@ -10,6 +10,7 @@ on:
       - "CLAUDE.md"
       - "openspec/**"
       - "tools/**"
+      - "server/**"
       - ".agents/**"
       - ".claude/**"
       - ".gitignore"

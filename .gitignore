@@ -8,3 +8,6 @@ base-character/
 
 # graphify (dựng lại bằng: uv run tools/graphify_gd.py)
 graphify-out/
+
+# server
+node_modules/
