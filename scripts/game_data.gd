@@ -4,7 +4,7 @@ const TILE_W: float = 120.0
 const TILE_H: float = 60.0
 const WALL_HEIGHT: float = 195.0
 
-const SERVER_URL: String = "https://cozy-focus-server-production.up.railway.app"
+const SERVER_URL: String = "https://cozy-focus-server.onrender.com"
 const GOOGLE_CLIENT_ID: String = "743759840913-cr689blpjcct1t6cb6e6cibjusdgavc7.apps.googleusercontent.com"
 
 const WALL_PALETTES: Dictionary = {

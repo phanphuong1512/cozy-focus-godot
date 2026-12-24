@@ -11,3 +11,8 @@ graphify-out/
 
 # server
 node_modules/
+
+# bí mật cục bộ (Neon)
+.env
+.env.*
+.neon

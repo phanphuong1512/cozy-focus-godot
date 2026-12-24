@@ -3,7 +3,7 @@
 Phiên bản desktop viết bằng **Godot 4.7.2 (Forward+)** của **Cozy Focus Room: Lo-Fi & Together**, kèm backend multiplayer trong thư mục `server/`.
 
 ## Backend
-- **Multiplayer & Storage Backend (Railway):** `https://cozy-focus-server-production.up.railway.app` (Socket.IO v4 / Engine.IO v4 qua WebSocket + PostgreSQL)
+- **Multiplayer & Storage Backend (Render + Neon):** `https://cozy-focus-server.onrender.com` (Socket.IO v4 / Engine.IO v4 qua WebSocket + PostgreSQL)
 - **Google OAuth 2.0:** Luồng xác thực qua endpoint `/auth/google/start` của server với cùng `GOOGLE_CLIENT_ID`
 
 ## Phát hành tự động (CI/CD & Auto-Updater)
@@ -33,6 +33,8 @@ Server cần chạy liên tục và giữ kết nối WebSocket, chỉ một b�
 2. Mở [Render với Blueprint của repo này](https://render.com/deploy?repo=https://github.com/phanphuong1512/cozy-focus-godot), dán connection string vào `DATABASE_URL`. `SESSION_SECRET` được tạo tự động.
 3. Trong Google Cloud Console, thêm `https://<tên miền>/auth/google/callback` vào Authorized redirect URIs của OAuth client.
 4. Đổi `SERVER_URL` trong `scripts/game_data.gd` sang tên miền mới rồi phát hành client.
+
+Neon được khai báo ở `server/neon.ts`. Máy mới: trong `server/` chạy `neon login`, `neon link`, rồi `neon env pull` để có `.env.local` (không commit). `npm run start:neon` chạy server local trên **chính database thật**; `npm start` vẫn chỉ giữ phòng trong bộ nhớ.
 
 Gói free của Render ngủ sau 15 phút không có ai kết nối, lần vào kế tiếp chờ khoảng một phút. Đừng dùng Postgres free của Render vì nó hết hạn sau 30 ngày.
 
