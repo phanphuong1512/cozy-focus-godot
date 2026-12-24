@@ -213,7 +213,7 @@ func _init_persistent_state() -> void:
 
 	var default_gen := GameData.create_default_room_layout("GENERAL", host_key)
 	var loaded_layout: Variant = _load_json("user://cozy_offline_layout_v2_GENERAL.json", default_gen)
-	layout = loaded_layout if loaded_layout is Dictionary else default_gen
+	layout = loaded_layout if loaded_layout is Dictionary and not default_gen.has("locked") else default_gen
 
 	local_player = {
 		"id": "local-player",
@@ -814,18 +814,23 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 	room_code = clean
 
 	var is_personal := is_personal_opt or _is_personal_code(clean)
+	var fallback_layout := (
+		GameData.create_personal_room_layout(clean, host_key, str(local_player.get("name", "Chủ phòng")))
+		if is_personal
+		else GameData.create_default_room_layout(clean, host_key)
+	)
+	# vị trí và ghế ngồi ở phòng trước không dùng được trong phòng này
+	var spawn: Array = fallback_layout.get("spawn", [4.5, 5.5])
+	local_player.merge({"gx": float(spawn[0]), "gy": float(spawn[1]), "activity": "idle", "isMoving": false}, true)
+	local_player.erase("seatedOnItemUid")
+	local_player.erase("seatSlotId")
 	if _socket_connected:
 		_emit_join(is_personal)
 		show_toast("Đang vào %s" % room_name(clean).replace("Phòng", "phòng"))
 	else:
-		var fallback_layout := (
-			GameData.create_personal_room_layout(clean, host_key, str(local_player.get("name", "Chủ phòng")))
-			if is_personal
-			else GameData.create_default_room_layout(clean, host_key)
-		)
 		var offline_path := "user://cozy_offline_layout_v2_%s.json" % clean
 		var loaded: Variant = _load_json(offline_path, fallback_layout)
-		layout = loaded if loaded is Dictionary else fallback_layout
+		layout = loaded if loaded is Dictionary and not fallback_layout.has("locked") else fallback_layout
 		players = {my_player_id: local_player}
 		is_host = str(layout.get("hostId", "")) == host_key
 		init_network(clean)
@@ -1084,12 +1089,12 @@ func send_emote(icon: String) -> void:
 # ===================================================================
 
 func can_build() -> bool:
-	return is_host or bool(layout.get("allowGuestBuild", false))
+	return not bool(layout.get("locked", false)) and (is_host or bool(layout.get("allowGuestBuild", false)))
 
 
 func toggle_build_mode(force_val: int = -1) -> void:
 	if not can_build():
-		show_toast("Chỉ chủ phòng mới được trang trí")
+		show_toast("Phòng chung đã bày trí sẵn" if bool(layout.get("locked", false)) else "Chỉ chủ phòng mới được trang trí")
 		return
 	var next := (not build_mode) if force_val < 0 else (force_val > 0)
 	if not next:

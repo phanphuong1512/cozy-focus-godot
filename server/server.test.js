@@ -12,6 +12,7 @@ let app, base, clock, saved;
 const store = {
   load: async () => [
     { code: 'ROOM_STOLEN01', layout: { roomCode: 'ROOM_STOLEN01', isPersonal: true, hostId: 'thief', ownerUid: 'owner', items: [], floorMap: ['WWWW'], allowGuestBuild: false } },
+    { code: 'GENERAL', layout: { roomCode: 'GENERAL', hostId: 'old', items: [], floorMap: ['WWWW'], allowGuestBuild: true } },
   ],
   save: async (code, layout) => { saved[code] = structuredClone(layout); },
   close: async () => {},
@@ -122,6 +123,30 @@ test('placing, moving and removing a table carries what is on it', async () => {
   assert.equal(s.last('room:layout_updated').items.find((i) => i.uid === 'cup').gx, 3.25);
   await act(s, 'room:remove_item', { uid: 't' });
   assert.equal(s.last('room:layout_updated').items.some((i) => i.uid === 'cup' || i.uid === 't'), false);
+});
+
+test('the common room is always the mansion, cannot be edited and is never stored', async () => {
+  const s = await client('GENERAL', 'h', { player: { name: 'An', gx: 0.5, gy: 31.5, seatedOnItemUid: 'gone' } });
+  const { layout, players, isHost } = s.last('room:init');
+  assert.equal(isHost, true);
+  assert.ok(layout.locked && layout.zones.length > 5);
+  assert.deepEqual([players[s.id].gx, players[s.id].gy], layout.spawn);
+  assert.equal(players[s.id].seatedOnItemUid, undefined);
+  for (const [event, p] of [['room:place_item', { item: item() }], ['room:remove_item', { uid: layout.items[0].uid }], ['room:update_floor', { floorMap: ['WWWW', 'WWWW', 'WWWW', 'WWWW'] }]]) {
+    const before = s.count('room:layout_updated');
+    await act(s, event, p);
+    assert.equal(s.count('room:layout_updated'), before + 1);
+    assert.deepEqual(s.last('room:layout_updated').items, layout.items);
+    assert.deepEqual(s.last('room:layout_updated').floorMap, layout.floorMap);
+  }
+  await act(s, 'room:toggle_item', { uid: layout.items.find((i) => i.catalogId === 'fridge').uid });
+  await wait(1100);
+  assert.equal(saved.GENERAL, undefined);
+  const seat = layout.items.find((i) => i.catalogId === 'loveseat');
+  const back = await client('GENERAL', 'g', { player: { name: 'B', gx: 25.5, gy: 7.5, seatedOnItemUid: seat.uid } });
+  assert.equal(back.last('room:init').players[back.id].gx, 25.5);
+  const small = await client('SMALL', 'g', { player: { name: 'B', gx: 25.5, gy: 7.5 } });
+  assert.equal(small.last('room:init').players[small.id].gx, 4.5); // not outside a small room
 });
 
 test('floor limit is enforced and the sender gets the real layout back', async () => {

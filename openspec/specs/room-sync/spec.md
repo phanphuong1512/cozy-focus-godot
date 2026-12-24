@@ -24,7 +24,7 @@ Client SHALL dựng phòng từ bản lưu trong `user://` khi chưa có kết n
 - **THEN** phòng hiện từ bản lưu cục bộ và client tiếp tục thử kết nối
 
 ### Requirement: Quyền trang trí
-Client SHALL chỉ cho sửa sàn, tường và đồ vật khi người chơi là chủ phòng hoặc phòng bật `allowGuestBuild`.
+Client SHALL chỉ cho sửa sàn, tường và đồ vật khi người chơi là chủ phòng hoặc phòng bật `allowGuestBuild`, và SHALL không cho ai sửa phòng có `locked`.
 
 #### Scenario: Khách không có quyền
 - **WHEN** khách bật chế độ xây trong phòng không cho phép
@@ -33,6 +33,10 @@ Client SHALL chỉ cho sửa sàn, tường và đồ vật khi người chơi l
 #### Scenario: Bị thu quyền giữa chừng
 - **WHEN** layout mới từ máy chủ không còn cho khách xây
 - **THEN** client thoát chế độ xây
+
+#### Scenario: Phòng bị khóa
+- **WHEN** layout có `locked`
+- **THEN** không ai trang trí được, kể cả chủ phòng, và nút trang trí bị ẩn
 
 ### Requirement: Giới hạn tần suất gửi vị trí
 Client SHALL gửi vị trí khi đang di chuyển không dày hơn mỗi 45 ms, và SHALL luôn gửi trạng thái dừng.

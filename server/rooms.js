@@ -7,14 +7,16 @@ const KICK_MS = 10 * 60_000;
 const SAVE_MS = 1000;
 const MAX_EVENTS_PER_SEC = 100; // walking plus dragging a preview sends about 35
 
+const SHARED_ROOM = 'GENERAL'; // always the mansion template: never edited, never stored
+
 const isPersonalCode = (code) => /^(ROOM|MY|P)_/.test(code);
 /** Must match on_join_pers in scripts/ui_manager.gd. */
 const personalCodeOf = (uid) => `ROOM_${uid.replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase()}`;
 
 function newLayout(code, key, personal, ownerName) {
-  const layout = structuredClone(personal ? TEMPLATES.personal : TEMPLATES.default);
+  const layout = structuredClone(personal ? TEMPLATES.personal : code === SHARED_ROOM ? TEMPLATES.mansion : TEMPLATES.default);
   layout.roomCode = code;
-  layout.roomName = personal ? `Phòng của ${ownerName}` : `Căn Hộ Lo-Fi #${code}`;
+  layout.roomName = personal ? `Phòng của ${ownerName}` : layout.roomName ?? `Căn Hộ Lo-Fi #${code}`;
   layout.hostId = key;
   if (personal) layout.ownerUid = key;
   return layout;
@@ -33,9 +35,10 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
   const dirty = new Set();
 
   const wrap = (layout, stored) => ({ stored, layout, players: {}, pomodoro: v.newPomodoro(now()), kicked: new Map() });
-  for (const { code, layout } of await store.load()) rooms.set(code, wrap(layout, true));
+  for (const { code, layout } of await store.load()) if (code !== SHARED_ROOM) rooms.set(code, wrap(layout, true));
 
   function touch(code) {
+    if (rooms.get(code).layout.locked) return;
     dirty.add(code);
     rooms.get(code).stored = true;
   }
@@ -59,7 +62,7 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
     if (layout.ownerGoogleUid) return layout.ownerGoogleUid === m.uid;
     return (layout.ownerUid ?? layout.hostId) === m.key;
   }
-  const canBuild = (room, m) => isHost(room, m) || room.layout.allowGuestBuild === true;
+  const canBuild = (room, m) => !room.layout.locked && (isHost(room, m) || room.layout.allowGuestBuild === true);
   const membersOf = (code) => [...members].filter(([, m]) => m.code === code);
 
   function layoutFor(room, m) {
@@ -69,6 +72,13 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
   function layoutChanged(code, room) {
     touch(code);
     for (const [id, m] of membersOf(code)) io.to(id).emit('room:layout_updated', layoutFor(room, m));
+  }
+
+  /** Installed clients edit optimistically, so one that may not edit a locked room gets the real layout back. */
+  function refuses(room, m, socket) {
+    if (canBuild(room, m)) return false;
+    if (room.layout.locked) socket.emit('room:layout_updated', layoutFor(room, m));
+    return true;
   }
 
   function leave(socket) {
@@ -108,6 +118,12 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
       if (personal) touch(code); // remember who created it
     }
     const { layout } = room;
+    // Older clients arrive with the seat and position they had in the previous room.
+    if (player.seatedOnItemUid && !layout.items.some((i) => i.uid === player.seatedOnItemUid)) {
+      Object.assign(player, { activity: 'idle', seatedOnItemUid: undefined, seatSlotId: undefined });
+    }
+    const tile = layout.floorMap[Math.floor(player.gy)]?.[Math.floor(player.gx)] ?? '.';
+    if (tile === '.') [player.gx, player.gy] = layout.spawn ?? [4.5, 5.5];
     if (layout.isPersonal) {
       // A signed-in owner claims their room for good, whichever machine or host key they use.
       if (m.uid && !layout.ownerGoogleUid && personalCodeOf(m.uid) === code) {
@@ -158,7 +174,7 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
       io.to(m.code).emit('player:emoted', { playerId: socket.id, ...emote });
     },
     'room:update_floor'(p, room, m, socket) {
-      if (!canBuild(room, m)) return;
+      if (refuses(room, m, socket)) return;
       const patch = v.layoutPatch(p);
       const max = room.layout.maxFloorTiles;
       if (patch.floorMap && max && patch.floorMap.join('').replaceAll('.', '').length > max) {
@@ -171,12 +187,12 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
     },
     'room:set_guest_build'(p, room, m) {
       if (!isHost(room, m)) return;
-      room.layout.allowGuestBuild = p.allowGuestBuild === true;
+      if (!room.layout.locked) room.layout.allowGuestBuild = p.allowGuestBuild === true;
       layoutChanged(m.code, room);
     },
     'room:place_item'(p, room, m, socket) {
       const item = v.placedItem(p.item);
-      if (!item || !canBuild(room, m)) return;
+      if (!item || refuses(room, m, socket)) return;
       const { items, maxItems } = room.layout;
       const idx = items.findIndex((i) => i.uid === item.uid);
       if (idx >= 0) {
@@ -195,8 +211,8 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
       }
       layoutChanged(m.code, room);
     },
-    'room:remove_item'(p, room, m) {
-      if (typeof p.uid !== 'string' || !canBuild(room, m)) return;
+    'room:remove_item'(p, room, m, socket) {
+      if (typeof p.uid !== 'string' || refuses(room, m, socket)) return;
       const gone = new Set(room.layout.items.filter((i) => i.uid === p.uid || i.parentSurfaceUid === p.uid).map((i) => i.uid));
       room.layout.items = room.layout.items.filter((i) => !gone.has(i.uid));
       for (const player of Object.values(room.players)) {

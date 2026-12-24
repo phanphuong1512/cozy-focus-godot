@@ -32,6 +32,19 @@ const WALL_PALETTES: Dictionary = {
 		"trim": Color("#b36c64"),
 		"base": Color("#4a2522"),
 	},
+	# hai màu dưới chỉ dùng trong phòng chung
+	"forest": {
+		"left": Color("#4a6350"),
+		"right": Color("#3c5243"),
+		"trim": Color("#c9974a"),
+		"base": Color("#4b3024"),
+	},
+	"navy": {
+		"left": Color("#4a5a73"),
+		"right": Color("#3b4a61"),
+		"trim": Color("#c9974a"),
+		"base": Color("#4b3024"),
+	},
 }
 
 const DEFAULT_AVATAR: Dictionary = {
@@ -739,11 +752,240 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"description": "Hộp đựng đồ, sách vở và phụ kiện decor góc phòng.",
 	},
+	{
+		"id": "bookcase",
+		"name": "Kệ sách gỗ óc chó",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/bookcase.png",
+		"footprint": {"w": 1, "h": 2},
+		"scale": ITEM_SCALE,
+		"description": "Kệ sách cao đầy ắp sách, đặt sát tường.",
+	},
+	{
+		"id": "armchair",
+		"name": "Ghế bành da",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/armchair.png",
+		"footprint": {"w": 1, "h": 1},
+		"frontSprite": "res://sprites/library/armchair_front.png",
+		"scale": ITEM_SCALE,
+		"seatSlots": [
+			{"id": "arm_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 16, "activity": "chill_sofa", "facing": "sw"},
+		],
+		"description": "Ghế bành da nâu để đọc sách.",
+	},
+	{
+		"id": "loveseat",
+		"name": "Sofa nhung xanh",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/loveseat.png",
+		"footprint": {"w": 2, "h": 1},
+		"frontSprite": "res://sprites/library/loveseat_front.png",
+		"scale": ITEM_SCALE,
+		"seatSlots": [
+			{"id": "love_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 16, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 16, "activity": "chill_sofa", "facing": "sw"},
+		],
+		"description": "Sofa nhung cho hai người.",
+	},
+	{
+		"id": "reading_table",
+		"name": "Bàn đọc sách dài",
+		"category": "workspace",
+		"placement": "floor",
+		"sprite": "res://sprites/library/reading_table.png",
+		"footprint": {"w": 1, "h": 2},
+		"scale": ITEM_SCALE,
+		"isSurface": true,
+		"surfaceHeightPx": 40,
+		"lightEmitter": {"color": 0xffd166, "radius": 170, "intensity": 0.4, "offsetY": -60},
+		"description": "Bàn gỗ dày cho bốn người học chung.",
+	},
+	{
+		"id": "study_chair",
+		"name": "Ghế gỗ đệm xanh",
+		"category": "workspace",
+		"placement": "floor",
+		"sprite": "res://sprites/library/study_chair.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"seatSlots": [
+			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 16, "activity": "focus_desk", "facing": "sw"},
+		],
+		"description": "Ghế gỗ, bấm để ngồi học.",
+	},
+	{
+		"id": "study_chair_back",
+		"name": "Ghế gỗ đệm xanh (lưng)",
+		"category": "workspace",
+		"placement": "floor",
+		"sprite": "res://sprites/library/study_chair_back.png",
+		"footprint": {"w": 1, "h": 1},
+		"frontSprite": "res://sprites/library/study_chair_back_front.png",
+		"scale": ITEM_SCALE,
+		"seatSlots": [
+			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 16, "activity": "focus_desk", "facing": "nw"},
+		],
+		"description": "Ghế gỗ quay lưng ra ngoài, bấm để ngồi học.",
+	},
+	{
+		"id": "study_booth",
+		"name": "Bàn học có vách ngăn",
+		"category": "workspace",
+		"placement": "floor",
+		"sprite": "res://sprites/library/study_booth.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"lightEmitter": {"color": 0xffd166, "radius": 110, "intensity": 0.6, "offsetY": -70},
+		"description": "Bàn riêng có vách nỉ và đèn, hợp để tập trung.",
+	},
+	{
+		"id": "round_table",
+		"name": "Bàn tròn gỗ",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/round_table.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"isSurface": true,
+		"surfaceHeightPx": 34,
+		"description": "Bàn tròn thấp, đặt được đồ nhỏ lên trên.",
+	},
+	{
+		"id": "coffee_bar",
+		"name": "Quầy cà phê",
+		"category": "kitchen",
+		"placement": "floor",
+		"sprite": "res://sprites/library/coffee_bar.png",
+		"footprint": {"w": 2, "h": 1},
+		"scale": ITEM_SCALE,
+		"lightEmitter": {"color": 0xffd9a0, "radius": 150, "intensity": 0.45, "offsetY": -80},
+		"description": "Quầy có máy pha cà phê và tủ bánh.",
+	},
+	{
+		"id": "fireplace",
+		"name": "Lò sưởi đá",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/fireplace.png",
+		"footprint": {"w": 2, "h": 1},
+		"scale": ITEM_SCALE,
+		"lightEmitter": {"color": 0xff9a4d, "radius": 230, "intensity": 0.9, "offsetY": -40},
+		"description": "Lò sưởi ấm áp cho góc nghỉ.",
+	},
+	{
+		"id": "floor_lamp",
+		"name": "Đèn đứng chao vải",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/floor_lamp.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"lightEmitter": {"color": 0xffd9a0, "radius": 170, "intensity": 0.8, "offsetY": -105},
+		"description": "Đèn đứng ánh vàng dịu.",
+	},
+	{
+		"id": "fig_tree",
+		"name": "Cây bàng Singapore",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/fig_tree.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Cây cao trong chậu gốm.",
+	},
+	{
+		"id": "monstera",
+		"name": "Chậu trầu bà lá xẻ",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/monstera.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Chậu cây lá xẻ trong giỏ mây.",
+	},
+	{
+		"id": "planter",
+		"name": "Bồn cây dài",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/planter.png",
+		"footprint": {"w": 2, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Bồn gỗ trồng cây, hợp để ngăn khu.",
+	},
+	{
+		"id": "pouf",
+		"name": "Đệm ngồi tròn",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/pouf.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"seatSlots": [
+			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "chill_sofa", "facing": "ne"},
+		],
+		"description": "Đệm tròn thấp, bấm để ngồi.",
+	},
+	{
+		"id": "globe",
+		"name": "Quả địa cầu cổ",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/globe.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Quả địa cầu trên chân gỗ.",
+	},
+	{
+		"id": "grandfather_clock",
+		"name": "Đồng hồ cây",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/grandfather_clock.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Đồng hồ quả lắc cao, đặt sát tường.",
+	},
+	{
+		"id": "ladder",
+		"name": "Thang thư viện",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/ladder.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Thang gỗ có bánh xe để lấy sách trên cao.",
+	},
+	{
+		"id": "book_pile",
+		"name": "Chồng sách cũ",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/book_pile.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Mấy chồng sách để dưới sàn.",
+	},
+	{
+		"id": "telescope",
+		"name": "Kính thiên văn",
+		"category": "living_room",
+		"placement": "floor",
+		"sprite": "res://sprites/library/telescope.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"description": "Kính thiên văn bằng đồng.",
+	},
 ]
 
 var CATALOG_MAP: Dictionary = {}
 var _texture_cache: Dictionary = {}
 var _image_cache: Dictionary = {}
+var _templates: Dictionary = {}
 var _glow_texture_cache: Dictionary = {}
 
 
@@ -1075,127 +1317,29 @@ func auto_generate_walls_from_floor(floor_map: Array, max_walls: int = 50) -> Ar
 	return walls
 
 
-func _template_item(uid: String, catalog_id: String, gx: float, gy: float, flipped: bool = false, layer: String = "floor", elevation: int = 0, parent: String = "") -> Dictionary:
-	var item := {
-		"uid": uid, "catalogId": catalog_id, "gx": gx, "gy": gy, "rotation": 0, "flipped": flipped,
-		"layer": layer, "elevationPx": elevation, "toggled": false,
-	}
-	if not parent.is_empty():
-		item["parentSurfaceUid"] = parent
-	return item
+## Layout mẫu do tools/build_layouts.py dựng, cùng nội dung với server/layouts.json.
+func _template(kind: String, room_code: String, host_id: String) -> Dictionary:
+	if _templates.is_empty():
+		_templates = JSON.parse_string(FileAccess.get_file_as_string("res://data/layouts.json"))
+	var layout: Dictionary = (_templates[kind] as Dictionary).duplicate(true)
+	layout["roomCode"] = room_code
+	layout["hostId"] = host_id
+	return layout
 
 
 func create_default_room_layout(room_code: String = "GENERAL", host_id: String = "host-local") -> Dictionary:
-	var default_items: Array = [
-		_template_item("item_bookcase", "cabinet_tall", 0, 0),
-		_template_item("item_desk_1", "double_desk", 0, 1),
-		_template_item("item_desk_2", "double_desk", 0, 3),
-		_template_item("item_chair_1", "chair_front", 1, 1),
-		_template_item("item_chair_2", "chair_front", 1, 2),
-		_template_item("item_chair_3", "chair_front", 1, 3),
-		_template_item("item_chair_4", "chair_front", 1, 4),
-		_template_item("item_desk_lamp", "desk_lamp", 0.35, 1.25, false, "surface", 44, "item_desk_1"),
-		_template_item("item_desk_laptop", "laptops", 0.55, 1.6, false, "surface", 44, "item_desk_1"),
-		_template_item("item_monitors", "monitors", 0.45, 2.45, false, "surface", 44, "item_desk_1"),
-		_template_item("item_books", "book_stack", 0.35, 3.3, false, "surface", 44, "item_desk_2"),
-		_template_item("item_desk_laptop_2", "laptops", 0.55, 3.75, false, "surface", 44, "item_desk_2"),
-		_template_item("item_desk_plant", "desk_plant", 0.35, 4.7, false, "surface", 44, "item_desk_2"),
-		_template_item("item_mug", "coffee_mug", 0.7, 4.4, false, "surface", 44, "item_desk_2"),
-		_template_item("item_window_1", "window_curtains", 0, 1, true, "wall", 65),
-		_template_item("item_wire_grid", "wire_grid", 0, 3, true, "wall", 70),
-		_template_item("item_pegboard", "pegboard", 0, 4, true, "wall", 70),
-		_template_item("item_sofa", "sofa_iso", 2, 0),
-		_template_item("item_shelf", "metal_shelf", 4, 0),
-		_template_item("item_lights", "hanging_decor", 2, 0, false, "wall", 120),
-		_template_item("item_clock", "sunburst_clock", 4, 0, false, "wall", 95),
-		_template_item("item_glass_table", "table_glass_round_2", 3.5, 2.5),
-		_template_item("item_bunny", "prop_bunny_heart", 3.85, 2.8, false, "surface", 18, "item_glass_table"),
-		_template_item("item_open_book", "open_book", 4.2, 3.15, false, "surface", 18, "item_glass_table"),
-		_template_item("item_mat", "watermelon_mat", 2.5, 3.5),
-		_template_item("item_mat_2", "watermelon_mat", 4.5, 3.5),
-		_template_item("item_l_counter", "l_counter", 6, 0),
-		_template_item("item_kitchen_props", "kitchen_props", 7.5, 0.5, false, "surface", 48, "item_l_counter"),
-		_template_item("item_fridge", "fridge", 9, 0),
-		_template_item("item_sofa_2", "sofa_straight", 8, 4, true),
-		_template_item("item_side_table", "table_glass_round_1", 8, 6),
-		_template_item("item_gift", "prop_gift_box", 8.5, 6.5, false, "surface", 30, "item_side_table"),
-		_template_item("item_main_door", "main_door_t", 0, 6),
-		_template_item("item_shoes", "cabinet_shoes", 0, 5),
-		_template_item("item_sneakers", "sneakers", 1, 6),
-	]
-
-	return {
-		"roomCode": room_code,
-		"roomName": "Căn Hộ Lo-Fi #%s" % room_code,
-		"hostId": host_id,
-		"allowGuestBuild": true,
-		"floorMap": [
-			"WWWWWWBBBB",
-			"WWWWWWBBBB",
-			"WWCCCCWWWW",
-			"WWCCCCWWWW",
-			"WWCCCCWWWW",
-			"WWWWWWWWWW",
-			"WWWWWWWWWW",
-		],
-		"wallTheme": "cream",
-		"lightingMode": "day",
-		"rainEnabled": false,
-		"items": default_items,
-	}
+	if room_code == "GENERAL":
+		return _template("mansion", room_code, host_id)
+	var layout := _template("default", room_code, host_id)
+	layout["roomName"] = "Căn Hộ Lo-Fi #%s" % room_code
+	return layout
 
 
 func create_personal_room_layout(room_code: String, owner_id: String = "host-local", owner_name: String = "Chủ phòng") -> Dictionary:
-	var starter_floor_map: Array = [
-		"..............",
-		"..............",
-		"..............",
-		"...WWWWWW.....",
-		"...WWWWWW.....",
-		"...WWCCCW.....",
-		"...WWCCCW.....",
-		"...WWWWWW.....",
-		"...WWWWWW.....",
-		"..............",
-		"..............",
-		"..............",
-		"..............",
-		"..............",
-	]
-
-	var starter_items: Array = [
-		_template_item("p_desk", "double_desk", 3, 3),
-		_template_item("p_chair", "chair_front", 4, 3.5),
-		_template_item("p_lamp", "desk_lamp", 3.35, 3.3, false, "surface", 44, "p_desk"),
-		_template_item("p_laptop", "laptops", 3.5, 4, false, "surface", 44, "p_desk"),
-		_template_item("p_bunny", "prop_bunny_heart", 3.4, 4.65, false, "surface", 44, "p_desk"),
-		_template_item("p_window", "window_curtains", 3, 4, true, "wall", 65),
-		_template_item("p_sofa", "sofa_iso", 5.5, 3),
-		_template_item("p_clock", "sunburst_clock", 6, 3, false, "wall", 95),
-		_template_item("p_table", "table_glass_round_2", 6.5, 5.5),
-		_template_item("p_mug", "coffee_mug", 7, 6, false, "surface", 18, "p_table"),
-		_template_item("p_mat", "watermelon_mat", 5, 5.5),
-		_template_item("p_books", "cabinet_tall", 8, 3),
-		_template_item("p_door", "main_door_t", 3, 8),
-	]
-
-	return {
-		"roomCode": room_code,
-		"roomName": "Phòng của %s" % owner_name,
-		"hostId": owner_id,
-		"allowGuestBuild": false,
-		"floorMap": starter_floor_map,
-		"walls": auto_generate_walls_from_floor(starter_floor_map, 50),
-		"wallTheme": "cream",
-		"lightingMode": "day",
-		"rainEnabled": false,
-		"isPersonal": true,
-		"ownerUid": owner_id,
-		"maxItems": 30,
-		"maxFloorTiles": 50,
-		"maxWallTiles": 50,
-		"items": starter_items,
-	}
+	var layout := _template("personal", room_code, owner_id)
+	layout["roomName"] = "Phòng của %s" % owner_name
+	layout["ownerUid"] = owner_id
+	return layout
 
 
 ## Tên dáng trong bộ ảnh nhân vật, và có lật ngang không.

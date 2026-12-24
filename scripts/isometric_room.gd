@@ -6,6 +6,8 @@ signal hover_hint_changed(hint: String)
 const BODY_R: float = 0.28 # nửa bề ngang người, tính theo ô
 const DOOR_BASE_PX: float = 32.5 # DOOR_BASE trong tools/build_furniture.py x 1.25
 const FLOOR_CELL: Vector2 = Vector2(400, 208) # khớp tools/build_floor.py
+const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
+const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
 var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
 var _fit_key: Array = []
 var _cam_touched: bool = false # người chơi đã tự kéo phòng thì thôi tự căn giữa
@@ -16,6 +18,13 @@ var _current_loaded_room: String = ""
 var _pressed_keys: Dictionary = {}
 var _has_walk_target: bool = false
 var _walk_target: Vector2 = Vector2.ZERO
+var _path: Array[Vector2] = [] # các điểm còn lại sau _walk_target
+var _seat_on_arrival: Array = [] # tham số cho GameStore.seat_at_item khi đi tới nơi
+var _zones: Array = [] # xem tools/build_layouts.py; phòng thường thì rỗng
+var _zone_of: Dictionary = {} # Vector2i -> vị trí trong _zones
+var _blocked: Dictionary = {} # nửa ô bị đồ chiếm, Vector2i theo bước 0.5
+var _nav: AStarGrid2D
+var _nav_key: int = 0
 var _is_panning: bool = false
 var _pan_start: Vector2 = Vector2.ZERO
 var _is_pointer_down_left: bool = false
@@ -26,6 +35,7 @@ var _last_preview_emit_ms: int = 0
 var _current_hover_hint: String = ""
 
 var _world_container: Node2D
+var _far_library: _FarLibraryDrawer
 var _backdrop_layer: _BackdropDrawer
 var _hover_cursor: _HoverCursorDrawer
 var _sort_layer: Node2D
@@ -63,6 +73,10 @@ func _init_font() -> void:
 
 
 func _build_scene_hierarchy() -> void:
+	_far_library = _FarLibraryDrawer.new()
+	_far_library.visible = false
+	add_child(_far_library)
+
 	_world_container = Node2D.new()
 	_world_container.name = "WorldContainer"
 	add_child(_world_container)
@@ -97,8 +111,8 @@ func _build_scene_hierarchy() -> void:
 
 	_night_tint = ColorRect.new()
 	_night_tint.name = "NightTint"
-	_night_tint.position = Vector2(-2400.0, -1600.0)
-	_night_tint.size = Vector2(4800.0, 3200.0)
+	_night_tint.position = Vector2(-6000.0, -5000.0)
+	_night_tint.size = Vector2(12000.0, 10000.0)
 	_night_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_night_tint.visible = false
 	_light_layer.add_child(_night_tint)
@@ -181,6 +195,8 @@ func apply_saved_room_zoom() -> void:
 		return
 	_current_loaded_room = GameStore.room_code
 	_cam_touched = false
+	_has_walk_target = false
+	_index_layout()
 	_fit_camera(GameStore.get_room_zoom(_current_loaded_room))
 
 
@@ -193,6 +209,14 @@ func reset_cam() -> void:
 ## Phóng và căn giữa để thấy trọn căn phòng giữa thanh trên và ô chat.
 func _fit_camera(ratio: float) -> void:
 	var vp := get_viewport_rect().size
+	if not _zones.is_empty():
+		# phòng lớn: mức 100% là vừa mắt quanh nhân vật, không phải thấy cả phòng
+		_fit_zoom = clampf(minf(vp.x / 1100.0, vp.y / 720.0), 0.6, 2.4)
+		cam_zoom = _fit_zoom * clampf(ratio, 0.5, 2.0)
+		cam_pan = _follow_pan()
+		_update_camera_transform()
+		zoom_changed.emit(get_zoom_ratio())
+		return
 	var box := Rect2()
 	var floor_map: Array = GameStore.layout.get("floorMap", [])
 	for gy in range(floor_map.size()):
@@ -210,6 +234,24 @@ func _fit_camera(ratio: float) -> void:
 	cam_zoom = _fit_zoom
 	cam_pan = area.get_center() - box.get_center() * cam_zoom - Vector2(vp.x * 0.5, vp.y * 0.22)
 	apply_zoom_ratio(ratio, false)
+
+
+## Độ dời để nhân vật của mình nằm giữa màn hình.
+func _follow_pan() -> Vector2:
+	var vp := get_viewport_rect().size
+	var gx := float(GameStore.local_player.get("gx", 0.0))
+	var gy := float(GameStore.local_player.get("gy", 0.0))
+	var at := GameData.grid_to_screen(gx, gy) - Vector2(0, _height_at(gx, gy) + 40.0)
+	return Vector2(0, vp.y * 0.28) - at * cam_zoom
+
+
+func _follow_player(dt: float) -> void:
+	if _zones.is_empty() or _is_panning:
+		return
+	if bool(GameStore.local_player.get("isMoving", false)):
+		_cam_touched = false
+	if not _cam_touched:
+		cam_pan = cam_pan.lerp(_follow_pan(), 1.0 - exp(-5.0 * dt))
 
 
 func _refit_if_needed() -> void:
@@ -233,12 +275,13 @@ func _update_camera_transform() -> void:
 	var vp := get_viewport_rect().size
 	_world_container.scale = Vector2(cam_zoom, cam_zoom)
 	_world_container.position = Vector2(vp.x * 0.5 + cam_pan.x, vp.y * 0.22 + cam_pan.y)
+	_far_library.position = vp * 0.5 + cam_pan * 0.18 # xa hơn nên trôi chậm hơn
 
 
 func _to_world_grid(screen_pos: Vector2) -> Dictionary:
 	var local_x := (screen_pos.x - _world_container.position.x) / cam_zoom
 	var local_y := (screen_pos.y - _world_container.position.y) / cam_zoom
-	var g := GameData.screen_to_grid(local_x, local_y)
+	var g := GameData.screen_to_grid(local_x, local_y) if _zones.is_empty() else _pick_ground(local_x, local_y)
 	return {
 		"canvasX": screen_pos.x,
 		"canvasY": screen_pos.y,
@@ -409,6 +452,165 @@ func _compute_sprite_placement(cat: Dictionary, gx: float, gy: float, flipped: b
 	}
 
 
+# ===================================================================
+# NHIỀU ĐỘ CAO
+# ===================================================================
+
+func _index_layout() -> void:
+	var layout := GameStore.layout
+	_zones = layout["zones"] if layout.get("zones") is Array else []
+	_zone_of.clear()
+	for i in range(_zones.size()):
+		var zone: Dictionary = _zones[i]
+		for y in range(int(zone["y"]), int(zone["y"]) + int(zone["h"])):
+			for x in range(int(zone["x"]), int(zone["x"]) + int(zone["w"])):
+				_zone_of[Vector2i(x, y)] = i
+	_blocked.clear()
+	for item in layout.get("items", []):
+		if not (item is Dictionary) or str(item.get("layer", "floor")) != "floor":
+			continue
+		var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
+		# đi xuyên được ghế để tới chỗ ngồi
+		if cat.is_empty() or bool(cat.get("walkable", false)) or bool(cat.get("wallDoor", false)) or not (cat.get("seatSlots", []) as Array).is_empty():
+			continue
+		for c in GameData.get_item_occupied_cells(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), bool(item.get("flipped", false))):
+			var at := Vector2i(roundi(float(c["gx"]) * 2.0), roundi(float(c["gy"]) * 2.0))
+			for o in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+				_blocked[at + o] = true
+	var key := hash([layout.get("floorMap", []), _zones, _blocked.keys()])
+	if key != _nav_key:
+		_nav_key = key
+		_nav = null
+
+
+func _zone_index(gx: float, gy: float) -> int:
+	return _zone_of.get(Vector2i(floori(gx), floori(gy)), -1)
+
+
+static func _zone_height(zone: Dictionary, gx: float, gy: float) -> float:
+	var top := float(zone["z"])
+	if not zone.has("z2"):
+		return top
+	var t := (gx - float(zone["x"])) / float(zone["w"]) if str(zone["axis"]) == "x" else (gy - float(zone["y"])) / float(zone["h"])
+	return lerpf(top, float(zone["z2"]), clampf(t, 0.0, 1.0))
+
+
+func _height_at(gx: float, gy: float) -> float:
+	var i := _zone_index(gx, gy)
+	return _zone_height(_zones[i], gx, gy) if i >= 0 else 0.0
+
+
+## Ô sàn nằm dưới con trỏ; khu ở trước che khu ở sau.
+func _pick_ground(local_x: float, local_y: float) -> Vector2:
+	for i in range(_zones.size() - 1, -1, -1):
+		var zone: Dictionary = _zones[i]
+		var h := float(zone["z"])
+		var g := GameData.screen_to_grid(local_x, local_y + h)
+		if zone.has("z2"):
+			for _n in range(12):
+				h = (h + _zone_height(zone, g.x, g.y)) * 0.5 # lấy trung bình để hội tụ trên dốc đứng
+				g = GameData.screen_to_grid(local_x, local_y + h)
+		if _zone_index(g.x, g.y) == i:
+			return g
+	return Vector2(-99, -99)
+
+
+## Người đứng sát mép giữa hai khu thì thuộc khu phía trước, để sàn khu đó không đè lên chân.
+func _avatar_zone(gx: float, gy: float) -> int:
+	var best := _zone_index(gx, gy)
+	var h := _height_at(gx, gy)
+	for o in [Vector2(BODY_R, 0), Vector2(0, BODY_R), Vector2(BODY_R, BODY_R)]:
+		var i := _zone_index(gx + o.x, gy + o.y)
+		if i > best and absf(_height_at(gx + o.x, gy + o.y) - h) <= STEP_PX:
+			best = i
+	return best
+
+
+func _item_zone(cat: Dictionary, item: Dictionary) -> int:
+	var best := -1
+	for c in GameData.get_item_occupied_cells(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), bool(item.get("flipped", false))):
+		best = maxi(best, _zone_index(float(c["gx"]), float(c["gy"])))
+	return best
+
+
+# ===================================================================
+# TÌM ĐƯỜNG
+# ===================================================================
+
+func _line_clear(from: Vector2, to: Vector2) -> bool:
+	var steps := maxi(1, ceili(from.distance_to(to) / 0.12))
+	for i in range(1, steps + 1):
+		var p := from.lerp(to, float(i) / float(steps))
+		if not _is_tile_navigable(p.x, p.y):
+			return false
+	return true
+
+
+func _build_nav() -> void:
+	var floor_map: Array = GameStore.layout.get("floorMap", [])
+	var cols := 0
+	for row in floor_map:
+		cols = maxi(cols, str(row).length())
+	_nav = AStarGrid2D.new()
+	_nav.region = Rect2i(0, 0, cols * 2 + 1, floor_map.size() * 2 + 1)
+	_nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_nav.update()
+	for y in range(_nav.region.size.y):
+		for x in range(_nav.region.size.x):
+			if not _is_tile_navigable(x * 0.5, y * 0.5):
+				_nav.set_point_solid(Vector2i(x, y))
+
+
+## Nút lưới gần nhất đi thẳng tới được; `strict` tắt khi đang kẹt trong đồ vật.
+func _nearest_node(p: Vector2, strict: bool) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	var c := Vector2i((p * 2.0).round())
+	for y in range(c.y - 3, c.y + 4):
+		for x in range(c.x - 3, c.x + 4):
+			var node := Vector2i(x, y)
+			var d := p.distance_squared_to(Vector2(node) * 0.5)
+			if d < best_d and _nav.is_in_boundsv(node) and not _nav.is_point_solid(node) and (not strict or _line_clear(p, Vector2(node) * 0.5)):
+				best_d = d
+				best = node
+	return best
+
+
+## Đi tới `target`, vòng qua đồ vật nếu cần. Trả về false khi không có đường.
+func _walk_to(target: Vector2) -> bool:
+	var from := Vector2(float(GameStore.local_player.get("gx", 0.0)), float(GameStore.local_player.get("gy", 0.0)))
+	_path = [target]
+	var found := _line_clear(from, target)
+	if not found:
+		if _nav == null:
+			_build_nav()
+		var a := _nearest_node(from, _is_tile_navigable(from.x, from.y))
+		var b := _nearest_node(target, true)
+		if a.x >= 0 and b.x >= 0:
+			var ids := _nav.get_id_path(a, b)
+			if not ids.is_empty():
+				found = true
+				var points: Array[Vector2] = []
+				for id in ids:
+					points.append(Vector2(id) * 0.5)
+				points.append(target)
+				# bỏ các điểm trung gian đi tắt được
+				_path = [points[0]]
+				var i := 0
+				while i < points.size() - 1:
+					var j := mini(i + 14, points.size() - 1)
+					while j > i + 1 and not _line_clear(points[i], points[j]):
+						j -= 1
+					_path.append(points[j])
+					i = j
+				if _path.size() > 1 and _line_clear(from, _path[1]):
+					_path.pop_front()
+	_walk_target = _path.pop_front()
+	_has_walk_target = true
+	_seat_on_arrival = []
+	return found
+
+
 func _is_tile_walkable(gx: float, gy: float) -> bool:
 	var floor_map: Array = GameStore.layout.get("floorMap", [])
 	var iy := int(floor(gy))
@@ -423,8 +625,11 @@ func _is_tile_walkable(gx: float, gy: float) -> bool:
 
 ## Người có bề ngang: khe hẹp hơn thân người (như giữa bàn và tường) thì không lách vào được.
 func _is_tile_navigable(gx: float, gy: float) -> bool:
+	var h := _height_at(gx, gy)
 	for corner in [Vector2(-BODY_R, -BODY_R), Vector2(BODY_R, -BODY_R), Vector2(-BODY_R, BODY_R), Vector2(BODY_R, BODY_R)]:
 		if not _is_point_free(gx + corner.x, gy + corner.y):
+			return false
+		if not _zones.is_empty() and absf(_height_at(gx + corner.x, gy + corner.y) - h) > STEP_PX:
 			return false
 	return true
 
@@ -435,30 +640,7 @@ func _can_step(cur_gx: float, cur_gy: float, gx: float, gy: float) -> bool:
 
 
 func _is_point_free(gx: float, gy: float) -> bool:
-	if not _is_tile_walkable(gx, gy):
-		return false
-
-	for item in GameStore.layout.get("items", []):
-		if not (item is Dictionary):
-			continue
-		if str(item.get("layer", "floor")) != "floor":
-			continue
-		var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
-		if cat.is_empty():
-			continue
-		if bool(cat.get("walkable", false)) or bool(cat.get("wallDoor", false)):
-			continue
-		# Allow walking through chairs so players can easily reach the seat slot
-		var has_seats := cat.has("seatSlots") and (cat["seatSlots"] as Array).size() > 0
-		if has_seats:
-			continue
-		var occupied := GameData.get_item_occupied_cells(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), bool(item.get("flipped", false)))
-		for c in occupied:
-			var cgx := float(c["gx"])
-			var cgy := float(c["gy"])
-			if gx >= cgx and gx < cgx + 1.0 and gy >= cgy and gy < cgy + 1.0:
-				return false
-	return true
+	return _is_tile_walkable(gx, gy) and not _blocked.has(Vector2i(floori(gx * 2.0), floori(gy * 2.0)))
 
 
 func _find_surface_at_local(local_x: float, local_y: float) -> Dictionary:
@@ -841,6 +1023,23 @@ func _add_floor_sprite(parent: Node2D, sheet: String, at: Vector2i, cell: Vector
 	parent.add_child(spr)
 
 
+func _build_zones() -> void:
+	for i in range(_zones.size()):
+		var zone: Dictionary = _zones[i]
+		var node := _ZoneDrawer.new()
+		node.room = self
+		node.zone = zone
+		node.palette = GameData.WALL_PALETTES.get(str(zone.get("theme", "cream")), GameData.WALL_PALETTES["cream"])
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		node.set_meta("depth", i * RANK - 1000.0)
+		_sort_layer.add_child(node)
+		if str(zone["floor"]) != ".":
+			var rail := _RailDrawer.new()
+			rail.segments = node.rails(true)
+			rail.set_meta("depth", i * RANK + 8500.0)
+			_sort_layer.add_child(rail)
+
+
 func _rebuild_static_and_furniture() -> void:
 	var layout := GameStore.layout
 	if layout.is_empty():
@@ -866,18 +1065,22 @@ func _rebuild_static_and_furniture() -> void:
 		_glow_container.remove_child(child)
 		child.queue_free()
 
-	var floor_map: Array = layout.get("floorMap", [])
+	_index_layout()
+	_far_library.visible = not _zones.is_empty()
+	# phòng nhiều tầng tự vẽ tường và sàn theo từng khu
+	var floor_map: Array = layout.get("floorMap", []) if _zones.is_empty() else []
 	var h_rows := floor_map.size()
 	var w_cols := 0
 	for r in floor_map:
 		w_cols = maxi(w_cols, str(r).length())
+	_build_zones()
 
 	var wall_theme := str(layout.get("wallTheme", "lofi_purple"))
 	var palette: Dictionary = GameData.WALL_PALETTES.get(wall_theme, GameData.WALL_PALETTES["lofi_purple"])
 
 	_backdrop_layer.floor_map = floor_map
 	_backdrop_layer.palette = palette
-	_backdrop_layer.has_custom_walls = layout.has("walls") and layout["walls"] is Array
+	_backdrop_layer.has_custom_walls = layout.has("walls") and layout["walls"] is Array and _zones.is_empty()
 	_backdrop_layer.custom_walls = (layout["walls"] as Array) if _backdrop_layer.has_custom_walls else []
 	_backdrop_layer.grid_w = w_cols
 	_backdrop_layer.grid_h = h_rows
@@ -965,6 +1168,16 @@ func _rebuild_static_and_furniture() -> void:
 			# phòng cũ lưu độ cao theo ảnh cũ, nên lấy lại từ món đang kê bên dưới
 			elev = float(GameData.get_catalog_item(str(parent.get("catalogId", ""))).get("surfaceHeightPx", elev))
 		var placement_pos := _compute_sprite_placement(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), flipped, layer, elev)
+		var ground := 0.0
+		var rank := 0.0
+		if not _zones.is_empty():
+			var base: Dictionary = item if parent.is_empty() else parent
+			var zi := _item_zone(cat if parent.is_empty() else GameData.get_catalog_item(str(parent.get("catalogId", ""))), base)
+			if zi >= 0:
+				ground = float(_zones[zi]["z"])
+				rank = zi * RANK
+			placement_pos["y"] = float(placement_pos["y"]) - ground
+			placement_pos["depth"] = float(placement_pos["depth"]) + rank
 
 		var tex := GameData.get_texture(sprite_path)
 		var spr := Sprite2D.new()
@@ -987,12 +1200,12 @@ func _rebuild_static_and_furniture() -> void:
 			var p_cat := GameData.get_catalog_item(str(parent.get("catalogId", "")))
 			if not p_cat.is_empty():
 				var pm := GameData.get_footprint_screen_metrics(p_cat, float(parent.get("gx", 0.0)), float(parent.get("gy", 0.0)), bool(parent.get("flipped", false)))
-				parent_depth = float(pm["depthScore"])
+				parent_depth = float(pm["depthScore"]) + rank
 			z_base = parent_depth + 35.0 + elev * 0.1
 
 			var shadow := _EllipseDrawer.new()
 			var surf_center := GameData.grid_to_screen(float(item.get("gx", 0.0)), float(item.get("gy", 0.0)))
-			shadow.position = Vector2(float(placement_pos["x"]), surf_center.y - elev)
+			shadow.position = Vector2(float(placement_pos["x"]), surf_center.y - elev - ground)
 			shadow.rx = 22.0
 			shadow.ry = 9.0
 			shadow.color = Color("#090512", 0.35)
@@ -1050,8 +1263,9 @@ func _compute_layout_signature() -> String:
 				str(item.get("flipped", false)),
 				str(item.get("toggled", false)),
 			])
-	return "%s|%s|%s|%s|%d|%s|%s" % [
+	return "%s|%d|%s|%s|%s|%d|%s|%s" % [
 		str(layout.get("roomCode", "")),
+		hash(layout.get("zones")),
 		str(layout.get("wallTheme", "")),
 		JSON.stringify(layout.get("floorMap", [])),
 		JSON.stringify(layout.get("walls", [])),
@@ -1259,8 +1473,15 @@ func _handle_left_click(coords: Dictionary) -> void:
 			var seat_facing := str(free_slot.get("facing", "se"))
 			if hit_flipped:
 				seat_facing = GameData.mirror_facing_direction(seat_facing)
+			var seat := [hit_uid, str(free_slot.get("id", "")), seat_gx, seat_gy, str(free_slot.get("activity", "focus_desk")), seat_facing]
+			# phòng lớn thì đi bộ tới ghế, phòng nhỏ ngồi luôn
+			if not _zones.is_empty():
+				_stand_up_if_seated()
+				if _walk_to(Vector2(seat_gx, seat_gy)):
+					_seat_on_arrival = seat
+					return
 			_has_walk_target = false
-			GameStore.seat_at_item(hit_uid, str(free_slot.get("id", "")), seat_gx, seat_gy, str(free_slot.get("activity", "focus_desk")), seat_facing)
+			GameStore.seat_at_item.callv(seat)
 			return
 
 		if not str(cat.get("altSprite", "")).is_empty():
@@ -1272,10 +1493,13 @@ func _handle_left_click(coords: Dictionary) -> void:
 		gx = clampf(gx, floorf(gx) + BODY_R + 0.02, floorf(gx) + 0.98 - BODY_R)
 		gy = clampf(gy, floorf(gy) + BODY_R + 0.02, floorf(gy) + 0.98 - BODY_R)
 	if _is_tile_navigable(gx, gy):
-		if not str(GameStore.local_player.get("seatedOnItemUid", "")).is_empty() or str(GameStore.local_player.get("activity", "idle")) == "sit_floor":
-			GameStore.stand_up()
-		_walk_target = Vector2(gx, gy)
-		_has_walk_target = true
+		_stand_up_if_seated()
+		_walk_to(Vector2(gx, gy))
+
+
+func _stand_up_if_seated() -> void:
+	if not str(GameStore.local_player.get("seatedOnItemUid", "")).is_empty() or str(GameStore.local_player.get("activity", "idle")) == "sit_floor":
+		GameStore.stand_up()
 
 
 func _handle_pointer_move(coords: Dictionary) -> void:
@@ -1356,6 +1580,7 @@ func _process(delta: float) -> void:
 		_rebuild_static_and_furniture()
 
 	_process_local_movement(dt)
+	_follow_player(dt)
 	_update_hover_cursor_and_ghost()
 	_update_remote_ghosts()
 	_update_avatars(dt, now_ticks, now_unix_ms)
@@ -1384,8 +1609,7 @@ func _process_local_movement(dt: float) -> void:
 
 	if dx != 0.0 or dy != 0.0:
 		_has_walk_target = false
-		if not str(cur.get("seatedOnItemUid", "")).is_empty() or str(cur.get("activity", "idle")) == "sit_floor":
-			GameStore.stand_up()
+		_stand_up_if_seated()
 
 		var length := sqrt(dx * dx + dy * dy)
 		var ndx := dx / length
@@ -1435,7 +1659,12 @@ func _process_local_movement(dt: float) -> void:
 		var dg_x := _walk_target.x - cur_gx
 		var dg_y := _walk_target.y - cur_gy
 		var dist := sqrt(dg_x * dg_x + dg_y * dg_y)
-		if dist < 0.08:
+		if dist < 0.08 and not _path.is_empty():
+			_walk_target = _path.pop_front()
+		elif dist < 0.08 and not _seat_on_arrival.is_empty():
+			_has_walk_target = false
+			GameStore.seat_at_item.callv(_seat_on_arrival)
+		elif dist < 0.08:
 			_has_walk_target = false
 			GameStore.move_local_player({
 				"gx": cur_gx,
@@ -1445,8 +1674,10 @@ func _process_local_movement(dt: float) -> void:
 				"isRunning": false,
 			})
 		else:
-			var step_gx := cur_gx + (dg_x / dist) * speed * dt
-			var step_gy := cur_gy + (dg_y / dist) * speed * dt
+			var hurry := _path.size() > 2 or dist > 7.0 # đường xa thì chạy
+			var step := minf(dist, (3.8 if hurry else speed) * dt)
+			var step_gx := cur_gx + (dg_x / dist) * step
+			var step_gy := cur_gy + (dg_y / dist) * step
 			var screen_delta := GameData.grid_to_screen(dg_x, dg_y)
 			var facing := "se"
 			if screen_delta.y < 0.0:
@@ -1460,7 +1691,7 @@ func _process_local_movement(dt: float) -> void:
 					"gy": step_gy,
 					"facing": facing,
 					"isMoving": true,
-					"isRunning": false,
+					"isRunning": hurry,
 				})
 			else:
 				_has_walk_target = false
@@ -1675,7 +1906,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		vis["gx"] = float(vis["gx"]) + (target_gx - float(vis["gx"])) * lerp_rate
 		vis["gy"] = float(vis["gy"]) + (target_gy - float(vis["gy"])) * lerp_rate
 
-		var screen_pos := GameData.grid_to_screen(float(vis["gx"]), float(vis["gy"]))
+		var screen_pos := GameData.grid_to_screen(float(vis["gx"]), float(vis["gy"])) - Vector2(0, _height_at(float(vis["gx"]), float(vis["gy"])))
 		var activity := str(player.get("activity", "idle"))
 		var seat_offset_y := 0.0
 		if not str(player.get("seatedOnItemUid", "")).is_empty():
@@ -1686,6 +1917,8 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		var container: Node2D = vis["container"]
 		container.position = Vector2(screen_pos.x, screen_pos.y + seat_offset_y)
 		var depth := (float(vis["gx"]) + float(vis["gy"])) * 100.0 + 26.0
+		if not _zones.is_empty():
+			depth += maxi(0, _avatar_zone(float(vis["gx"]), float(vis["gy"]))) * RANK
 		# người ngồi nằm giữa món đồ và lớp frontSprite của nó
 		var seat_uid := str(player.get("seatedOnItemUid", ""))
 		if not seat_uid.is_empty():
@@ -1786,6 +2019,8 @@ func _update_atmosphere_and_rain(dt: float) -> void:
 	var rain_enabled := bool(GameStore.layout.get("rainEnabled", false))
 	_rain_layer.enabled = rain_enabled
 	if rain_enabled:
+		if not _zones.is_empty():
+			_rain_layer.position = (get_viewport_rect().size * 0.5 - _world_container.position) / cam_zoom
 		for drop in _rain_drops:
 			var spd := float(drop["speed"])
 			drop["x"] = float(drop["x"]) - spd * 0.25 * dt
@@ -1908,6 +2143,261 @@ class _BackdropDrawer extends _WallPainter:
 						PackedVector2Array([c_bot, c_right, c_right + Vector2(0, 14), c_bot + Vector2(0, 14)]),
 						Color("#33241c")
 					)
+
+
+## Một khu của phòng nhiều tầng: tường sau, mặt sàn hoặc bậc thang, và vách kệ sách phía trước.
+class _ZoneDrawer extends _WallPainter:
+	const WOOD: Color = Color("#8a5a3c")
+	const VOID_DROP: float = 315.0 # vách trông ra khoảng không thì tối dần rồi mất
+	var room: Node2D
+	var zone: Dictionary = {}
+	var x0: int
+	var y0: int
+	var w: int
+	var h: int
+	var z: float
+
+	func _setup() -> void:
+		x0 = int(zone["x"])
+		y0 = int(zone["y"])
+		w = int(zone["w"])
+		h = int(zone["h"])
+		z = float(zone["z"])
+
+	func _draw() -> void:
+		_setup()
+		var shelf := GameData.get_texture("res://sprites/tiles/shelf_wall.png")
+		_draw_back_walls(shelf)
+		if zone.has("z2"):
+			_draw_stairs()
+			_draw_rails(rails(false))
+			return
+		_draw_floor()
+		_draw_rails(rails(false))
+		for i in range(w):
+			_front_face(shelf, Vector2(x0 + i, y0 + h), Vector2(x0 + i + 1, y0 + h), Vector2(0, 0.1), i, 0.62)
+		for i in range(h):
+			_front_face(shelf, Vector2(x0 + w, y0 + i), Vector2(x0 + w, y0 + i + 1), Vector2(0.1, 0), i + 1, 0.9)
+
+	func _at(g: Vector2, height: float) -> Vector2:
+		return GameData.grid_to_screen(g.x, g.y) - Vector2(0, height)
+
+	## Độ cao ngay ngoài mép; -INF là khoảng không.
+	func _beyond(mid: Vector2) -> float:
+		return room._height_at(mid.x, mid.y) if room._zone_index(mid.x, mid.y) >= 0 else -INF
+
+	func _own(mid: Vector2) -> float:
+		return room._zone_height(zone, mid.x, mid.y)
+
+	func _draw_floor() -> void:
+		var tint := Color(str(zone.get("tint", "#ffffff")))
+		var floor_map: Array = GameStore.layout.get("floorMap", [])
+		if str(zone["floor"]) == ".":
+			tint = Color("#6b4a3a")
+		var size := FLOOR_CELL * GameData.ITEM_SCALE
+		for pass_rug in [false, true]:
+			for y in range(y0, y0 + h):
+				for x in range(x0, x0 + w):
+					var tile: String = room._floor_at(floor_map, x, y)
+					var cell := Vector2(x % 4, y % 4)
+					var sheet := "tiles" if tile == "B" else "wood"
+					if pass_rug:
+						if tile != "C":
+							continue
+						sheet = "rug"
+						var mask := 0
+						for k in range(4):
+							var o: Vector2i = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)][k]
+							if room._floor_at(floor_map, x + o.x, y + o.y) != "C":
+								mask |= 1 << k
+						cell = Vector2(mask % 4, mask / 4)
+					var mid := _at(Vector2(x + 0.5, y + 0.5), z)
+					draw_texture_rect_region(GameData.get_texture("res://sprites/tiles/%s.png" % sheet), Rect2(mid - size * 0.5, size), Rect2(cell * FLOOR_CELL, FLOOR_CELL), Color.WHITE if pass_rug else tint)
+
+	## Mảng kệ sách nghiêng: a cao hơn b nửa ô. Ảnh có 4 cột ô và 6 ngăn, mỗi ngăn cao 45.
+	func _shelf(tex: Texture2D, a: Vector2, b: Vector2, col: int, height: float, top_color: Color, bottom_color: Color) -> void:
+		var done := 0.0
+		while done < height - 0.5:
+			var part := minf(height - done, 270.0)
+			var size := tex.get_size()
+			var u := float(col % 4) * 192.0
+			var uv := PackedVector2Array()
+			for p in [Vector2(u, u * 0.5), Vector2(u + 192.0, u * 0.5 + 96.0), Vector2(u + 192.0, u * 0.5 + 96.0 + part * 3.2), Vector2(u, u * 0.5 + part * 3.2)]:
+				uv.append(p / size)
+			var c0 := top_color.lerp(bottom_color, done / height)
+			var c1 := top_color.lerp(bottom_color, (done + part) / height)
+			var d := Vector2(0, done)
+			draw_polygon(PackedVector2Array([a + d, b + d, b + d + Vector2(0, part), a + d + Vector2(0, part)]), PackedColorArray([c0, c0, c1, c1]), uv, tex)
+			done += part
+
+	func _front_face(tex: Texture2D, g0: Vector2, g1: Vector2, out: Vector2, col: int, light: float) -> void:
+		var below := _beyond((g0 + g1) * 0.5 + out)
+		if below >= z:
+			return
+		var a := _at(g0, z)
+		var b := _at(g1, z)
+		var drop := z - below
+		var lit := Color(light, light, light)
+		var dark := lit.darkened(0.55)
+		if is_inf(below):
+			drop = float(zone.get("slab", VOID_DROP))
+			dark = Color(0.10, 0.07, 0.07, 0.0)
+		if zone.has("slab"):
+			_band(a, b, -minf(drop, 40.0), 0.0, WOOD * lit * 0.62)
+		else:
+			_shelf(tex, a, b, col, drop, lit, dark)
+		# mép sàn và nẹp đồng
+		_band(a, b, -9.0, 0.0, WOOD * lit)
+		_band(a, b, -10.5, -9.0, Color("#2a1c17"))
+		_band(a, b, -2.5, 0.0, Color("#d6a24e") * lit)
+
+	func _draw_back_walls(shelf: Texture2D) -> void:
+		var window := GameData.get_texture("res://sprites/tiles/window_wall.png")
+		for side in ["left", "right"]:
+			var plan := str(zone.get(side, ""))
+			for i in range(plan.length()):
+				if plan[i] == "-":
+					continue
+				var g0 := Vector2(x0, y0 + i) if side == "left" else Vector2(x0 + i, y0)
+				var g1 := g0 + (Vector2(0, 1) if side == "left" else Vector2(1, 0))
+				var a := _at(g0, z)
+				var b := _at(g1, z)
+				var up := Vector2(0, GameData.WALL_HEIGHT)
+				var light := 1.0 if side == "left" else 0.84
+				var lit := Color(light, light, light)
+				if plan[i] == "P":
+					_draw_wall(a, b, side == "left")
+				elif plan[i] == "W":
+					var uv := PackedVector2Array()
+					for p in [Vector2(0, 0), Vector2(192, 96), Vector2(192, 720), Vector2(0, 624)]:
+						uv.append(p / window.get_size())
+					draw_polygon(PackedVector2Array([a - up, b - up, b, a]), PackedColorArray([lit]), uv, window)
+				else:
+					_shelf(shelf, a - Vector2(0, 180), b - Vector2(0, 180), i, 180.0, lit, lit.darkened(0.12))
+					_band(a, b, 180.0, 195.0, WOOD * lit)
+					_band(a, b, 178.0, 180.0, Color("#2a1c17"))
+					_band(a, b, 192.0, 195.0, Color("#d6a24e") * lit)
+					_band(a, b, 0.0, 5.0, WOOD * lit * 0.6)
+
+	func _draw_stairs() -> void:
+		var along_x := str(zone["axis"]) == "x"
+		var length := w if along_x else h
+		var width := h if along_x else w
+		var steps := length * 4
+		var low := float(zone["z2"])
+		var rise := (z - low) / float(steps)
+		var wood := WOOD.lightened(0.12)
+		var runner := Color("#3f5a45")
+		var pt := func(l: float, c: float, height: float) -> Vector2:
+			return _at(Vector2(x0 + l, y0 + c) if along_x else Vector2(x0 + c, y0 + l), height)
+		var riser_light := 0.72 if along_x else 0.52
+		for k in range(steps):
+			var l0 := k * 0.25
+			var l1 := l0 + 0.25
+			var top := z - rise * (k + 0.5)
+			var next := maxf(low, top - rise) if k < steps - 1 else low
+			# sườn cầu thang nhìn từ phía trước
+			var side_col: Color = WOOD * (0.42 if along_x else 0.6)
+			side_col.a = 1.0
+			var slope := (z - low) / float(length)
+			draw_colored_polygon(PackedVector2Array([pt.call(l0, width, top), pt.call(l1, width, top), pt.call(l1, width, z - slope * l1 - 26.0), pt.call(l0, width, z - slope * l0 - 26.0)]), side_col)
+			for band in [[0.0, float(width), wood], [0.22, width - 0.22, runner]]:
+				var c0: float = band[0]
+				var c1: float = band[1]
+				var col: Color = band[2]
+				draw_colored_polygon(PackedVector2Array([pt.call(l0, c0, top), pt.call(l0, c1, top), pt.call(l1, c1, top), pt.call(l1, c0, top)]), col)
+				var face := col * riser_light
+				face.a = 1.0
+				draw_colored_polygon(PackedVector2Array([pt.call(l1, c0, top), pt.call(l1, c1, top), pt.call(l1, c1, next), pt.call(l1, c0, next)]), face)
+				draw_line(pt.call(l1, c0, top), pt.call(l1, c1, top), col.lightened(0.28), 1.5)
+		if is_inf(_beyond(Vector2(x0 + w + 0.1, y0 + h * 0.5) if along_x else Vector2(x0 + w * 0.5, y0 + h + 0.1))):
+			_band(pt.call(length, 0, low), pt.call(length, width, low), -26.0, 0.0, Color("#452d1e"))
+
+	## Lan can ở các mép có thể rơi xuống; `front` là hai mép phía trước, vẽ đè lên người trong khu.
+	func rails(front: bool) -> Array:
+		_setup()
+		var out: Array = []
+		if str(zone["floor"]) == ".":
+			return out
+		var edges: Array = []
+		for i in range(w):
+			var y := float(y0 + h) if front else float(y0)
+			edges.append([Vector2(x0 + i, y), Vector2(x0 + i + 1, y), Vector2(0, 0.1 if front else -0.1), "right", i])
+		for i in range(h):
+			var x := float(x0 + w) if front else float(x0)
+			edges.append([Vector2(x, y0 + i), Vector2(x, y0 + i + 1), Vector2(0.1 if front else -0.1, 0), "left", i])
+		for e in edges:
+			var plan := str(zone.get(e[3], ""))
+			if not front and int(e[4]) < plan.length() and plan[e[4]] != "-":
+				continue
+			var mid: Vector2 = (e[0] + e[1]) * 0.5
+			if _beyond(mid + e[2]) < _own(mid) - STEP_PX:
+				out.append([_at(e[0], _own(e[0])), _at(e[1], _own(e[1]))])
+		return out
+
+	func _draw_rails(segments: Array) -> void:
+		_RailDrawer.paint(self, segments)
+
+
+class _RailDrawer extends Node2D:
+	var segments: Array = []
+
+	func _draw() -> void:
+		paint(self, segments)
+
+	static func paint(on: CanvasItem, list: Array) -> void:
+		var post := Color("#3b2820")
+		var brass := Color("#c9974a")
+		for s in list:
+			var a: Vector2 = s[0]
+			var b: Vector2 = s[1]
+			for i in range(5):
+				var p := a.lerp(b, i / 4.0)
+				on.draw_line(p, p - Vector2(0, 32), post, 3.0 if i % 4 == 0 else 1.5)
+			on.draw_line(a - Vector2(0, 5), b - Vector2(0, 5), post, 2.0)
+			on.draw_line(a - Vector2(0, 31.5), b - Vector2(0, 31.5), post, 5.5)
+			on.draw_line(a - Vector2(0, 33), b - Vector2(0, 33), brass, 2.5)
+
+
+## Các tháp sách ở rất xa, mờ trong bóng tối, sau phòng nhiều tầng.
+class _FarLibraryDrawer extends Node2D:
+	func _draw() -> void:
+		draw_rect(Rect2(-6000, -4000, 12000, 8000), Color("#17100e"))
+		var tex := GameData.get_texture("res://sprites/tiles/shelf_wall.png")
+		var size := tex.get_size()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		for depth in range(3): # xa trước, gần sau
+			var k := 0.35 + depth * 0.15
+			var shade := 0.05 + depth * 0.03
+			for i in range(15):
+				var x := (i - 7) * (330.0 + depth * 90.0) + rng.randf_range(-120, 120)
+				var y := rng.randf_range(-900, 500)
+				var lw := rng.randi_range(1, 2)
+				var rw := rng.randi_range(1, 2)
+				var base := Vector2(x, y)
+				for face in [[Vector2(-1, -0.5), lw, 0.75], [Vector2(1, -0.5), rw, 1.0]]:
+					var step: Vector2 = face[0] * 60.0 * k
+					for c in range(face[1]):
+						var near := base + step * c
+						var far := near + step
+						# ảnh thấp dần sang phải: cạnh xa là mép trái của ảnh
+						for part in range(5):
+							var c0: Color = Color(1.0, 0.86, 0.74) * shade * face[2] * (1.0 - part / 5.0)
+							var c1: Color = Color(1.0, 0.86, 0.74) * shade * face[2] * (1.0 - (part + 1) / 5.0)
+							c0 = Color("#17100e") + c0
+							c1 = Color("#17100e") + c1
+							c0.a = 1.0
+							c1.a = 1.0
+							var dy := Vector2(0, 270.0 * k)
+							var u := float(c % 4) * 192.0
+							var uv := PackedVector2Array([Vector2(u, u * 0.5) / size, Vector2(u + 192.0, u * 0.5 + 96.0) / size, Vector2(u + 192.0, u * 0.5 + 960.0) / size, Vector2(u, u * 0.5 + 864.0) / size])
+							draw_polygon(PackedVector2Array([far + dy * part, near + dy * part, near + dy * (part + 1), far + dy * (part + 1)]), PackedColorArray([c0, c0, c1, c1]), uv, tex)
+				var top := PackedVector2Array([base, base + Vector2(60, -30) * k * rw, base + Vector2(60, -30) * k * rw + Vector2(-60, -30) * k * lw, base + Vector2(-60, -30) * k * lw])
+				draw_colored_polygon(top, Color("#17100e") + Color(0.045, 0.03, 0.02) * (0.5 + depth * 0.25))
+		for i in range(60):
+			var p := Vector2(rng.randf_range(-2600, 2600), rng.randf_range(-1400, 1400))
+			draw_circle(p, rng.randf_range(1.0, 2.4), Color(1.0, 0.78, 0.45, rng.randf_range(0.10, 0.4)))
 
 
 class _BuildGridDrawer extends Node2D:

@@ -2315,6 +2315,7 @@ func _refresh_game_hud() -> void:
 		_show_scene = false
 	var can_dec := GameStore.can_build()
 	_set_tile(_top_decor_btn, "brush" if can_dec else "lock", false, can_dec)
+	_top_decor_btn.visible = not bool(GameStore.layout.get("locked", false))
 	_top_decor_btn.tooltip_text = "Bày biện căn phòng (B)" if can_dec else "Chỉ chủ phòng mới được trang trí"
 	_set_tile(_scene_btn, "scene", _show_scene)
 	_set_tile(_top_audio_btn, "headphones", GameStore.show_audio_mixer)
@@ -2670,7 +2671,7 @@ func _refresh_room_modal() -> void:
 	_room_modal_code.text = GameStore.room_code
 	_room_modal_host_badge.visible = GameStore.is_host
 	_room_modal_count.text = "Đang trong phòng (%d)" % GameStore.players.size()
-	_room_modal_guest_check.visible = GameStore.is_host
+	_room_modal_guest_check.visible = GameStore.is_host and not bool(GameStore.layout.get("locked", false))
 	_room_modal_guest_check.set_pressed_no_signal(bool(GameStore.layout.get("allowGuestBuild", false)))
 
 	for child in _room_modal_players_flow.get_children():

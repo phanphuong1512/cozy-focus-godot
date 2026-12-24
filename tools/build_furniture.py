@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow", "numpy"]
 # ///
-"""Dựng lại đồ nội thất từ ảnh gốc trong git: uv run tools/build_furniture.py
+"""Dựng lại đồ nội thất từ ảnh gốc trong git và tools/furniture_art/: uv run tools/build_furniture.py
 
 Mọi món có cùng cỡ pixel (1 pixel = PX đơn vị phòng), cùng góc isometric 2:1 và cùng viền tối.
 Ảnh xuất ra phóng UP lần, nên "scale" trong CATALOG_ITEMS luôn là PX / UP = 0.3125.
@@ -25,6 +25,17 @@ def load(name):
     data = subprocess.run(["git", "show", f"{SOURCE}:sprites/{name}.png"],
                           cwd=ROOT, check=True, capture_output=True).stdout
     return Image.open(io.BytesIO(data)).convert("RGBA")
+
+
+def keyed(name, box):
+    """Cắt một món trên nền hồng của tools/furniture_art/<name>.png, khử ánh hồng dính vào món đồ."""
+    a = np.array(Image.open(ROOT / f"tools/furniture_art/{name}.png").convert("RGB").crop(box)).astype(int)
+    pink = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]
+    alpha = np.where(pink > 95, 0, 255)
+    spill = np.clip(pink - 12, 0, None)
+    a[..., 0] -= spill
+    a[..., 2] -= spill
+    return trim(Image.fromarray(np.dstack([a, alpha]).clip(0, 255).astype(np.uint8), "RGBA"))
 
 
 def despeckle(img, keep=40):
@@ -363,6 +374,9 @@ FRONT = {
     "workspace/chair_back": [(0, 0.48), (0.18, 0.49), (0.46, 0.55), (0.46, 0.585), (0.27, 0.60), (0.27, 0.72), (0, 0.72)],
     "living_room/sofa_iso": [(0.685, 0.62), (0.96, 0.44), (1, 0.44), (1, 1), (0.685, 1)],
 }
+FRONT["library/armchair"] = [(0.56, 0.45), (0.93, 0.33), (1, 0.33), (1, 1), (0.56, 1)]
+FRONT["library/loveseat"] = [(0.58, 0.52), (0.95, 0.36), (1, 0.36), (1, 1), (0.58, 1)]
+FRONT["library/study_chair_back"] = [(0.36, 0), (1, 0), (1, 0.42), (0.40, 0.42)]
 FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
 
 
@@ -379,6 +393,19 @@ PLAIN = {
     "bathroom/vanity": 0.6, "bathroom/vanity_soap": 0.6,
     "bathroom/toilet_closed": 0.5, "bathroom/heat_lamp_off": 0.24, "bathroom/heat_lamp_on": 0.24,
     "bathroom/trash_bin": 0.42, "character/prop_bunny_heart": 0.40, "character/prop_gift_box": 0.34,
+}
+# tên: (bảng vẽ, khung cắt, đơn vị phòng trên một pixel)
+LIBRARY = {
+    "bookcase": ("library", (30, 20, 440, 490), 0.40), "armchair": ("library", (560, 110, 910, 440), 0.35),
+    "reading_table": ("library", (990, 110, 1520, 470), 0.36), "study_chair": ("library", (40, 570, 310, 920), 0.31),
+    "coffee_bar": ("library", (505, 560, 990, 960), 0.40), "round_table": ("library", (1130, 660, 1430, 880), 0.32),
+    "study_chair_back": ("library2", (80, 100, 350, 440), 0.31), "study_booth": ("library2", (550, 40, 900, 470), 0.38),
+    "loveseat": ("library2", (1010, 100, 1500, 490), 0.36), "ladder": ("library2", (70, 500, 340, 940), 0.32),
+    "planter": ("library2", (500, 540, 960, 940), 0.35), "fireplace": ("library2", (1060, 520, 1470, 970), 0.38),
+    "fig_tree": ("decor", (60, 30, 290, 440), 0.40), "monstera": ("decor", (430, 90, 720, 430), 0.32),
+    "floor_lamp": ("decor", (870, 60, 1040, 440), 0.37), "globe": ("decor", (1230, 100, 1440, 430), 0.27),
+    "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36), "pouf": ("decor", (440, 650, 700, 840), 0.30),
+    "book_pile": ("decor", (810, 600, 1130, 880), 0.25), "telescope": ("decor", (1220, 580, 1470, 930), 0.30),
 }
 GLASS = {"living_room/table_glass_round_1": 0.65, "living_room/table_glass_round_2": 0.7,
          "bathroom/glass_partition": 0.5}
@@ -473,7 +500,58 @@ def door(frame, leaf, glass, opened):
     return img
 
 
+def shelf_wall():
+    """Vách kệ sách 4 ô × 6 kệ, đã nghiêng theo tường phải; game cắt theo chiều cao cần dùng."""
+    art = Image.open(ROOT / "tools/furniture_art/shelf_wall.png").convert("RGBA")
+    return wall(art.resize((TILE * 4, 216), Image.BOX))
+
+
+def window_wall():
+    """Một ô tường gỗ có cửa sổ vòm, cao 156 pixel (bằng WALL_HEIGHT)."""
+    w, h, wood = TILE, 156, (104, 66, 44)
+    img = Image.new("RGBA", (w, h), shade(wood, 1))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 5), fill=shade(wood, 1.35))
+    d.line((0, 6, w, 6), fill=shade(wood, 0.55))
+    d.rectangle((0, 118, w, 120), fill=shade(wood, 1.35))
+    d.rectangle((5, 125, w - 6, 147), outline=shade(wood, 0.68))
+    d.line((6, 148, w - 6, 148), fill=shade(wood, 1.25))
+    d.rectangle((0, 151, w, h), fill=shade(wood, 0.6))
+
+    def arch(x0, y0, x1, y1, fill, on):
+        r = x1 - x0
+        on.ellipse((x0, y0, x1, y0 + r), fill=fill)
+        on.rectangle((x0, y0 + r // 2, x1, y1), fill=fill)
+
+    arch(4, 14, 43, 113, shade(wood, 0.5), d)
+    arch(5, 15, 42, 112, shade(wood, 1.4), d)
+    mask = Image.new("L", img.size)
+    arch(8, 18, 39, 109, 255, ImageDraw.Draw(mask))
+    sky = Image.new("RGBA", img.size)
+    s = ImageDraw.Draw(sky)
+    for i, c in enumerate([(126, 172, 206), (146, 188, 214), (168, 203, 220), (192, 217, 222), (214, 228, 220)]):
+        s.rectangle((0, 18 + i * 19, w, 38 + i * 19), fill=c + (255,))
+    for x, y, r in ((13, 50, 5), (19, 47, 7), (26, 51, 5), (34, 74, 6), (28, 77, 4)):
+        s.ellipse((x - r, y - r // 2, x + r, y + r // 2), fill=(240, 243, 238, 255))
+    for x, y, r, c in ((8, 108, 12, (74, 112, 84)), (24, 110, 11, (92, 132, 92)), (38, 108, 13, (66, 102, 80))):
+        s.ellipse((x - r, y - r, x + r, y + r), fill=c + (255,))
+    img.paste(sky, (0, 0), mask)
+    dark = shade(wood, 0.45)
+    for x in (18, 29):
+        d.line((x, 21, x, 109), fill=dark)
+    for y in (36, 60, 84):
+        d.line((8, y, 39, y), fill=dark)
+    d.rectangle((3, 110, 44, 113), fill=shade(wood, 1.5))
+    d.line((3, 114, 44, 114), fill=shade(wood, 0.5))
+    return wall(img)
+
+
 def main():
+    (ROOT / "sprites/library").mkdir(exist_ok=True)
+    for name, (sheet, box, k) in LIBRARY.items():
+        save(f"library/{name}", despeckle(shrink(despeckle(keyed(sheet, box)), k), 20))  # lần hai bỏ mảnh rời ra lúc thu nhỏ
+    write("tiles/shelf_wall", shelf_wall())
+    write("tiles/window_wall", window_wall())
     for name, k in PLAIN.items():
         img = shrink(despeckle(load(name)), k)
         save(name, img)

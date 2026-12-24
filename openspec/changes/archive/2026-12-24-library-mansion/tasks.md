@@ -1,0 +1,7 @@
+- [x] 1.1 Dựng ảnh đồ thư viện, vách kệ sách và thêm vào kho đồ
+- [x] 1.2 Script dựng ba layout mẫu cho client và server
+- [x] 2.1 Vẽ, xếp lớp, bấm chuột và đi lại trên nhiều độ cao
+- [x] 2.2 Tìm đường và camera đi theo trong phòng lớn
+- [x] 3.1 Server: phòng khóa, điểm vào, không lưu phòng chung
+- [x] 3.2 Client: ẩn trang trí ở phòng khóa
+- [x] 4.1 Test server, kiểm trong game, chụp ảnh ở nhiều cỡ cửa sổ
