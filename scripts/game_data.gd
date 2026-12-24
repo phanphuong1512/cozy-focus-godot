@@ -1210,5 +1210,5 @@ func resolve_character_frame(facing: String, activity: String, is_moving: bool, 
 	if activity == "focus_desk":
 		return {"frame": "sit_typing_" + view, "flipX": flip}
 	if is_moving:
-		return {"frame": "walk_%s_%d" % [view, absi(walk_frame) % 4], "flipX": flip}
+		return {"frame": "walk_%s_%d" % [view, absi(walk_frame) % 8], "flipX": flip}
 	return {"frame": "idle_" + view, "flipX": flip}

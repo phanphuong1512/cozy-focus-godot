@@ -290,7 +290,7 @@ func _ready() -> void:
 	_build_server_banner()
 
 	_walk_timer = Timer.new()
-	_walk_timer.wait_time = 0.15
+	_walk_timer.wait_time = 1.0 / 15.0
 	_walk_timer.autostart = true
 	_walk_timer.timeout.connect(_on_walk_preview_tick)
 	add_child(_walk_timer)
@@ -2872,7 +2872,7 @@ func _randomize_avatar() -> void:
 func _on_walk_preview_tick() -> void:
 	if not GameStore.show_profile_modal or _preview_tab != "walking":
 		return
-	_walk_frame = (_walk_frame + 1) % 4
+	_walk_frame = (_walk_frame + 1) % 8
 	_update_profile_preview()
 
 

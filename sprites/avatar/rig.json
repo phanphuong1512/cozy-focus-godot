@@ -6,10 +6,18 @@
   "walk_se_1",
   "walk_se_2",
   "walk_se_3",
+  "walk_se_4",
+  "walk_se_5",
+  "walk_se_6",
+  "walk_se_7",
   "walk_nw_0",
   "walk_nw_1",
   "walk_nw_2",
   "walk_nw_3",
+  "walk_nw_4",
+  "walk_nw_5",
+  "walk_nw_6",
+  "walk_nw_7",
   "sit_typing_se",
   "sit_typing_nw",
   "sit_chill_se",
@@ -33,35 +41,67 @@
    0
   ],
   [
-   1,
-   6
+   0,
+   2
   ],
   [
-   1,
-   0
+   0,
+   1
   ],
   [
-   -1,
-   6
+   0,
+   -1
   ],
   [
    0,
    0
   ],
   [
-   1,
-   3
+   0,
+   2
   ],
   [
    0,
-   -4
+   1
   ],
   [
-   -1,
-   3
+   0,
+   -1
   ],
   [
-   -1,
+   0,
+   0
+  ],
+  [
+   0,
+   2
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   0,
+   -1
+  ],
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   2
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   0,
+   -1
+  ],
+  [
+   0,
    0
   ],
   [
@@ -83,28 +123,28 @@
  ],
  "lum": {
   "body/top_knit": {
-   "skin": 194.7,
-   "top": 225.9
-  },
-  "body/top_sweater": {
-   "skin": 204.9,
+   "skin": 186.3,
    "top": 229.6
   },
+  "body/top_sweater": {
+   "skin": 195.8,
+   "top": 230.2
+  },
   "body/top_cardigan": {
-   "skin": 199.7,
-   "top": 150.9
+   "skin": 187.7,
+   "top": 151.8
   },
   "body/bottom_slim": {
-   "bottom": 35.3,
-   "shoe": 32.2
+   "bottom": 40.1,
+   "shoe": 34.1
   },
   "body/bottom_jogger": {
-   "bottom": 55.2,
-   "shoe": 220.0
+   "bottom": 60.1,
+   "shoe": 224.4
   },
   "body/bottom_skirt": {
-   "bottom": 42.2,
-   "shoe": 216.6
+   "bottom": 41.6,
+   "shoe": 222.9
   },
   "head/skull": {
    "skin": 210.1

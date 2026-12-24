@@ -23,7 +23,6 @@ var _has_hover_grid: bool = false
 var _hover_grid: Dictionary = {"gx": 0.0, "gy": 0.0, "localX": 0.0, "localY": 0.0}
 var _hovered_existing_item_uid: String = ""
 var _last_preview_emit_ms: int = 0
-var _last_step_sfx_ms: int = 0
 var _current_hover_hint: String = ""
 
 var _world_container: Node2D
@@ -1356,7 +1355,7 @@ func _process(delta: float) -> void:
 		_last_build_mode = GameStore.build_mode
 		_rebuild_static_and_furniture()
 
-	_process_local_movement(dt, now_ticks)
+	_process_local_movement(dt)
 	_update_hover_cursor_and_ghost()
 	_update_remote_ghosts()
 	_update_avatars(dt, now_ticks, now_unix_ms)
@@ -1364,7 +1363,7 @@ func _process(delta: float) -> void:
 	_update_atmosphere_and_rain(dt)
 
 
-func _process_local_movement(dt: float, now_ticks: int) -> void:
+func _process_local_movement(dt: float) -> void:
 	if _is_text_input_focused() or GameStore.show_room_modal or GameStore.show_profile_modal:
 		return
 
@@ -1430,10 +1429,6 @@ func _process_local_movement(dt: float, now_ticks: int) -> void:
 			"isRunning": is_running and moved,
 		})
 
-		var step_interval := 220 if is_running else 340
-		if moved and now_ticks - _last_step_sfx_ms > step_interval:
-			_last_step_sfx_ms = now_ticks
-			SoundEngine.play_sfx("step")
 	elif _has_walk_target:
 		var cur_gx := float(cur.get("gx", 4.5))
 		var cur_gy := float(cur.get("gy", 5.5))
@@ -1467,9 +1462,6 @@ func _process_local_movement(dt: float, now_ticks: int) -> void:
 					"isMoving": true,
 					"isRunning": false,
 				})
-				if now_ticks - _last_step_sfx_ms > 340:
-					_last_step_sfx_ms = now_ticks
-					SoundEngine.play_sfx("step")
 			else:
 				_has_walk_target = false
 				GameStore.move_local_player({
@@ -1673,6 +1665,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 				"gx": float(player.get("gx", 4.5)),
 				"gy": float(player.get("gy", 5.5)),
 				"walk_phase": 0.0,
+				"walking": false,
 			}
 
 		var vis: Dictionary = _avatar_visuals[pid]
@@ -1704,9 +1697,15 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		var is_moving := bool(player.get("isMoving", false))
 		var is_running := bool(player.get("isRunning", false))
 		if is_moving:
-			vis["walk_phase"] = float(vis["walk_phase"]) + dt * (12.0 if is_running else 8.0)
+			if not bool(vis["walking"]):
+				vis["walk_phase"] = 1.0 # bắt đầu từ khung gần dáng đứng nhất
+			var before := int(vis["walk_phase"]) / 4
+			vis["walk_phase"] = float(vis["walk_phase"]) + dt * (21.0 if is_running else 15.0)
+			if pid == GameStore.my_player_id and int(vis["walk_phase"]) / 4 != before: # cứ 4 khung một chân chạm đất
+				SoundEngine.play_sfx("step")
 		else:
 			vis["walk_phase"] = float(vis["walk_phase"]) + dt * 3.2
+		vis["walking"] = is_moving
 
 		var resolved := GameData.resolve_character_frame(
 			str(player.get("facing", "se")),
@@ -1724,8 +1723,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 
 		var base_scale := 0.48
 		if is_moving:
-			var step_bob := 1.0 + absf(sin(float(vis["walk_phase"]) * PI * 0.5)) * 0.025
-			spr.scale = Vector2(base_scale, base_scale * step_bob)
+			spr.scale = Vector2(base_scale, base_scale) # nhún người đã vẽ sẵn trong từng khung
 		else:
 			var breath := (
 				1.0 + sin(float(vis["walk_phase"]) * 1.6) * 0.02
