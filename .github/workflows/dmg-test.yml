@@ -14,12 +14,13 @@ jobs:
           G=$PWD/.ci-godot/bin/Godot.app/Contents/MacOS/Godot
           "$G" --headless --path . --import >/dev/null 2>&1
           mkdir -p build/macos; "$G" --headless --path . --export-release macOS build/macos/app.zip 2>&1 | tail -5
+          ditto -x -k build/macos/app.zip /tmp/before; echo BEFORE; codesign -dv --entitlements - /tmp/before/*.app 2>&1 || true
           .github/macos/set_name.sh build/macos/app.zip; unzip -l build/macos/app.zip | grep -c __MACOSX || true
           .github/macos/make_dmg.sh build/macos/app.zip build/macos/test.dmg
           hdiutil attach build/macos/test.dmg >/dev/null; ls "/Volumes/Gac Sach"
           cp -R "/Volumes/Gac Sach/"*.app /Applications/; A=/Applications/cozy-focus-room.app; codesign --verify --deep $A && echo COPY_OK
           find $A -name "*.strings" | while read f; do echo "$f"; plutil -p "$f"; done; plutil -p $A/Contents/Info.plist | grep -i "name\|region"
-          codesign -d --entitlements - $A 2>&1 | grep -A2 Key; mdls -name kMDItemDisplayName $A; lipo -archs $A/Contents/MacOS/*
+          codesign -dv --entitlements - $A 2>&1 || true; mdls -name kMDItemDisplayName $A; lipo -archs $A/Contents/MacOS/*
           ($A/Contents/MacOS/cozy-focus-room --headless --quit-after 60 2>&1 | tail -3; echo RUN_DONE; ls "$HOME/Library/Application Support/Godot/app_userdata")
       - run: |
           open "/Volumes/Gac Sach"; sleep 8; open -a /Applications/cozy-focus-room.app --args --windowed --resolution 900x600; sleep 12; screencapture -x shot.png
