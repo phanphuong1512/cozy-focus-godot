@@ -79,7 +79,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          # Intel: máy arm64 của GitHub hay hết chỗ, chờ 15 phút là bị hủy
+          - os: macos-15-intel
             platform: macos
           - os: ubuntu-latest
             platform: windows
