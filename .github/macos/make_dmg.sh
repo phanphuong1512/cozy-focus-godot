@@ -9,4 +9,4 @@ trap 'rm -rf "$tmp"' EXIT
 ditto -x -k "$zip" "$tmp/app"
 python3 -m venv "$tmp/venv"
 "$tmp/venv/bin/pip" install -q dmgbuild==2.0.0
-"$tmp/venv/bin/dmgbuild" -s dmg_settings.py -D app="$(ls -d "$tmp"/app/*.app)" "Cozy Focus Room" "$dmg"
+"$tmp/venv/bin/dmgbuild" -s dmg_settings.py -D app="$(ls -d "$tmp"/app/*.app)" "Gác Sách" "$dmg"

@@ -5,13 +5,14 @@ ManifestDPIAware true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
-!define APP "Cozy Focus Room"
-!define EXE "${APP}.exe"
+!define APP "Gác Sách"
+!define EXE "GacSach.exe"
+!define OLD "Cozy Focus Room" ; tên game tới bản 1.0.39
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CozyFocusRoom"
 
 Name "${APP}"
 OutFile "${OUT_FILE}"
-InstallDir "$LOCALAPPDATA\Programs\${APP}"
+InstallDir "$LOCALAPPDATA\Programs\GacSach"
 InstallDirRegKey HKCU "${UNINST}" "InstallLocation"
 BrandingText "${APP} ${VERSION}"
 VIProductVersion "${VERSION}.0"
@@ -53,14 +54,22 @@ VIAddVersionKey "LegalCopyright" "${APP}"
 !insertmacro MUI_LANGUAGEEX "." "Vietnamese"
 
 ; Game đang chạy thì Windows khóa file của nó.
-!macro StopIfRunning
-  IfFileExists "$INSTDIR\${EXE}" 0 +7
+!macro StopIfRunning FILE
+  IfFileExists "$INSTDIR\${FILE}" 0 +7
   ClearErrors
-  FileOpen $0 "$INSTDIR\${EXE}" a
+  FileOpen $0 "$INSTDIR\${FILE}" a
   IfErrors 0 +3
   MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${APP} đang mở. Hãy đóng game rồi bấm Thử lại." /SD IDCANCEL IDRETRY -3
   Abort
   FileClose $0
+!macroend
+
+; Cài đè lên bản mang tên cũ thì dọn file và lối tắt cũ.
+!macro RemoveOld
+  Delete "$INSTDIR\${OLD}.exe"
+  Delete "$INSTDIR\${OLD}.exe.old"
+  Delete "$SMPROGRAMS\${OLD}.lnk"
+  Delete "$DESKTOP\${OLD}.lnk"
 !macroend
 
 Function CheckFolder
@@ -80,9 +89,11 @@ Function DesktopShortcut
 FunctionEnd
 
 Section
-  !insertmacro StopIfRunning
+  !insertmacro StopIfRunning "${EXE}"
+  !insertmacro StopIfRunning "${OLD}.exe"
   SetOutPath "$INSTDIR"
   File "/oname=${EXE}" "${GAME_EXE}"
+  !insertmacro RemoveOld
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}"
   ; không ghi DisplayVersion: game tự cập nhật nên số này sẽ sai ngay
@@ -101,9 +112,11 @@ SectionEnd
 
 ; Chỉ xóa đúng những gì bộ cài tạo ra. Nhân vật và cài đặt nằm trong AppData, cài lại vẫn còn.
 Section "Uninstall"
-  !insertmacro StopIfRunning
+  !insertmacro StopIfRunning "${EXE}"
+  !insertmacro StopIfRunning "${OLD}.exe"
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\${EXE}.old"
+  !insertmacro RemoveOld
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${APP}.lnk"

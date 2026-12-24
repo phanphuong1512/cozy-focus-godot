@@ -130,6 +130,8 @@ func now_ms() -> int:
 
 func _ready() -> void:
 	randomize()
+	# config/name giữ tên cũ vì nó là tên thư mục user:// và file .app; đổi là người chơi mất dữ liệu
+	get_window().title = "Gác Sách"
 	get_tree().set_auto_accept_quit(true)
 	app_version = str(ProjectSettings.get_setting("application/config/version", "1.0.0")).strip_edges()
 	if app_version.is_empty():
@@ -1948,7 +1950,7 @@ func _on_update_download_completed(result: int, response_code: int, _headers: Pa
 				"  mv \"$NEW_APP\" \"$TARGET\" || { rm -rf \"$STAGE\"; exit 1; }\n" +
 				"fi\n" +
 				"rm -rf \"$STAGE\" \"$ZIP_FILE\"\n" +
-				"rm -rf \"$HOME/Downloads/cozy-focus-room\"*.app \"$HOME/Downloads/CozyFocusRoom_\"*.zip 2>/dev/null || true\n" +
+				"rm -rf \"$HOME/Downloads/cozy-focus-room\"*.app \"$HOME/Downloads/CozyFocusRoom_\"*.zip \"$HOME/Downloads/GacSach_\"*.zip 2>/dev/null || true\n" +
 				"xattr -cr \"$TARGET\" 2>/dev/null || true\n" +
 				"killall \"cozy-focus-room\" 2>/dev/null || true\n" +
 				"open \"$TARGET\"\n"

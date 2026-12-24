@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(sys.argv[1])
 MENU, DOCS = ROOT / "sprites/menu", ROOT / "docs/images"
+NIGHT = (20, 15, 18)  # nền ảnh bìa, tiệp với góc tối của thư viện
 BG = (49, 33, 14)  # màu nền phòng lúc hoàng hôn
 
 
@@ -33,9 +34,9 @@ def font(file: str, size: int, weight: int) -> ImageFont.FreeTypeFont:
 
 def cover() -> Image.Image:
     w, h = 1920, 820
-    im = Image.new("RGB", (w, h), BG)
-    im.paste(shot("light_sunset").crop((170, 60, 1880, 1080)), (680, -30))
-    flat = Image.new("RGB", (w, h), BG)
+    im = Image.new("RGB", (w, h), NIGHT)
+    im.paste(Image.open(MENU / "menu_sunset.webp").convert("RGB").crop((340, 0, 1920, 820)), (340, 0))
+    flat = Image.new("RGB", (w, h), NIGHT)
     left = Image.new("L", (w, 1))
     for x in range(w):
         left.putpixel((x, 0), 255 if x < 620 else max(0, int(255 * (1 - (x - 620) / 220))))
@@ -44,12 +45,11 @@ def cover() -> Image.Image:
     for y in range(h):
         bottom.putpixel((0, y), max(0, int(200 * (y - 660) / 160)))
     im.paste(flat, mask=bottom.resize((w, h)))
-    icon = Image.open(ROOT / "icon.png").resize((132, 132), Image.LANCZOS)
-    im.paste(icon, (90, 150), icon)
+    icon = Image.open(ROOT / "sprites/menu/logo.png").resize((200, 200), Image.LANCZOS)
+    im.paste(icon, (84, 140), icon)
     d = ImageDraw.Draw(im)
-    d.text((92, 272), "Cozy", font=font("Handjet.ttf", 142, 800), fill="#fff3dc")
-    d.text((92, 384), "Focus Room", font=font("Handjet.ttf", 142, 800), fill="#fff3dc")
-    d.text((96, 540), "Phòng học lo-fi, có bạn ngồi cùng.", font=font("Nunito.ttf", 36, 600), fill="#e3c9a6")
+    d.text((92, 340), "Gác Sách", font=font("Handjet.ttf", 176, 800), fill="#fff3dc")
+    d.text((96, 545), "Phòng học chung ấm cúng", font=font("Nunito.ttf", 36, 600), fill="#e3c9a6")
     return im
 
 

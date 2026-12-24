@@ -8,13 +8,13 @@ signal finished(user: Dictionary, error: String)
 ## Phải trùng Authorized redirect URI của OAuth client: http://127.0.0.1:38417/
 const PORT := 38417
 const MAX_REQUEST := 16384
-const PAGE := """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Cozy Focus Room</title>
+const PAGE := """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Gác Sách</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px/1.5 Nunito,system-ui,sans-serif;background:#1b130f;color:#f7ebd9;text-align:center}h1{font-size:30px;margin:0 0 6px}p{margin:0;color:#cfb89e}button{margin-top:22px;padding:12px 28px;font:inherit;font-weight:700;color:#1f130d;background:#d9843b;border:0;border-bottom:3px solid #784218;border-radius:6px;cursor:pointer}button:hover{background:#e89a50}button:focus-visible{outline:3px solid #f4c274;outline-offset:3px}</style></head>
 <body><main role="status"><h1 id="t">Đang quay lại game...</h1><p id="d"></p><button id="b" hidden>Mở game</button></main><script>
 const q=location.hash.slice(1);history.replaceState(null,'','/');
 const show=(t,d)=>{document.getElementById('t').textContent=t;document.getElementById('d').textContent=d};
 const b=document.getElementById('b');
-b.onclick=()=>fetch('/open',{method:'POST',body:q}).then(r=>{if(!r.ok)throw 0;window.close();show('Game đã mở','Bạn có thể đóng tab này.')}).catch(()=>show('Không gọi được game','Hãy mở lại cửa sổ Cozy Focus Room trên thanh tác vụ.'));
+b.onclick=()=>fetch('/open',{method:'POST',body:q}).then(r=>{if(!r.ok)throw 0;window.close();show('Game đã mở','Bạn có thể đóng tab này.')}).catch(()=>show('Không gọi được game','Hãy mở lại cửa sổ Gác Sách trên thanh tác vụ.'));
 if(q)fetch('/token',{method:'POST',body:q}).then(r=>{if(!r.ok)throw 0;b.hidden=false;show('Xong rồi!','Bạn có thể đóng tab này và quay lại game.')}).catch(()=>show('Chưa đăng nhập được','Quay lại game và bấm đăng nhập lần nữa.'));
 else show('Không có gì ở đây','Hãy bấm đăng nhập trong game.');
 </script></body></html>"""

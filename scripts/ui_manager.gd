@@ -672,10 +672,10 @@ func _build_login_screen() -> void:
 	margin.add_child(vbox)
 	_login_main = vbox
 
-	var logo := _make_icon(GameData.get_texture("res://icon.png"), 72)
+	var logo := _make_icon(GameData.get_texture("res://sprites/menu/logo.png"), 120)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	vbox.add_child(logo)
-	vbox.add_child(_title("Cozy Focus Room", 40))
+	vbox.add_child(_title("Gác Sách", 56))
 	vbox.add_child(_lbl("Học cùng bạn bè trong một căn phòng ấm, hoặc yên tĩnh trong phòng của riêng mình.", 15, COL_TEXT_SUB, true))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 10)

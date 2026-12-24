@@ -59,13 +59,13 @@ jobs:
 
           git log -1 --pretty=format:"%s%n%n%b" > release_notes.txt
           if [ ! -s release_notes.txt ]; then
-            echo "Cập nhật Cozy Focus Room ${TAG}" > release_notes.txt
+            echo "Cập nhật Gác Sách ${TAG}" > release_notes.txt
           fi
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Cozy Focus Room ${TAG}" --notes-file release_notes.txt
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Gác Sách ${TAG}" --notes-file release_notes.txt
           else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Cozy Focus Room ${TAG}" --notes-file release_notes.txt
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Gác Sách ${TAG}" --notes-file release_notes.txt
           fi
 
           echo "should_release=true" >> "$GITHUB_OUTPUT"
@@ -167,8 +167,8 @@ jobs:
           RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
           mkdir -p build/macos
-          "$GODOT_BIN" --headless --path . --export-release "macOS" "build/macos/CozyFocusRoom_${RELEASE_VERSION}_macos.app.zip"
-          .github/macos/make_dmg.sh "build/macos/CozyFocusRoom_${RELEASE_VERSION}_macos.app.zip" "build/macos/CozyFocusRoom_${RELEASE_VERSION}_universal.dmg"
+          "$GODOT_BIN" --headless --path . --export-release "macOS" "build/macos/GacSach_${RELEASE_VERSION}_macos.app.zip"
+          .github/macos/make_dmg.sh "build/macos/GacSach_${RELEASE_VERSION}_macos.app.zip" "build/macos/GacSach_${RELEASE_VERSION}_universal.dmg"
           ls -lh build/macos/
 
       - name: Export Windows build (.exe) & installer
@@ -178,11 +178,11 @@ jobs:
           RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
           mkdir -p build/windows
-          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_x64.exe"
+          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "build/windows/GacSach_${RELEASE_VERSION}_windows_x64.exe"
           sudo apt-get update -qq && sudo apt-get install -y -qq nsis
           (cd .github/windows && makensis -V2 -DVERSION="${RELEASE_VERSION}" \
-            -DGAME_EXE="$GITHUB_WORKSPACE/build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_x64.exe" \
-            -DOUT_FILE="$GITHUB_WORKSPACE/build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_setup.exe" installer.nsi)
+            -DGAME_EXE="$GITHUB_WORKSPACE/build/windows/GacSach_${RELEASE_VERSION}_windows_x64.exe" \
+            -DOUT_FILE="$GITHUB_WORKSPACE/build/windows/GacSach_${RELEASE_VERSION}_windows_setup.exe" installer.nsi)
           ls -lh build/windows/
 
       - name: Upload build artifacts to draft release
@@ -194,13 +194,13 @@ jobs:
         run: |
           if [ "${{ matrix.platform }}" = "macos" ]; then
             gh release upload "$TAG" \
-              "build/macos/CozyFocusRoom_${RELEASE_VERSION}_universal.dmg" \
-              "build/macos/CozyFocusRoom_${RELEASE_VERSION}_macos.app.zip" \
+              "build/macos/GacSach_${RELEASE_VERSION}_universal.dmg" \
+              "build/macos/GacSach_${RELEASE_VERSION}_macos.app.zip" \
               --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release upload "$TAG" \
-              "build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_x64.exe" \
-              "build/windows/CozyFocusRoom_${RELEASE_VERSION}_windows_setup.exe" \
+              "build/windows/GacSach_${RELEASE_VERSION}_windows_x64.exe" \
+              "build/windows/GacSach_${RELEASE_VERSION}_windows_setup.exe" \
               --repo "$GITHUB_REPOSITORY" --clobber
           fi
 

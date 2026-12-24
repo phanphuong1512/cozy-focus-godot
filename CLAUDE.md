@@ -1,4 +1,6 @@
-# Cozy Focus Room (Godot client)
+# Gác Sách (Godot client)
+
+Tên cũ là Cozy Focus Room. `config/name` và `cozy-focus-room.app` giữ nguyên (thư mục `user://`, updater của máy Mac); tên hiển thị đặt ở `config/name_localized` và `get_window().title`.
 
 Game desktop phòng học chung: isometric, multiplayer, Pomodoro. Godot 4.7.2, GDScript thuần. Chữ trên giao diện là tiếng Việt.
 
@@ -50,7 +52,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Nút: phẳng, có gờ tối ở đáy (`_btn_box`). Hổ phách chỉ cho một nút chính mỗi bảng; đang chọn thì nền `COL_ON`, viền vàng khi chọn ảnh hay cọ; lựa chọn loại trừ nhau dùng `_segments`/`_segment`; bật tắt dùng `_toggle_row`.
 - UI: chữ tiếng Việt viết hoa đầu câu, không Title Case; nút rộng chỉ có chữ; icon lấy từ `PixelIcons` và luôn lọc tuyến tính, không `NEAREST`; ảnh icon do `tools/build_icons.py` ghép từ bộ icon có sẵn, thêm icon thì sửa script. Trong phòng, nút nằm ở bốn góc, giữa để trống; đồ mở thêm nằm trong hai cột `_bottom_left`, `_bottom_right`. Thông báo cập nhật và cụm zoom nằm trong container của từng màn hình, đừng đặt đè bằng tọa độ. Kiểm bằng ảnh chụp ở nhiều cỡ cửa sổ, kể cả mini 420×420.
 - Chữ dùng `GameData.ui_font()` (Nunito cho câu dài; `PIXEL_FONT` cho tiêu đề và nút lớn, nút nhỏ và số dùng Nunito đậm; `PIXEL_FONT_SMALL` chỉ cho thẻ tên trên đầu nhân vật), không dùng `SystemFont`.
-- Ảnh ở `sprites/menu/` và `docs/images/` do `tools/stage_shots.gd` chụp trong game rồi `tools/build_shots.py` cắt ghép; `icon.png`, `icon.ico` do `tools/build_icon.py`. Kịch bản chụp phải gọi `GameStore.set_process(false)`, nếu không nó vào phòng thật.
+- Ảnh ở `sprites/menu/` và `docs/images/` do `tools/stage_shots.gd` chụp trong game rồi `tools/build_shots.py` cắt ghép; `icon.png`, `icon.ico`, `sprites/menu/logo.png` do `tools/build_icon.py` cắt từ tranh `tools/icon_art/gac_mai.png`. Kịch bản chụp phải gọi `GameStore.set_process(false)`, nếu không nó vào phòng thật.
 - Đăng nhập Google: `google_login.gd` nhận token ở `http://127.0.0.1:38417/`, phải trùng Authorized redirect URI. Đừng quay lại trang `/auth/google/callback` của máy chủ: Safe Browsing đã gắn cờ nó.
 - File trong `sounds/` do `tools/build_audio.py` tạo ra; sửa script rồi dựng lại, đừng sửa file. Nguồn và giấy phép ghi ở `sounds/CREDITS.txt`.
 - Bộ cài Windows là `.github/windows/installer.nsi` (NSIS, thử bằng `wine`), chỉ gói file `_windows_x64.exe`; `latest.json` vẫn phải trỏ tới `_windows_x64.exe` vì app tự thay file, không chạy bộ cài. Cài cho riêng người dùng để thư mục ghi được.

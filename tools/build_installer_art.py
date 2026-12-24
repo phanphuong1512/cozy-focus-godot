@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow"]
 # ///
-"""Vẽ ảnh cho bộ cài từ ảnh menu: cạnh trái bộ cài Windows và nền cửa sổ .dmg của macOS.
+"""Vẽ ảnh cho bộ cài: cạnh trái bộ cài Windows (tranh gác mái) và nền cửa sổ .dmg của macOS (ảnh menu).
 
     uv run tools/build_installer_art.py
 """
@@ -15,8 +15,8 @@ room = Image.open(ROOT / "sprites/menu/menu_sunset.webp").convert("RGB")
 
 
 def windows_side() -> None:
-    w, h = 522, 1000
-    room.crop((1230, 40, 1230 + w, 40 + h)).resize((164, 314), Image.LANCZOS).save(ROOT / ".github/windows/side.bmp")
+    attic = Image.open(ROOT / "tools/icon_art/gac_mai.png").convert("RGB")
+    attic.crop((320, 0, 320 + 535, 1024)).resize((164, 314), Image.LANCZOS).save(ROOT / ".github/windows/side.bmp")
 
 
 def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
@@ -32,8 +32,8 @@ def dmg_background() -> None:
     im = Image.blend(im, Image.new("RGB", im.size, (33, 23, 18)), 0.62)
     d = ImageDraw.Draw(im)
     text = lambda y, s, f, c: d.text((320 * k, y * k), s, font=f, fill=c, anchor="mm")
-    text(48, "Kéo chú thỏ vào thư mục Applications", font(24 * k, 800), "#fff3dc")
-    text(80, "Xong thì mở Cozy Focus Room từ Applications hoặc Launchpad", font(14 * k, 600), "#e3c9a6")
+    text(48, "Kéo Gác Sách vào thư mục Applications", font(24 * k, 800), "#fff3dc")
+    text(80, "Xong thì mở game từ Applications hoặc Launchpad", font(14 * k, 600), "#e3c9a6")
     # nền trung tính để tên icon đọc được cả khi macOS vẽ chữ đen lẫn chữ trắng
     for x in (170, 470):
         d.rounded_rectangle(((x - 88) * k, 122 * k, (x + 88) * k, 298 * k), 18 * k, fill="#a88560", outline="#d6a24e", width=2 * k)
