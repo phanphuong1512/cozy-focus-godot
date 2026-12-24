@@ -37,3 +37,17 @@ Nút trong phòng SHALL nằm ở bốn góc: phòng (trên trái), đồng hồ
 #### Scenario: Mở bảng khi Pomodoro đang mở
 - **WHEN** người chơi mở bảng khung cảnh hoặc âm thanh
 - **THEN** bảng Pomodoro ẩn đi và hiện lại khi đóng bảng kia
+
+### Requirement: Đặt lại phòng cần xác nhận
+Nút đưa phòng về bài trí mẫu SHALL chỉ hiện với chủ phòng, trong kho đồ, và SHALL chỉ đặt lại khi bấm lần thứ hai trong vòng 3 giây.
+
+#### Scenario: Bấm nhầm một lần
+- **WHEN** chủ phòng bấm "Về phòng mẫu" một lần
+- **THEN** đồ trong phòng giữ nguyên và nút hỏi bấm lần nữa
+
+### Requirement: Tên phòng dễ hiểu
+Giao diện SHALL hiện "Phòng chung", "Phòng của tôi" hoặc "Phòng riêng" thay cho mã nội bộ; mã đầy đủ chỉ nằm trong bảng mời bạn.
+
+#### Scenario: Ở phòng chung
+- **WHEN** người chơi vào phòng GENERAL
+- **THEN** thanh trên ghi "Phòng chung"

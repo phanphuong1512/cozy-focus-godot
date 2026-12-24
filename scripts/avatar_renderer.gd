@@ -10,7 +10,7 @@ const PART_KEYS: Dictionary = {
 	"top": "topColor", "bottom": "bottomColor", "shoe": "shoeColor",
 }
 # khung cắt chân dung và khung cắt quần áo cho ô chọn món
-const CROPS: Dictionary = {"avatar": Rect2i(18, 2, 140, 140), "outfit": Rect2i(30, 124, 116, 110)}
+const CROPS: Dictionary = {"avatar": Rect2i(18, 2, 140, 140), "outfit": Rect2i(30, 124, 116, 110), "face": Rect2i(36, 32, 104, 104)}
 
 var _rig: Dictionary = {}
 var _cells: Dictionary = {}

@@ -205,7 +205,7 @@ func _fit_camera(ratio: float) -> void:
 	if not box.has_area() or vp.x < 1.0 or vp.y < 1.0:
 		return
 	# lúc trang trí, kho đồ chiếm phần dưới màn hình
-	var area := Rect2(vp.x * 0.03, vp.y * 0.09, vp.x * 0.94, vp.y * (0.6 if GameStore.build_mode else 0.87))
+	var area := Rect2(vp.x * 0.03, vp.y * 0.09, vp.x * 0.94, vp.y * (0.52 if GameStore.build_mode else 0.87))
 	_fit_zoom = clampf(minf(area.size.x / box.size.x, area.size.y / box.size.y), 0.4, 3.0)
 	cam_zoom = _fit_zoom
 	cam_pan = area.get_center() - box.get_center() * cam_zoom - Vector2(vp.x * 0.5, vp.y * 0.22)

@@ -752,6 +752,15 @@ func _is_personal_code(code: String) -> bool:
 	return code.begins_with("ROOM_") or code.begins_with("MY_") or code.begins_with("P_")
 
 
+## Tên phòng để hiện cho người chơi, không lộ mã nội bộ GENERAL và ROOM_….
+func room_name(code: String) -> String:
+	if code == "GENERAL":
+		return "Phòng chung"
+	if _is_personal_code(code):
+		return "Phòng của tôi" if code == room_code and is_host else "Phòng riêng"
+	return "Phòng " + code
+
+
 func show_toast(msg: String) -> void:
 	toast_message = msg
 	_toast_timer.start()
@@ -807,7 +816,7 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 	var is_personal := is_personal_opt or _is_personal_code(clean)
 	if _socket_connected:
 		_emit_join(is_personal)
-		show_toast("Đang vào phòng #%s" % clean)
+		show_toast("Đang vào %s" % room_name(clean).replace("Phòng", "phòng"))
 	else:
 		var fallback_layout := (
 			GameData.create_personal_room_layout(clean, host_key, str(local_player.get("name", "Chủ phòng")))
@@ -821,7 +830,7 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 		is_host = str(layout.get("hostId", "")) == host_key
 		init_network(clean)
 		if server_wait_sec() < SERVER_WAIT_NOTICE_SEC:
-			show_toast("Đang vào phòng %s" % clean)
+			show_toast("Đang vào %s" % room_name(clean).replace("Phòng", "phòng"))
 		layout_changed.emit()
 		players_changed.emit()
 		state_changed.emit()

@@ -22,11 +22,14 @@ const COL_DANGER: Color = Color("#b84a45")
 const COL_DANGER_HOVER: Color = Color("#cc5b55")
 const COL_TEXT: Color = Color("#f7ebd9")
 const COL_TEXT_SUB: Color = Color("#cfb89e")
-const COL_TEXT_MUTED: Color = Color("#967e68")
+const COL_TEXT_MUTED: Color = Color("#a89079")
 const COL_TEXT_GOLD: Color = Color("#fde09b")
 const COL_DIVIDER: Color = Color("#593e2e")
-const COL_BTN_WARM: Color = Color("#3c2b21")
-const COL_BTN_WARM_HOV: Color = Color("#4f392c")
+const COL_BTN_WARM: Color = Color("#4a3629")
+const COL_BTN_WARM_HOV: Color = Color("#5d4535")
+const COL_ON: Color = Color("#6a4724") # nền của thứ đang chọn, đang bật; hổ phách chỉ dành cho nút chính
+const COL_ON_HOV: Color = Color("#7b552e")
+const COL_INK: Color = Color("#1f130d")
 const COL_BTN_GHOST_HOV: Color = Color("#f7ebd9", 0.12)
 
 const TABS: Array = [
@@ -39,10 +42,10 @@ const TABS: Array = [
 ]
 
 const FLOOR_BRUSHES: Array = [
-	{"id": "W", "label": "Gỗ sồi", "color": "#c8955f", "desc": "Ấm áp"},
-	{"id": "C", "label": "Thảm", "color": "#a95c43", "desc": "Khu ngồi"},
-	{"id": "B", "label": "Gạch men", "color": "#e5d5c3", "desc": "Bếp, tắm"},
-	{"id": ".", "label": "Xóa ô sàn", "color": "#261b15", "desc": "Tạo góc khuyết"},
+	{"id": "W", "label": "Gỗ sồi", "color": "#c8955f", "desc": "Sàn gỗ"},
+	{"id": "C", "label": "Thảm", "color": "#a95c43", "desc": "Lót chỗ ngồi"},
+	{"id": "B", "label": "Gạch men", "color": "#e5d5c3", "desc": "Cho bếp, phòng tắm"},
+	{"id": ".", "label": "Xóa ô", "color": "", "desc": "Bỏ ô sàn, tạo góc khuyết"},
 ]
 
 const WALL_THEMES: Array = [
@@ -74,7 +77,7 @@ const PREVIEW_TABS: Array = [
 	{"id": "walking", "label": "Đi"},
 	{"id": "focus_desk", "label": "Học"},
 	{"id": "chill_sofa", "label": "Nghỉ"},
-	{"id": "sit_floor", "label": "Ngồi bệt"},
+	{"id": "sit_floor", "label": "Bệt"},
 ]
 
 const PREVIEW_FACINGS: Array = ["se", "sw", "nw", "ne"]
@@ -88,6 +91,7 @@ const AUDIO_CHANNELS: Array = [
 	{"id": "sfx", "label": "Hiệu ứng", "icon": "volume_on", "color": "#d9b3e0"},
 ]
 
+const RESET_LABEL: String = "Về phòng mẫu"
 const MIN_UI_SCALE: float = 0.85
 
 var room_node: Node2D = null
@@ -131,8 +135,8 @@ var _lobby_custom_room_input: LineEdit
 const HUD_MARGIN: int = 16
 const HUD_HEIGHT: int = 44
 var _topbar: HBoxContainer
-const HUD_DOCK_HEIGHT: int = 64
-const HUD_SIDE_WIDTH: int = 360
+const HUD_DOCK_HEIGHT: int = 72
+const HUD_SIDE_WIDTH: int = 372
 var _bottom_right: VBoxContainer
 var _dock_tiles: HBoxContainer
 var _scene_panel: PanelContainer
@@ -169,12 +173,12 @@ var _embedded_banner_btn: Button
 # FocusPanel refs
 var _focus_panel: PanelContainer
 var _focus_pomo_count: Label
+var _focus_pomo_box: HBoxContainer
 var _focus_mode_btns: Dictionary = {}
 var _focus_time_label: Label
 var _focus_progress: ProgressBar
 var _focus_play_btn: Button
-var _focus_sync_btn: Button
-var _focus_stand_btn: Button
+var _focus_sync_check: CheckButton
 var _todo_count_label: Label
 var _todo_input: LineEdit
 var _todo_list_vbox: VBoxContainer
@@ -184,10 +188,10 @@ var _todo_scroll: ScrollContainer
 var _build_dock: PanelContainer
 var _build_tab_btns: Dictionary = {}
 var _build_count_label: Label
-var _build_moving_box: PanelContainer
+var _build_hint_label: Label
+var _build_moving_box: HBoxContainer
 var _build_moving_label: Label
 var _build_flip_btn: Button
-var _build_guest_btn: Button
 var _build_floor_area: VBoxContainer
 var _build_catalog_scroll: ScrollContainer
 var _build_catalog_hbox: HBoxContainer
@@ -229,11 +233,11 @@ var _toast_label: Label
 
 # Room Modal refs
 var _room_modal: Control
+var _room_modal_title: Label
 var _room_modal_code: Label
 var _room_modal_host_badge: PanelContainer
 var _room_modal_count: Label
 var _room_modal_guest_check: CheckButton
-var _room_modal_reset_btn: Button
 var _room_modal_input: LineEdit
 var _room_modal_players_flow: HFlowContainer
 
@@ -369,14 +373,14 @@ func _init_theme() -> void:
 	_title_font = GameData.ui_font(700, GameData.PIXEL_FONT)
 	_title_font.spacing_glyph = 1
 	_title_font.spacing_space = 2
-	_num_font = load(GameData.PIXEL_FONT_SMALL)
+	_num_font = GameData.ui_font(800)
 	_ui_theme.set_font("font", "Button", _num_font)
 	_ui_theme.default_font_size = 13
 
 	# HSlider warm pixel styling
-	_ui_theme.set_stylebox("slider", "HSlider", _px_box(COL_WELL, 2, Color("#4d3629"), 1, 0, 3))
-	_ui_theme.set_stylebox("grabber_area", "HSlider", _px_box(COL_AMBER, 2, Color("#784218"), 1, 0, 3))
-	_ui_theme.set_stylebox("grabber_area_highlight", "HSlider", _px_box(COL_AMBER_GLOW, 2, Color("#8a4e1e"), 1, 0, 3))
+	_ui_theme.set_stylebox("slider", "HSlider", _px_box(Color("#150e0b"), 2, Color.TRANSPARENT, 0, 0, 4))
+	_ui_theme.set_stylebox("grabber_area", "HSlider", _px_box(COL_AMBER, 2, Color.TRANSPARENT, 0, 0, 4))
+	_ui_theme.set_stylebox("grabber_area_highlight", "HSlider", _px_box(COL_AMBER_HOVER, 2, Color.TRANSPARENT, 0, 0, 4))
 	_ui_theme.set_icon("grabber", "HSlider", _make_slider_grabber(false))
 	_ui_theme.set_icon("grabber_highlight", "HSlider", _make_slider_grabber(true))
 
@@ -407,35 +411,27 @@ func _init_theme() -> void:
 
 
 func _make_slider_grabber(highlight: bool) -> ImageTexture:
-	var w := 14
-	var h := 18
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var outline := COL_BORDER_DARK
-	var top_c := COL_TEXT_GOLD if highlight else Color("#e6b685")
-	var mid_c := COL_AMBER_GLOW if highlight else Color("#c98b55")
-	var bot_c := COL_AMBER if highlight else Color("#8f5d38")
-	for y in range(h):
-		for x in range(w):
-			if (x == 0 or x == w - 1) and (y == 0 or y == h - 1):
-				continue
-			if x == 0 or x == w - 1 or y == 0 or y == h - 1:
-				img.set_pixel(x, y, outline)
-			elif y <= 3:
-				img.set_pixel(x, y, top_c)
-			elif y >= h - 4:
-				img.set_pixel(x, y, bot_c)
-			else:
-				img.set_pixel(x, y, mid_c)
+	var img := Image.create(16, 20, false, Image.FORMAT_RGBA8)
+	_chamfer(img, Rect2i(0, 0, 16, 20), COL_BORDER_DARK)
+	_chamfer(img, Rect2i(2, 2, 12, 16), COL_AMBER_GLOW.darkened(0.25))
+	img.fill_rect(Rect2i(4, 2, 8, 2), Color.WHITE if highlight else COL_TEXT)
+	img.fill_rect(Rect2i(2, 4, 12, 10), Color.WHITE if highlight else COL_TEXT)
 	return ImageTexture.create_from_image(img)
 
 
 func _make_toggle_icon(on: bool) -> ImageTexture:
-	var img := Image.create(36, 20, false, Image.FORMAT_RGBA8)
-	img.fill(COL_BORDER_DARK)
-	img.fill_rect(Rect2i(2, 2, 32, 16), COL_SAGE if on else Color("#4d3629"))
-	img.fill_rect(Rect2i(18 if on else 2, 2, 16, 16), COL_BORDER_DARK)
-	img.fill_rect(Rect2i(20 if on else 2, 2, 14, 16), COL_TEXT if on else COL_TEXT_SUB)
+	var img := Image.create(42, 24, false, Image.FORMAT_RGBA8)
+	_chamfer(img, Rect2i(0, 0, 42, 24), COL_BORDER_DARK)
+	_chamfer(img, Rect2i(2, 2, 38, 20), COL_SAGE if on else COL_BTN_WARM_HOV)
+	var x := 22 if on else 4
+	_chamfer(img, Rect2i(x, 4, 16, 16), COL_TEXT if on else COL_TEXT_SUB)
 	return ImageTexture.create_from_image(img)
+
+
+## Khối vuông vát góc hai điểm, cùng dáng với khung và nút.
+func _chamfer(img: Image, rect: Rect2i, col: Color) -> void:
+	img.fill_rect(rect.grow_individual(-2, 0, -2, 0), col)
+	img.fill_rect(rect.grow_individual(0, -2, 0, -2), col)
 
 
 func _px_box(bg: Color, radius: int = 5, border: Color = COL_BORDER_WOOD, bw: int = 2, pad_x: int = 12, pad_y: int = 8, bottom_bw: int = -1, shadow_y: int = 0) -> StyleBoxFlat:
@@ -466,10 +462,6 @@ func _px_panel(bg: Color = COL_PANEL, border: Color = COL_BORDER_WOOD, pad_x: in
 	return _px_box(bg, radius, border, 2, pad_x, pad_y, 4, 3)
 
 
-func _px_well(bg: Color = COL_WELL, border: Color = Color("#4d3629"), pad_x: int = 10, pad_y: int = 8, radius: int = 4) -> StyleBoxFlat:
-	return _px_box(bg, radius, border, 1, pad_x, pad_y, 2, 0)
-
-
 func _box(bg: Color, radius: int = 5, border: Color = Color.TRANSPARENT, border_w: int = 0, pad_x: int = 12, pad_y: int = 8) -> StyleBoxFlat:
 	return _px_box(bg, radius, border, border_w, pad_x, pad_y, border_w, 0)
 
@@ -479,7 +471,8 @@ func _btn(text: String, bg: Color, hover_bg: Color, radius: int = 5, border: Col
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var eff_size := roundi(font_size * PIXEL_FONT_SCALE) + (1 if font_size <= 13 else 0)
+	# nút nhỏ dùng Nunito đậm cho dễ đọc, chỉ nút lớn mới dùng chữ pixel
+	var eff_size := roundi(font_size * PIXEL_FONT_SCALE) if font_size > 13 else maxi(font_size + 1, 13)
 	b.add_theme_font_size_override("font_size", eff_size)
 	if icon_tex != null:
 		b.icon = icon_tex
@@ -496,21 +489,23 @@ func _style_btn(b: Button, bg: Color, hover_bg: Color, radius: int = 5, border: 
 	b.add_theme_color_override("font_hover_color", font_col)
 	b.add_theme_color_override("font_pressed_color", font_col)
 	b.add_theme_color_override("font_disabled_color", COL_TEXT_MUTED)
-	var is_solid := bg.a > 0.08
-	var eff_bw := border_w if border_w > 0 else (1 if is_solid else 0)
-	var eff_border := border if border.a > 0.01 else (COL_BORDER_WOOD if is_solid else Color.TRANSPARENT)
-	var bottom_norm := maxi(eff_bw + 1, 3) if is_solid else eff_bw
-	var hov_border := eff_border.lightened(0.22) if is_solid else hover_bg
-	var press_bg := hover_bg.darkened(0.12)
-	b.add_theme_stylebox_override("normal", _px_box(bg, radius, eff_border, eff_bw, pad_x, pad_y, bottom_norm, 0))
-	b.add_theme_stylebox_override("hover", _px_box(hover_bg, radius, hov_border, eff_bw, pad_x, pad_y, bottom_norm, 0))
-	# Pressed box trims bottom border and shifts top padding down +2 for tactile keycap depth
-	var press_sb := _px_box(press_bg, radius, hov_border, eff_bw, pad_x, pad_y, maxi(1, eff_bw) if is_solid else eff_bw, 0)
-	if is_solid:
-		press_sb.content_margin_top = pad_y + 2
-		press_sb.content_margin_bottom = maxi(1, pad_y - 1)
-	b.add_theme_stylebox_override("pressed", press_sb)
-	b.add_theme_stylebox_override("disabled", _px_box(bg.darkened(0.35) if is_solid else bg, radius, Color("#3a2a21") if is_solid else Color.TRANSPARENT, eff_bw, pad_x, pad_y, eff_bw, 0))
+	b.add_theme_stylebox_override("normal", _btn_box(bg, radius, border, border_w, pad_x, pad_y))
+	b.add_theme_stylebox_override("hover", _btn_box(hover_bg, radius, border, border_w, pad_x, pad_y))
+	b.add_theme_stylebox_override("pressed", _btn_box(hover_bg.darkened(0.12), radius, border, border_w, pad_x, pad_y, true))
+	b.add_theme_stylebox_override("disabled", _btn_box(Color(bg.darkened(0.3), bg.a * 0.6), radius, Color.TRANSPARENT, 0, pad_x, pad_y))
+
+
+## Mặt nút: phẳng, chỉ có gờ tối ở đáy như phím bấm. Viền (border) dành cho thứ đang chọn.
+func _btn_box(bg: Color, radius: int, border: Color, border_w: int, pad_x: int, pad_y: int, down: bool = false) -> StyleBoxFlat:
+	if bg.a <= 0.2:
+		return _px_box(bg, radius, Color.TRANSPARENT, 0, pad_x, pad_y, 0, 0)
+	if border.a > 0.01 and border_w > 0:
+		return _px_box(bg, radius, border, border_w, pad_x, pad_y, border_w, 0)
+	var sb := _px_box(bg, radius, bg.darkened(0.38), 0, pad_x, pad_y, 0 if down else 3, 0)
+	# chữ nằm giữa phần mặt nút, và lún xuống khi bấm
+	sb.content_margin_top = pad_y + (2 if down else 0)
+	sb.content_margin_bottom = pad_y + (0 if down else 2)
+	return sb
 
 
 func _icon_btn(icon_tex: Texture2D, tooltip: String, bg: Color, hover_bg: Color, border: Color = Color.TRANSPARENT, size_px: int = 28, icon_size: int = 16) -> Button:
@@ -523,12 +518,8 @@ func _icon_btn(icon_tex: Texture2D, tooltip: String, bg: Color, hover_bg: Color,
 	b.custom_minimum_size = Vector2(size_px, size_px)
 	b.tooltip_text = tooltip
 	b.add_theme_constant_override("icon_max_width", icon_size)
-	var bw := 1 if border.a > 0.01 else 0
-	var bbot := 2 if bg.a > 0.08 else 0
 	var pad := 2 if size_px <= 22 else 4
-	b.add_theme_stylebox_override("normal", _px_box(bg, 4, border, bw, pad, pad, bbot, 0))
-	b.add_theme_stylebox_override("hover", _px_box(hover_bg, 4, border.lightened(0.2) if bw > 0 else Color.TRANSPARENT, bw, pad, pad, bbot, 0))
-	b.add_theme_stylebox_override("pressed", _px_box(hover_bg.darkened(0.1), 4, border.lightened(0.2) if bw > 0 else Color.TRANSPARENT, bw, pad, pad, bw, 0))
+	_style_btn(b, bg, hover_bg, 4, border, 1 if border.a > 0.01 else 0, pad, pad)
 	return b
 
 
@@ -585,7 +576,7 @@ func _input_box(placeholder: String, max_len: int = 48) -> LineEdit:
 	var le := LineEdit.new()
 	le.placeholder_text = placeholder
 	le.max_length = max_len
-	le.add_theme_font_size_override("font_size", 13)
+	le.add_theme_font_size_override("font_size", 14)
 	le.add_theme_color_override("font_color", COL_TEXT)
 	le.add_theme_color_override("font_placeholder_color", COL_TEXT_MUTED)
 	le.add_theme_color_override("caret_color", COL_AMBER_GLOW)
@@ -597,7 +588,7 @@ func _input_box(placeholder: String, max_len: int = 48) -> LineEdit:
 func _lbl(text: String, size: int = 12, col: Color = COL_TEXT, wrap: bool = false) -> Label:
 	var l := Label.new()
 	l.text = text
-	var eff_size := maxi(size + 1, 11) if size <= 13 else size
+	var eff_size := maxi(size + 1, 13) if size <= 13 else size
 	l.add_theme_font_size_override("font_size", eff_size)
 	l.add_theme_color_override("font_color", col)
 	if wrap:
@@ -621,7 +612,7 @@ func _focusable(b: Button) -> void:
 
 
 func _num_lbl(text: String, size: int = 12, col: Color = COL_TEXT) -> Label:
-	var l := _lbl(text, roundi(size * PIXEL_FONT_SCALE), col, false)
+	var l := _lbl(text, size, col, false)
 	l.add_theme_font_override("font", _num_font)
 	return l
 
@@ -728,12 +719,12 @@ func _build_login_screen() -> void:
 	w_hdr.add_child(_login_wait_dot)
 	w_hdr.add_child(_lbl("Đang chờ bạn chọn tài khoản", 14, COL_TEXT_GOLD))
 	wait_v.add_child(_lbl("Trình duyệt vừa mở trang đăng nhập Google. Chọn xong, quay lại đây là vào được ngay.", 13, COL_TEXT_SUB, true))
-	var cancel_google := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 12, 6, 12, COL_TEXT)
+	var cancel_google := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 12, 6, 12, COL_TEXT)
 	cancel_google.pressed.connect(func(): GameStore.cancel_google_login())
 	_focusable(cancel_google)
 	wait_v.add_child(cancel_google)
 
-	_login_guest_btn = _btn("Vào với tư cách khách", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 16, 11, 15, COL_TEXT)
+	_login_guest_btn = _btn("Vào với tư cách khách", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 16, 11, 15, COL_TEXT)
 	_login_guest_btn.pressed.connect(func():
 		_show_guest_input = true
 		_refresh_login()
@@ -757,12 +748,12 @@ func _build_login_screen() -> void:
 	var guest_btns := HBoxContainer.new()
 	guest_btns.add_theme_constant_override("separation", 8)
 	_login_guest_form.add_child(guest_btns)
-	var go_btn := _btn("Vào sảnh", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 1, 14, 9, 14, Color("#1f130d"))
+	var go_btn := _btn("Vào sảnh", COL_AMBER, COL_AMBER_HOVER, 5, Color.TRANSPARENT, 0, 14, 9, 14, COL_INK)
 	go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go_btn.pressed.connect(func(): GameStore.login_as_guest(_login_guest_input.text))
 	_focusable(go_btn)
 	guest_btns.add_child(go_btn)
-	var cancel_g := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 14, 9, 14, COL_TEXT_SUB)
+	var cancel_g := _btn("Hủy", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 14, 9, 14, COL_TEXT_SUB)
 	cancel_g.pressed.connect(func():
 		_show_guest_input = false
 		_refresh_login()
@@ -833,7 +824,7 @@ func _build_lobby_screen() -> void:
 	_lobby_user_sub = _lbl("", 13, COL_TEXT_SUB)
 	u_info.add_child(_lobby_user_sub)
 
-	var outfit_btn := _btn("Đổi nhân vật", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 14, 8, 13, COL_TEXT)
+	var outfit_btn := _btn("Đổi nhân vật", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 14, 8, 13, COL_TEXT)
 	outfit_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	outfit_btn.pressed.connect(func(): GameStore.set_show_profile_modal(true))
 	_focusable(outfit_btn)
@@ -879,7 +870,7 @@ func _build_lobby_screen() -> void:
 	_lobby_general_badge = _lbl("", 13, COL_TEXT_SUB)
 	gen_top.add_child(_lobby_general_badge)
 	_lobby_card_text(gen_v, "Ngồi học cùng mọi người, chung một đồng hồ Pomodoro.")
-	var btn_gen := _btn("Vào phòng chung", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 1, 16, 11, 15, Color("#1f130d"))
+	var btn_gen := _btn("Vào phòng chung", COL_AMBER, COL_AMBER_HOVER, 5, Color.TRANSPARENT, 0, 16, 11, 15, COL_INK)
 	btn_gen.pressed.connect(on_join_gen)
 	_focusable(btn_gen)
 	gen_v.add_child(btn_gen)
@@ -887,7 +878,7 @@ func _build_lobby_screen() -> void:
 	var pers_v := _lobby_room_card(cards, 1.0, "res://sprites/menu/card_personal.webp", on_join_pers)
 	pers_v.add_child(_title("Phòng của tôi", 23))
 	_lobby_card_text(pers_v, "Căn phòng riêng để bạn tự lát sàn và bày đồ.")
-	var btn_pers := _btn("Vào phòng của tôi", COL_BTN_WARM_HOV, Color("#64493a"), 5, COL_BORDER_LIGHT, 1, 16, 11, 15, COL_TEXT)
+	var btn_pers := _btn("Vào phòng của tôi", COL_BTN_WARM_HOV, Color("#64493a"), 5, Color.TRANSPARENT, 0, 16, 11, 15, COL_TEXT)
 	btn_pers.pressed.connect(on_join_pers)
 	_focusable(btn_pers)
 	pers_v.add_child(btn_pers)
@@ -901,7 +892,7 @@ func _build_lobby_screen() -> void:
 	_lobby_custom_room_input.custom_minimum_size = Vector2(230, 38)
 	_lobby_custom_room_input.text_submitted.connect(func(txt: String): _join_custom_lobby_room(txt))
 	j_row.add_child(_lobby_custom_room_input)
-	var j_btn := _btn("Vào phòng", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, COL_BORDER_WOOD, 1, 16, 8, 13, COL_TEXT)
+	var j_btn := _btn("Vào phòng", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 16, 8, 13, COL_TEXT)
 	j_btn.pressed.connect(func(): _join_custom_lobby_room(_lobby_custom_room_input.text))
 	_focusable(j_btn)
 	j_row.add_child(j_btn)
@@ -1021,7 +1012,7 @@ func _build_topbar() -> void:
 	var room_hov := _px_box(COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 8, 4, 0, 0)
 	_top_room_pill.add_theme_stylebox_override("panel", room_norm)
 	_top_room_pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_top_room_pill.tooltip_text = "Mời bạn bè, đổi phòng"
+	_top_room_pill.tooltip_text = "Thành viên, đổi phòng"
 	_top_room_pill.mouse_entered.connect(func(): _top_room_pill.add_theme_stylebox_override("panel", room_hov))
 	_top_room_pill.mouse_exited.connect(func(): _top_room_pill.add_theme_stylebox_override("panel", room_norm))
 	_top_room_pill.gui_input.connect(func(ev: InputEvent):
@@ -1048,9 +1039,13 @@ func _build_topbar() -> void:
 	_top_count_label = _num_lbl("1", 12, COL_TEXT_SUB)
 	_top_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rb_h.add_child(_top_count_label)
+	var invite_btn := _btn("Mời bạn", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 4, 12, COL_TEXT)
+	invite_btn.tooltip_text = "Chép mã mời, đổi phòng"
+	invite_btn.pressed.connect(func(): GameStore.set_show_room_modal(true))
+	room.add_child(invite_btn)
 
 	# đồng hồ: bấm giờ ngay tại đây, bấm vào số để mở bảng Pomodoro
-	_top_play_btn = _icon_btn(PixelIcons.get_icon("play", Color("#1f130d")), "Bắt đầu", COL_AMBER, COL_AMBER_HOVER, Color("#784218"), 32, 16)
+	_top_play_btn = _icon_btn(PixelIcons.get_icon("play", COL_INK), "Bắt đầu", COL_AMBER, COL_AMBER_HOVER, Color.TRANSPARENT, 32, 16)
 	_top_play_btn.pressed.connect(_toggle_pomodoro)
 	clock.add_child(_top_play_btn)
 	var time_v := VBoxContainer.new()
@@ -1079,13 +1074,13 @@ func _build_topbar() -> void:
 	_top_todo_btn.pressed.connect(toggle_focus)
 	clock.add_child(_top_todo_btn)
 
-	_top_pin_btn = _icon_btn(PixelIcons.get_icon("pin", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 32, 16)
+	_top_pin_btn = _icon_btn(PixelIcons.get_icon("pin", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	_top_pin_btn.pressed.connect(func(): GameStore.toggle_always_on_top())
 	win.add_child(_top_pin_btn)
-	var mini_btn := _icon_btn(PixelIcons.get_icon("mini", COL_TEXT_SUB), "Thu thành cửa sổ mini", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 32, 16)
+	var mini_btn := _icon_btn(PixelIcons.get_icon("mini", COL_TEXT_SUB), "Thu thành cửa sổ mini", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	mini_btn.pressed.connect(func(): GameStore.toggle_mini_mode())
 	win.add_child(mini_btn)
-	_top_full_btn = _icon_btn(PixelIcons.get_icon("fullscreen", COL_TEXT_SUB), "Toàn màn hình (F11)", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 32, 16)
+	_top_full_btn = _icon_btn(PixelIcons.get_icon("fullscreen", COL_TEXT_SUB), "Toàn màn hình (F11)", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	_top_full_btn.pressed.connect(func(): GameStore.toggle_fullscreen())
 	win.add_child(_top_full_btn)
 
@@ -1119,9 +1114,10 @@ func _hud_group(parent: Container, height: int = HUD_HEIGHT) -> HBoxContainer:
 
 ## Ô bấm có icon trên, chữ dưới; dùng cho thanh công cụ và bảng khung cảnh.
 func _tile(text: String, icon_tex: Texture2D, tooltip: String, on_press: Callable) -> Button:
-	var b := _btn(text, Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 4, 2, 10, COL_TEXT_SUB, icon_tex, 22)
-	b.add_theme_constant_override("icon_max_width", 22)
-	b.add_theme_constant_override("h_separation", 2)
+	var b := _btn(text, Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 4, 2, 11, COL_TEXT_SUB, icon_tex, 24)
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.add_theme_constant_override("h_separation", 1)
+	b.add_theme_font_size_override("font_size", 12)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.custom_minimum_size = Vector2(66, 48)
@@ -1137,8 +1133,30 @@ func _set_tile(b: Button, icon_name: String, active: bool, enabled: bool = true)
 		b.icon = PixelIcons.get_icon(icon_name, COL_TEXT_GOLD if active else (COL_AMBER_GLOW if enabled else COL_TEXT_MUTED))
 
 
-func _style_toggle(b: Button, active: bool, font_col: Color = COL_TEXT_SUB, pad_y: int = 4) -> void:
-	_style_btn(b, Color("#5a3d22") if active else Color.TRANSPARENT, Color("#6b4a2b") if active else COL_BTN_GHOST_HOV, 4, COL_AMBER if active else Color.TRANSPARENT, 1 if active else 0, 4, pad_y, font_col)
+func _style_toggle(b: Button, active: bool, font_col: Color = COL_TEXT_SUB, pad_y: int = 4, pad_x: int = 4) -> void:
+	_style_btn(b, COL_ON if active else Color.TRANSPARENT, COL_ON_HOV if active else COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, pad_x, pad_y, font_col)
+
+
+## Nhóm lựa chọn loại trừ nhau: một rãnh chìm, mục đang chọn nổi lên. Trả về hàng để thêm nút.
+func _segments(parent: Container) -> HBoxContainer:
+	var well := PanelContainer.new()
+	well.add_theme_stylebox_override("panel", _px_box(COL_WELL, 5, Color.TRANSPARENT, 0, 3, 3, 0, 0))
+	parent.add_child(well)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	well.add_child(row)
+	return row
+
+
+func _segment(text: String, on_press: Callable, icon_tex: Texture2D = null) -> Button:
+	var b := _btn(text, Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 8, 4, 12, COL_TEXT_SUB, icon_tex, 16)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(on_press)
+	return b
+
+
+func _set_segment(b: Button, active: bool) -> void:
+	_style_toggle(b, active, COL_TEXT_GOLD if active else COL_TEXT_SUB, 4, 8)
 
 
 func _toggle_pomodoro() -> void:
@@ -1193,7 +1211,7 @@ func _build_mini_topbar() -> void:
 	h.add_child(_mini_room_label)
 
 	var timer_pill := PanelContainer.new()
-	timer_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color("#4d3629"), 1, 8, 2, 1, 0))
+	timer_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color.TRANSPARENT, 0, 8, 2, 0, 0))
 	h.add_child(timer_pill)
 	_mini_timer_label = _num_lbl("25:00", 12, COL_TEXT_GOLD)
 	timer_pill.add_child(_mini_timer_label)
@@ -1202,15 +1220,15 @@ func _build_mini_topbar() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp)
 
-	var audio_b := _icon_btn(PixelIcons.get_icon("headphones", COL_AMBER_GLOW), "Âm thanh", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 26, 15)
+	var audio_b := _icon_btn(PixelIcons.get_icon("headphones", COL_AMBER_GLOW), "Âm thanh", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 30, 17)
 	audio_b.pressed.connect(func(): GameStore.set_show_audio_mixer(not GameStore.show_audio_mixer))
 	h.add_child(audio_b)
 
-	_mini_pin_btn = _icon_btn(PixelIcons.get_icon("pin", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 26, 15)
+	_mini_pin_btn = _icon_btn(PixelIcons.get_icon("pin", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 30, 17)
 	_mini_pin_btn.pressed.connect(func(): GameStore.toggle_always_on_top())
 	h.add_child(_mini_pin_btn)
 
-	var max_b := _icon_btn(PixelIcons.get_icon("external", COL_TEXT_GOLD), "Mở lại cửa sổ lớn", COL_AMBER, COL_AMBER_HOVER, Color("#784218"), 26, 15)
+	var max_b := _icon_btn(PixelIcons.get_icon("external", COL_TEXT_GOLD), "Mở lại cửa sổ lớn", COL_AMBER, COL_AMBER_HOVER, Color.TRANSPARENT, 30, 17)
 	max_b.pressed.connect(func(): GameStore.toggle_mini_mode())
 	h.add_child(max_b)
 
@@ -1221,11 +1239,11 @@ func _build_focus_panel() -> void:
 	_focus_panel.anchor_right = 1.0
 	_focus_panel.anchor_top = 0.0
 	_focus_panel.anchor_bottom = 0.0
-	_focus_panel.offset_left = -284
-	_focus_panel.offset_right = -16
+	_focus_panel.offset_left = -HUD_MARGIN - HUD_SIDE_WIDTH
+	_focus_panel.offset_right = -HUD_MARGIN
 	_focus_panel.offset_top = HUD_MARGIN + HUD_HEIGHT + 8
 	_focus_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_focus_panel.custom_minimum_size = Vector2(268, 0)
+	_focus_panel.custom_minimum_size = Vector2(HUD_SIDE_WIDTH, 0)
 	_focus_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 14, 12, 6))
 	_game_hud.add_child(_focus_panel)
 
@@ -1240,15 +1258,13 @@ func _build_focus_panel() -> void:
 	hdr.add_child(_make_icon(PixelIcons.get_icon("timer", COL_AMBER_GLOW), 16))
 	hdr.add_child(_title("Pomodoro", 13))
 
-	var tomo_pill := PanelContainer.new()
-	tomo_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color("#5e3628"), 1, 6, 2, 1, 0))
-	hdr.add_child(tomo_pill)
-	var th := HBoxContainer.new()
-	th.add_theme_constant_override("separation", 4)
-	tomo_pill.add_child(th)
-	th.add_child(_make_icon(PixelIcons.get_colored_icon("tomato"), 13))
-	_focus_pomo_count = _num_lbl("x0", 10, COL_TEXT_GOLD)
-	th.add_child(_focus_pomo_count)
+	_focus_pomo_box = HBoxContainer.new()
+	_focus_pomo_box.add_theme_constant_override("separation", 4)
+	_focus_pomo_box.tooltip_text = "Số phiên đã xong"
+	hdr.add_child(_focus_pomo_box)
+	_focus_pomo_box.add_child(_make_icon(PixelIcons.get_colored_icon("tomato"), 16))
+	_focus_pomo_count = _num_lbl("0", 12, COL_TEXT_GOLD)
+	_focus_pomo_box.add_child(_focus_pomo_count)
 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1257,64 +1273,39 @@ func _build_focus_panel() -> void:
 	close_b.pressed.connect(func(): GameStore.set_show_focus_panel(false))
 	hdr.add_child(close_b)
 
-	# Mode Switcher inside recessed dark-roast well
-	var mode_well := PanelContainer.new()
-	mode_well.add_theme_stylebox_override("panel", _px_well(COL_WELL, Color("#4d3629"), 3, 3, 4))
-	v.add_child(mode_well)
-	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 4)
-	mode_well.add_child(mode_row)
+	var mode_row := _segments(v)
 	for m in POMODORO_MODES:
 		var mid := str(m["id"])
-		var mb := _btn(str(m["label"]), Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 6, 4, 11, COL_TEXT_SUB)
-		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mb.pressed.connect(func(): GameStore.switch_pomodoro_mode(mid))
+		var mb := _segment(str(m["label"]), func(): GameStore.switch_pomodoro_mode(mid))
 		mode_row.add_child(mb)
 		_focus_mode_btns[mid] = mb
 
-	# Recessed Clock card
-	var clock_card := PanelContainer.new()
-	clock_card.add_theme_stylebox_override("panel", _px_well(COL_WELL, Color("#593e2e"), 12, 12, 5))
-	v.add_child(clock_card)
-	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 8)
-	clock_card.add_child(cv)
-
-	_focus_time_label = _num_lbl("25:00", 36, Color("#fff3dc"))
-	_focus_time_label.add_theme_font_override("font", _title_font)
-	_focus_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cv.add_child(_focus_time_label)
+	var clock_row := HBoxContainer.new()
+	clock_row.add_theme_constant_override("separation", 8)
+	v.add_child(clock_row)
+	_focus_time_label = _title("25:00", 36)
+	_focus_time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clock_row.add_child(_focus_time_label)
+	_focus_play_btn = _btn("Bắt đầu", COL_AMBER, COL_AMBER_HOVER, 4, Color.TRANSPARENT, 0, 14, 8, 14, COL_INK)
+	_focus_play_btn.custom_minimum_size = Vector2(124, 40)
+	_focus_play_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_focus_play_btn.pressed.connect(_toggle_pomodoro)
+	clock_row.add_child(_focus_play_btn)
+	var rst_btn := _icon_btn(PixelIcons.get_icon("reset", COL_TEXT), "Đặt lại đồng hồ", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 40, 18)
+	rst_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rst_btn.pressed.connect(func(): GameStore.reset_pomodoro())
+	clock_row.add_child(rst_btn)
 
 	_focus_progress = ProgressBar.new()
 	_focus_progress.custom_minimum_size = Vector2(0, 8)
 	_focus_progress.show_percentage = false
-	_focus_progress.add_theme_stylebox_override("background", _px_box(Color("#120b08"), 2, Color("#4d3629"), 1, 0, 0, 1, 0))
-	_focus_progress.add_theme_stylebox_override("fill", _px_box(COL_AMBER_GLOW, 2, COL_AMBER, 1, 0, 0, 1, 0))
-	cv.add_child(_focus_progress)
+	_focus_progress.add_theme_stylebox_override("background", _px_box(Color("#150e0b"), 2, Color.TRANSPARENT, 0, 0, 0, 0, 0))
+	_focus_progress.add_theme_stylebox_override("fill", _px_box(COL_AMBER, 2, Color.TRANSPARENT, 0, 0, 0, 0, 0))
+	v.add_child(_focus_progress)
 
-	var clk_btns := HBoxContainer.new()
-	clk_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	clk_btns.add_theme_constant_override("separation", 8)
-	cv.add_child(clk_btns)
-
-	_focus_play_btn = _btn("Bắt đầu", COL_AMBER, COL_AMBER_HOVER, 4, Color("#784218"), 2, 14, 6, 12, Color("#1f130d"))
-	_focus_play_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_focus_play_btn.pressed.connect(_toggle_pomodoro)
-	clk_btns.add_child(_focus_play_btn)
-
-	var rst_btn := _icon_btn(PixelIcons.get_icon("reset", COL_TEXT), "Đặt lại đồng hồ", COL_BTN_WARM, COL_BTN_WARM_HOV, COL_BORDER_WOOD, 30, 15)
-	rst_btn.pressed.connect(func(): GameStore.reset_pomodoro())
-	clk_btns.add_child(rst_btn)
-
-	_focus_sync_btn = _btn("Chạy chung với phòng", Color("#213b27"), Color("#2c4f34"), 4, COL_SAGE, 1, 10, 5, 10, Color("#b6f2b9"))
-	_focus_sync_btn.pressed.connect(func(): GameStore.toggle_pomodoro_room_sync())
-	cv.add_child(_focus_sync_btn)
-
-	# Stand up button when seated
-	_focus_stand_btn = _btn("Đứng dậy (WASD)", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 6, 11, COL_TEXT)
-	_focus_stand_btn.pressed.connect(func(): GameStore.stand_up())
-	_focus_stand_btn.visible = false
-	v.add_child(_focus_stand_btn)
+	_focus_sync_check = _toggle_row("Chạy chung với phòng", "Mọi người trong phòng thấy cùng một đồng hồ")
+	_focus_sync_check.toggled.connect(func(_on): GameStore.toggle_pomodoro_room_sync())
+	v.add_child(_focus_sync_check)
 
 	v.add_child(_make_divider(false))
 
@@ -1341,7 +1332,7 @@ func _build_focus_panel() -> void:
 			_todo_input.text = ""
 	)
 	add_row.add_child(_todo_input)
-	var add_b := _icon_btn(PixelIcons.get_icon("plus", Color("#1f130d")), "Thêm việc", COL_AMBER, COL_AMBER_HOVER, Color("#784218"), 30, 14)
+	var add_b := _icon_btn(PixelIcons.get_icon("plus", COL_TEXT_GOLD), "Thêm việc", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 34, 16)
 	add_b.pressed.connect(func():
 		if not _todo_input.text.strip_edges().is_empty():
 			GameStore.add_todo(_todo_input.text)
@@ -1360,6 +1351,17 @@ func _build_focus_panel() -> void:
 	_todo_list_vbox.minimum_size_changed.connect(_fit_todo_scroll)
 
 
+func _toggle_row(text: String, tooltip: String) -> CheckButton:
+	var c := CheckButton.new()
+	c.text = text
+	c.tooltip_text = tooltip
+	c.focus_mode = Control.FOCUS_NONE
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	c.add_theme_font_override("font", _ui_theme.default_font)
+	c.add_theme_font_size_override("font_size", 14)
+	return c
+
+
 func _build_catalog_dock() -> void:
 	var bottom_center := HBoxContainer.new()
 	bottom_center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -1370,7 +1372,7 @@ func _build_catalog_dock() -> void:
 	_game_hud.add_child(bottom_center)
 
 	_build_dock = PanelContainer.new()
-	_build_dock.custom_minimum_size = Vector2(840, 0)
+	_build_dock.custom_minimum_size = Vector2(880, 0)
 	_build_dock.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 14, 12, 6))
 	_build_dock.visible = false
 	bottom_center.add_child(_build_dock)
@@ -1381,126 +1383,55 @@ func _build_catalog_dock() -> void:
 	main_v.add_theme_constant_override("separation", 10)
 	_build_dock.add_child(main_v)
 
-	# Top action row
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 5)
+	top_row.add_theme_constant_override("separation", 10)
 	main_v.add_child(top_row)
-
+	var tab_row := _segments(top_row)
 	for t in TABS:
 		var tid := str(t["id"])
-		var icon_name := str(t["icon"])
-		var tb := _btn(str(t["label"]), COL_WELL, COL_BTN_WARM_HOV, 4, Color("#4d3629"), 1, 9, 5, 11, COL_TEXT_SUB, PixelIcons.get_icon(icon_name, COL_AMBER_GLOW), 14)
-		tb.pressed.connect(func(): GameStore.set_build_tab(tid))
-		top_row.add_child(tb)
+		var tb := _segment(str(t["label"]), func(): GameStore.set_build_tab(tid), PixelIcons.get_icon(str(t["icon"]), COL_AMBER_GLOW))
+		tb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		tab_row.add_child(tb)
 		_build_tab_btns[tid] = tb
-
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(sp)
-
-	var cnt_pill := PanelContainer.new()
-	cnt_pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color("#4d3629"), 1, 8, 4, 1, 0))
-	top_row.add_child(cnt_pill)
-	_build_count_label = _num_lbl("Đồ vật: 0", 11, COL_TEXT_SUB)
-	cnt_pill.add_child(_build_count_label)
-
-	_build_moving_box = PanelContainer.new()
-	_build_moving_box.add_theme_stylebox_override("panel", _px_box(Color("#1f333d"), 4, Color("#569ec4"), 1, 8, 4, 2, 0))
-	_build_moving_box.visible = false
-	top_row.add_child(_build_moving_box)
-	var mov_h := HBoxContainer.new()
-	mov_h.add_theme_constant_override("separation", 6)
-	_build_moving_box.add_child(mov_h)
-	_build_moving_label = _lbl("Đang di chuyển", 11, Color("#d4eeff"))
-	mov_h.add_child(_build_moving_label)
-	var del_b := _btn("Xóa", COL_DANGER, COL_DANGER_HOVER, 4, Color("#6b2623"), 1, 8, 2, 11, Color("#fff7ed"), PixelIcons.get_icon("trash", Color("#fff7ed")), 13)
-	del_b.pressed.connect(func(): GameStore.remove_item(GameStore.moving_item_uid))
-	mov_h.add_child(del_b)
-	var cancel_m := _icon_btn(PixelIcons.get_icon("close", Color("#d4eeff")), "Hủy di chuyển", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 22, 12)
-	cancel_m.pressed.connect(func(): GameStore.start_moving_item(""))
-	mov_h.add_child(cancel_m)
-
-	_build_flip_btn = _btn("Xoay (R)", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("rotate", COL_TEXT_SUB), 14)
+	var top_gap := Control.new()
+	top_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(top_gap)
+	_build_flip_btn = _btn("Xoay (R)", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 12, 6, 12, COL_TEXT, PixelIcons.get_icon("rotate", COL_TEXT_SUB), 16)
 	_build_flip_btn.pressed.connect(func(): GameStore.toggle_place_flipped())
 	top_row.add_child(_build_flip_btn)
-
-	_build_guest_btn = _btn("Khách: chỉ xem", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("users", COL_TEXT_SUB), 14)
-	_build_guest_btn.pressed.connect(func(): GameStore.set_allow_guest_build(not bool(GameStore.layout.get("allowGuestBuild", false))))
-	top_row.add_child(_build_guest_btn)
-
-	var done_b := _btn("Xong", COL_AMBER, COL_AMBER_HOVER, 4, Color("#784218"), 2, 12, 5, 11, Color("#1f130d"), PixelIcons.get_icon("check", Color("#1f130d")), 13)
+	var done_b := _btn("Xong", COL_AMBER, COL_AMBER_HOVER, 4, Color.TRANSPARENT, 0, 18, 6, 12, COL_INK)
 	done_b.pressed.connect(func(): GameStore.toggle_build_mode(0))
 	top_row.add_child(done_b)
 
-	# Floor & Wall tab area
+	# Sàn và tường: mỗi hàng một việc, tên hàng ở bên trái
 	_build_floor_area = VBoxContainer.new()
-	_build_floor_area.add_theme_constant_override("separation", 8)
+	_build_floor_area.custom_minimum_size = Vector2(0, 144)
+	_build_floor_area.alignment = BoxContainer.ALIGNMENT_CENTER
+	_build_floor_area.add_theme_constant_override("separation", 12)
 	main_v.add_child(_build_floor_area)
 
-	var fl_row1 := HBoxContainer.new()
-	fl_row1.add_theme_constant_override("separation", 6)
-	_build_floor_area.add_child(fl_row1)
-
+	var floor_row := _build_tool_row("Lát sàn")
 	for b in FLOOR_BRUSHES:
 		var bid := str(b["id"])
-		var sw_tex := _make_swatch_icon(Color(str(b["color"])))
-		var btn := _btn("%s\n%s" % [str(b["label"]), str(b["desc"])], COL_WELL, COL_BTN_WARM_HOV, 4, Color("#4d3629"), 1, 10, 6, 10, COL_TEXT, sw_tex, 16)
-		btn.pressed.connect(func(): GameStore.set_active_floor_brush(bid))
-		fl_row1.add_child(btn)
-		_build_floor_brush_btns[bid] = btn
+		var tex: Texture2D = PixelIcons.get_icon("trash", Color("#ffa196")) if str(b["color"]).is_empty() else _make_swatch_icon(Color(str(b["color"])))
+		_build_floor_brush_btns[bid] = _tool_btn(floor_row, str(b["label"]), str(b["desc"]), tex, func(): GameStore.set_active_floor_brush(bid))
+	_build_floor_budget_label = _row_end(floor_row)
+	_tool_btn(floor_row, "Mở rộng", "Thêm ô sàn quanh phòng", PixelIcons.get_icon("expand", COL_AMBER_GLOW), func(): GameStore.expand_floor_grid())
+	_tool_btn(floor_row, "Thu gọn", "Bớt ô sàn ngoài rìa", PixelIcons.get_icon("shrink", COL_AMBER_GLOW), func(): GameStore.shrink_floor_grid())
 
-	_build_wall_add_btn = _btn("Dựng tường\nR để xoay", COL_WELL, COL_BTN_WARM_HOV, 4, Color("#4d3629"), 1, 10, 6, 10, COL_TEXT, PixelIcons.get_icon("wall_add", COL_AMBER_GLOW), 16)
-	_build_wall_add_btn.pressed.connect(func():
-		GameStore.set_active_wall_brush("" if GameStore.active_wall_brush == "add" else "add")
-	)
-	fl_row1.add_child(_build_wall_add_btn)
+	var wall_row := _build_tool_row("Tường")
+	_build_wall_add_btn = _tool_btn(wall_row, "Dựng", "Bấm vào cạnh ô để dựng tường, R để xoay", PixelIcons.get_icon("wall_add", COL_AMBER_GLOW), func():
+		GameStore.set_active_wall_brush("" if GameStore.active_wall_brush == "add" else "add"))
+	_build_wall_rem_btn = _tool_btn(wall_row, "Gỡ", "Bấm vào tường để gỡ", PixelIcons.get_icon("wall_del", Color("#ffa196")), func():
+		GameStore.set_active_wall_brush("" if GameStore.active_wall_brush == "remove" else "remove"))
+	_tool_btn(wall_row, "Tự dựng quanh phòng", "Dựng tường theo mép sàn", null, func(): GameStore.auto_build_walls())
+	_build_wall_budget_label = _row_end(wall_row)
+	_build_reset_btn = _tool_btn(wall_row, RESET_LABEL, "Bỏ hết đồ đang bày và trở về phòng mẫu", PixelIcons.get_icon("reset", Color("#ffa196")), _on_reset_room_pressed)
 
-	_build_wall_rem_btn = _btn("Xóa tường\nGỡ vách", COL_WELL, COL_BTN_WARM_HOV, 4, Color("#4d3629"), 1, 10, 6, 10, COL_TEXT, PixelIcons.get_icon("wall_del", Color("#ffa196")), 16)
-	_build_wall_rem_btn.pressed.connect(func():
-		GameStore.set_active_wall_brush("" if GameStore.active_wall_brush == "remove" else "remove")
-	)
-	fl_row1.add_child(_build_wall_rem_btn)
-
-	var auto_wall_btn := _btn("Tự dựng tường", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 8, 11, COL_TEXT)
-	auto_wall_btn.pressed.connect(func(): GameStore.auto_build_walls())
-	fl_row1.add_child(auto_wall_btn)
-
-	var sp_fl := Control.new()
-	sp_fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fl_row1.add_child(sp_fl)
-
-	_build_floor_budget_label = _num_lbl("", 11, COL_TEXT_GOLD)
-	fl_row1.add_child(_build_floor_budget_label)
-	_build_wall_budget_label = _num_lbl("", 11, COL_TEXT_SUB)
-	fl_row1.add_child(_build_wall_budget_label)
-
-	var fl_row2 := HBoxContainer.new()
-	fl_row2.add_theme_constant_override("separation", 8)
-	_build_floor_area.add_child(fl_row2)
-
+	var theme_row := _build_tool_row("Màu tường")
 	for wt in WALL_THEMES:
 		var wid := str(wt["id"])
-		var wt_tex := _make_swatch_icon(Color(str(wt["color"])))
-		var wb := _btn(str(wt["label"]), COL_WELL, COL_BTN_WARM_HOV, 4, Color("#4d3629"), 1, 10, 5, 11, COL_TEXT, wt_tex, 14)
-		wb.pressed.connect(func(): GameStore.set_wall_theme(wid))
-		fl_row2.add_child(wb)
-		_build_wall_theme_btns[wid] = wb
-
-	var sp_fl2 := Control.new()
-	sp_fl2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fl_row2.add_child(sp_fl2)
-
-	var exp_b := _btn("Mở rộng", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("expand", COL_AMBER_GLOW), 14)
-	exp_b.pressed.connect(func(): GameStore.expand_floor_grid())
-	fl_row2.add_child(exp_b)
-
-	var shr_b := _btn("Thu gọn", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("shrink", COL_TEXT_SUB), 14)
-	shr_b.pressed.connect(func(): GameStore.shrink_floor_grid())
-	fl_row2.add_child(shr_b)
-
-	_build_reset_btn = _btn("Phòng mẫu", Color("#4a201d"), Color("#632925"), 4, COL_DANGER, 1, 10, 5, 11, Color("#ffd4cf"), PixelIcons.get_icon("reset", Color("#ffd4cf")), 14)
-	_build_reset_btn.pressed.connect(func(): GameStore.reset_default_room())
-	fl_row2.add_child(_build_reset_btn)
+		_build_wall_theme_btns[wid] = _tool_btn(theme_row, str(wt["label"]), "", _make_swatch_icon(Color(str(wt["color"]))), func(): GameStore.set_wall_theme(wid))
 
 	# Furniture catalog scroll
 	_build_catalog_scroll = ScrollContainer.new()
@@ -1511,7 +1442,66 @@ func _build_catalog_dock() -> void:
 	_build_catalog_hbox.add_theme_constant_override("separation", 10)
 	_build_catalog_scroll.add_child(_build_catalog_hbox)
 
-	main_v.add_child(_lbl("Đồ để bàn: chọn rồi rê lên mặt bàn hoặc quầy. Bấm vào đồ đã đặt để di chuyển hoặc xóa.", 10, COL_TEXT_MUTED))
+	# chân kho: gợi ý bên trái, hoặc món đang di chuyển; số đồ bên phải
+	var foot := HBoxContainer.new()
+	foot.custom_minimum_size = Vector2(0, 30)
+	foot.add_theme_constant_override("separation", 8)
+	main_v.add_child(foot)
+	_build_hint_label = _lbl("", 12, COL_TEXT_MUTED)
+	foot.add_child(_build_hint_label)
+	_build_moving_box = HBoxContainer.new()
+	_build_moving_box.add_theme_constant_override("separation", 8)
+	_build_moving_box.visible = false
+	foot.add_child(_build_moving_box)
+	_build_moving_label = _lbl("", 13, COL_TEXT_GOLD)
+	_build_moving_box.add_child(_build_moving_label)
+	var del_b := _btn("Xóa", COL_DANGER, COL_DANGER_HOVER, 4, Color.TRANSPARENT, 0, 10, 2, 12, Color("#fff7ed"), PixelIcons.get_icon("trash", Color("#fff7ed")), 15)
+	del_b.pressed.connect(func(): GameStore.remove_item(GameStore.moving_item_uid))
+	_build_moving_box.add_child(del_b)
+	var cancel_m := _btn("Để lại chỗ cũ", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 2, 12, COL_TEXT)
+	cancel_m.pressed.connect(func(): GameStore.start_moving_item(""))
+	_build_moving_box.add_child(cancel_m)
+	_build_count_label = _lbl("", 12, COL_TEXT_SUB)
+	_build_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	foot.add_child(_build_count_label)
+
+
+func _build_tool_row(title: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_build_floor_area.add_child(row)
+	var l := _lbl(title, 13, COL_TEXT_SUB)
+	l.custom_minimum_size.x = 76
+	row.add_child(l)
+	return row
+
+
+func _tool_btn(row: HBoxContainer, text: String, tooltip: String, icon_tex: Texture2D, on_press: Callable) -> Button:
+	var b := _btn(text, COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 5, 12, COL_TEXT, icon_tex, 18)
+	b.tooltip_text = tooltip
+	b.pressed.connect(on_press)
+	row.add_child(b)
+	return b
+
+
+## Đẩy các nút thêm sau đó về mép phải; nhãn trả về ghi hạn mức còn lại (nếu phòng có).
+func _row_end(row: HBoxContainer) -> Label:
+	var l := _lbl("", 12, COL_TEXT_SUB)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(l)
+	return l
+
+
+# Đặt lại là mất hết đồ đang bày nên phải bấm hai lần.
+func _on_reset_room_pressed() -> void:
+	if _build_reset_btn.text == RESET_LABEL:
+		_build_reset_btn.text = "Bấm lần nữa để đặt lại"
+		get_tree().create_timer(3.0).timeout.connect(func(): _build_reset_btn.text = RESET_LABEL)
+		return
+	_build_reset_btn.text = RESET_LABEL
+	GameStore.reset_default_room()
 
 
 # Khi mở kho đồ, cụm zoom và gợi ý nằm ngay trên kho thay vì bị đè.
@@ -1587,7 +1577,7 @@ func _build_audio_mixer() -> void:
 	_audio_modal = pop[0]
 	var v: VBoxContainer = pop[1]
 	var hdr: HBoxContainer = pop[2]
-	_audio_mute_btn = _icon_btn(PixelIcons.get_icon("volume_on", COL_TEXT), "Tắt hoặc bật toàn bộ", COL_BTN_WARM, COL_BTN_WARM_HOV, COL_BORDER_WOOD, 28, 15)
+	_audio_mute_btn = _icon_btn(PixelIcons.get_icon("volume_on", COL_TEXT), "Tắt hoặc bật toàn bộ", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 28, 15)
 	_audio_mute_btn.pressed.connect(func(): GameStore.toggle_master_mute())
 	hdr.add_child(_audio_mute_btn)
 	hdr.move_child(_audio_mute_btn, 2)
@@ -1595,30 +1585,29 @@ func _build_audio_mixer() -> void:
 	for ch in AUDIO_CHANNELS:
 		var cid := str(ch["id"])
 		var ch_col := Color(str(ch["color"]))
-		var ch_v := VBoxContainer.new()
-		ch_v.add_theme_constant_override("separation", 4)
-		v.add_child(ch_v)
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)
-		ch_v.add_child(r)
-		r.add_child(_make_icon(PixelIcons.get_icon(str(ch["icon"]), ch_col), 16))
-		r.add_child(_lbl(str(ch["label"]), 12, COL_TEXT))
-		var sp2 := Control.new()
-		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.add_child(sp2)
-		var pct := _num_lbl("0%", 11, COL_TEXT_SUB)
-		r.add_child(pct)
-		_audio_pct_labels[cid] = pct
-
+		v.add_child(r)
+		r.add_child(_make_icon(PixelIcons.get_icon(str(ch["icon"]), ch_col), 18))
+		var name_l := _lbl(str(ch["label"]), 13, COL_TEXT)
+		name_l.custom_minimum_size.x = 92
+		r.add_child(name_l)
 		var sl := HSlider.new()
 		sl.min_value = 0.0
 		sl.max_value = 1.0
 		sl.step = 0.02
 		sl.focus_mode = Control.FOCUS_NONE
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.custom_minimum_size.y = 24
 		sl.value_changed.connect(func(val: float): GameStore.set_channel_volume(cid, val))
-		ch_v.add_child(sl)
+		r.add_child(sl)
 		_audio_sliders[cid] = sl
-
+		var pct := _num_lbl("0%", 12, COL_TEXT_SUB)
+		pct.custom_minimum_size.x = 40
+		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		r.add_child(pct)
+		_audio_pct_labels[cid] = pct
 
 
 func _build_dock_tiles() -> void:
@@ -1638,7 +1627,7 @@ func _build_dock_tiles() -> void:
 
 func _build_chat() -> void:
 	_chat_log_panel = PanelContainer.new()
-	_chat_log_panel.custom_minimum_size = Vector2(HUD_SIDE_WIDTH, 160)
+	_chat_log_panel.custom_minimum_size = Vector2(HUD_SIDE_WIDTH, 0)
 	_chat_log_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 12, 10, 5))
 	_chat_log_panel.visible = false
 	_bottom_left.add_child(_chat_log_panel)
@@ -1649,6 +1638,12 @@ func _build_chat() -> void:
 	_chat_log_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chat_log_vbox.add_theme_constant_override("separation", 5)
 	cl_scroll.add_child(_chat_log_vbox)
+	# cao theo số tin, quá ngưỡng thì cuộn và luôn thấy tin mới nhất
+	_chat_log_vbox.minimum_size_changed.connect(func():
+		cl_scroll.custom_minimum_size.y = minf(_chat_log_vbox.get_combined_minimum_size().y, 180.0)
+		await get_tree().process_frame
+		cl_scroll.scroll_vertical = int(_chat_log_vbox.size.y)
+	)
 
 	var react_h := _hud_group(_bottom_left)
 	_react_strip = react_h.get_parent()
@@ -1675,7 +1670,7 @@ func _build_chat() -> void:
 	_chat_input.placeholder_text = "Nhấn Enter để trò chuyện"
 	_chat_input.max_length = 140
 	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_chat_input.add_theme_font_size_override("font_size", 13)
+	_chat_input.add_theme_font_size_override("font_size", 14)
 	_chat_input.add_theme_color_override("font_color", COL_TEXT)
 	_chat_input.add_theme_color_override("font_placeholder_color", COL_TEXT_MUTED)
 	_chat_input.add_theme_color_override("caret_color", COL_AMBER_GLOW)
@@ -1690,7 +1685,7 @@ func _build_chat() -> void:
 		_style_toggle(react_b, _react_strip.visible)
 	)
 	ch_h.add_child(react_b)
-	_chat_send_btn = _icon_btn(PixelIcons.get_icon("send", Color("#1f130d")), "Gửi (Enter)", COL_AMBER, COL_AMBER_HOVER, Color("#784218"), 36, 17)
+	_chat_send_btn = _icon_btn(PixelIcons.get_icon("send", COL_INK), "Gửi (Enter)", COL_AMBER, COL_AMBER_HOVER, Color.TRANSPARENT, 36, 17)
 	_chat_send_btn.visible = false
 	_chat_send_btn.pressed.connect(func(): _submit_chat(_chat_input.text))
 	_chat_input.text_changed.connect(func(txt: String): _chat_send_btn.visible = not txt.strip_edges().is_empty())
@@ -1779,7 +1774,7 @@ func _build_room_modal() -> void:
 	_room_modal.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(450, 0)
+	card.custom_minimum_size = Vector2(470, 0)
 	card.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 22, 18, 7))
 	center.add_child(card)
 
@@ -1790,8 +1785,12 @@ func _build_room_modal() -> void:
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 8)
 	v.add_child(hdr)
-	hdr.add_child(_make_icon(PixelIcons.get_icon("door", COL_AMBER_GLOW), 18))
-	hdr.add_child(_title("Phòng học", 16))
+	hdr.add_child(_make_icon(PixelIcons.get_icon("door", COL_AMBER_GLOW), 20))
+	_room_modal_title = _title("", 18)
+	hdr.add_child(_room_modal_title)
+	_room_modal_host_badge = _make_badge_pill("Chủ phòng", COL_ON, Color.TRANSPARENT, COL_TEXT_GOLD, PixelIcons.get_colored_icon("crown"))
+	_room_modal_host_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.add_child(_room_modal_host_badge)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(sp)
@@ -1799,25 +1798,20 @@ func _build_room_modal() -> void:
 	close_b.pressed.connect(func(): GameStore.set_show_room_modal(false))
 	hdr.add_child(close_b)
 
-	var info_box := PanelContainer.new()
-	info_box.add_theme_stylebox_override("panel", _px_well(COL_WELL, Color("#4d3629"), 14, 10, 5))
-	v.add_child(info_box)
-	var info_h := HBoxContainer.new()
-	info_h.add_theme_constant_override("separation", 12)
-	info_box.add_child(info_h)
-	var left_v := VBoxContainer.new()
-	left_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_v.add_theme_constant_override("separation", 3)
-	info_h.add_child(left_v)
-	left_v.add_child(_lbl("Phòng hiện tại", 11, COL_TEXT_MUTED))
+	# mời bạn: mã phòng và nút chép là việc chính của bảng này
+	v.add_child(_lbl("Gửi mã này để mời bạn vào phòng", 13, COL_TEXT_SUB))
 	var code_h := HBoxContainer.new()
 	code_h.add_theme_constant_override("separation", 8)
-	left_v.add_child(code_h)
-	_room_modal_code = _num_lbl("#GENERAL", 18, COL_AMBER_GLOW)
-	code_h.add_child(_room_modal_code)
-	_room_modal_host_badge = _make_badge_pill("Chủ phòng", Color("#4a3319"), COL_AMBER_GLOW, COL_TEXT_GOLD, PixelIcons.get_colored_icon("crown"))
-	code_h.add_child(_room_modal_host_badge)
-	_room_copy_btn = _btn("Chép mã mời", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 4, 11, COL_TEXT, PixelIcons.get_icon("copy", COL_TEXT_SUB), 14)
+	v.add_child(code_h)
+	var code_box := PanelContainer.new()
+	code_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	code_box.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, Color.TRANSPARENT, 0, 14, 4, 0, 0))
+	code_h.add_child(code_box)
+	_room_modal_code = _title("", 18, COL_AMBER_GLOW)
+	_room_modal_code.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	code_box.add_child(_room_modal_code)
+	_room_copy_btn = _btn("", COL_AMBER, COL_AMBER_HOVER, 4, Color.TRANSPARENT, 0, 14, 8, 13, COL_INK, PixelIcons.get_icon("copy", COL_INK), 18)
+	_room_copy_btn.custom_minimum_size.x = 132
 	_room_copy_btn.pressed.connect(func():
 		DisplayServer.clipboard_set(GameStore.room_code)
 		_is_copied_flash = true
@@ -1825,58 +1819,36 @@ func _build_room_modal() -> void:
 		_copy_timer.start()
 	)
 	code_h.add_child(_room_copy_btn)
+	_refresh_copy_button_icon()
 
-	var right_v := VBoxContainer.new()
-	right_v.add_theme_constant_override("separation", 4)
-	info_h.add_child(right_v)
-	right_v.add_child(_lbl("Thành viên", 11, COL_TEXT_MUTED))
-	var cnt_h := HBoxContainer.new()
-	cnt_h.add_theme_constant_override("separation", 5)
-	right_v.add_child(cnt_h)
-	cnt_h.add_child(_make_icon(PixelIcons.get_icon("users", COL_SAGE_GLOW), 14))
-	_room_modal_count = _lbl("1 đang online", 13, COL_TEXT)
-	cnt_h.add_child(_room_modal_count)
-
-	_room_modal_guest_check = CheckButton.new()
-	_room_modal_guest_check.text = "Cho khách cùng trang trí"
-	_room_modal_guest_check.focus_mode = Control.FOCUS_NONE
-	_room_modal_guest_check.toggled.connect(func(pressed: bool): GameStore.set_allow_guest_build(pressed))
-	v.add_child(_room_modal_guest_check)
-
-	_room_modal_reset_btn = _btn("Đưa phòng về bài trí mẫu", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 6, 12, COL_TEXT_GOLD)
-	_room_modal_reset_btn.pressed.connect(func():
-		GameStore.reset_default_room()
-		GameStore.set_show_room_modal(false)
-	)
-	v.add_child(_room_modal_reset_btn)
-
-	v.add_child(_make_divider(false))
-	v.add_child(_lbl("Nhập mã để vào phòng bạn bè, hoặc đặt mã mới để tạo phòng", 12, COL_TEXT_SUB))
-	var join_h := HBoxContainer.new()
-	join_h.add_theme_constant_override("separation", 8)
-	v.add_child(join_h)
-	_room_modal_input = _input_box("Ví dụ: STUDY24", 16)
-	_room_modal_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_room_modal_input.add_theme_font_override("font", _num_font)
-	_room_modal_input.text_submitted.connect(func(txt: String):
-		if not txt.strip_edges().is_empty():
-			GameStore.join_room(txt)
-			GameStore.set_show_room_modal(false)
-	)
-	join_h.add_child(_room_modal_input)
-	var go_b := _btn("Vào phòng", COL_AMBER, COL_AMBER_HOVER, 4, Color("#784218"), 2, 14, 8, 12, Color("#1f130d"))
-	go_b.pressed.connect(func():
-		if not _room_modal_input.text.strip_edges().is_empty():
-			GameStore.join_room(_room_modal_input.text)
-			GameStore.set_show_room_modal(false)
-	)
-	join_h.add_child(go_b)
-
-	v.add_child(_lbl("Đang trong phòng", 11, COL_TEXT_MUTED))
+	_room_modal_count = _lbl("", 13, COL_TEXT_SUB)
+	v.add_child(_room_modal_count)
 	_room_modal_players_flow = HFlowContainer.new()
 	_room_modal_players_flow.add_theme_constant_override("h_separation", 6)
 	_room_modal_players_flow.add_theme_constant_override("v_separation", 6)
 	v.add_child(_room_modal_players_flow)
+
+	_room_modal_guest_check = _toggle_row("Cho khách cùng trang trí", "Khách được đặt, dời và xóa đồ trong phòng")
+	_room_modal_guest_check.toggled.connect(func(pressed: bool): GameStore.set_allow_guest_build(pressed))
+	v.add_child(_room_modal_guest_check)
+
+	v.add_child(_make_divider(false))
+	v.add_child(_lbl("Sang phòng khác, hoặc đặt mã mới để tạo phòng", 13, COL_TEXT_SUB))
+	var join_h := HBoxContainer.new()
+	join_h.add_theme_constant_override("separation", 8)
+	v.add_child(join_h)
+	var go := func(_txt = ""):
+		if not _room_modal_input.text.strip_edges().is_empty():
+			GameStore.join_room(_room_modal_input.text)
+			GameStore.set_show_room_modal(false)
+	_room_modal_input = _input_box("Nhập mã, ví dụ STUDY24", 16)
+	_room_modal_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_room_modal_input.text_submitted.connect(go)
+	join_h.add_child(_room_modal_input)
+	var go_b := _btn("Vào phòng", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 14, 8, 13, COL_TEXT)
+	go_b.custom_minimum_size.x = 132
+	go_b.pressed.connect(go)
+	join_h.add_child(go_b)
 
 
 func _build_profile_modal() -> void:
@@ -1907,12 +1879,12 @@ func _build_profile_modal() -> void:
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 10)
 	main_v.add_child(hdr)
-	hdr.add_child(_make_icon(PixelIcons.get_icon("palette", COL_AMBER_GLOW), 20))
+	hdr.add_child(_make_icon(PixelIcons.get_icon("palette", COL_AMBER_GLOW), 22))
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.add_theme_constant_override("separation", 2)
 	hdr.add_child(hv)
-	_profile_title = _title("Nhân vật", 16)
+	_profile_title = _title("Nhân vật", 18)
 	hv.add_child(_profile_title)
 	_profile_close_btn = _icon_btn(PixelIcons.get_icon("close", COL_TEXT_MUTED), "Đóng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 28, 15)
 	_profile_close_btn.pressed.connect(func(): GameStore.set_show_profile_modal(false))
@@ -1926,20 +1898,17 @@ func _build_profile_modal() -> void:
 	# Left column: Cozy Warm Preview Stage
 	var stage_panel := PanelContainer.new()
 	stage_panel.custom_minimum_size = Vector2(292, 0)
-	stage_panel.add_theme_stylebox_override("panel", _px_well(Color("#231812"), COL_BORDER_WOOD, 14, 14, 6))
+	stage_panel.add_theme_stylebox_override("panel", _px_box(Color("#1e1510"), 5, Color.TRANSPARENT, 0, 10, 10, 0, 0))
 	cols.add_child(stage_panel)
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 10)
 	stage_panel.add_child(sv)
 
-	var ptabs := HBoxContainer.new()
-	ptabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	ptabs.add_theme_constant_override("separation", 4)
-	sv.add_child(ptabs)
+	var ptabs := _segments(sv)
+	(ptabs.get_parent() as PanelContainer).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	for pt in PREVIEW_TABS:
 		var ptid := str(pt["id"])
-		var b := _btn(str(pt["label"]), COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color("#4d3629"), 1, 8, 4, 10, COL_TEXT_SUB)
-		b.pressed.connect(func():
+		var b := _segment(str(pt["label"]), func():
 			_preview_tab = ptid
 			_update_profile_preview()
 		)
@@ -1966,13 +1935,19 @@ func _build_profile_modal() -> void:
 	_profile_preview_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage_center.add_child(_profile_preview_tex)
 
-	var rot_b := _btn("Xoay", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 5, 11, COL_TEXT, PixelIcons.get_icon("rotate", COL_AMBER_GLOW), 14)
+	var stage_btns := HBoxContainer.new()
+	stage_btns.add_theme_constant_override("separation", 8)
+	sv.add_child(stage_btns)
+	var rot_b := _btn("Xoay", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 6, 13, COL_TEXT)
 	rot_b.pressed.connect(func():
 		_facing_idx = (_facing_idx + 1) % PREVIEW_FACINGS.size()
 		_update_profile_preview()
 	)
-	rot_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	sv.add_child(rot_b)
+	var rand_b := _btn("Ngẫu nhiên", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 6, 13, COL_TEXT)
+	rand_b.pressed.connect(_randomize_avatar)
+	for b in [rot_b, rand_b]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stage_btns.add_child(b)
 
 	# Right column: Skins + Custom Studio + Form
 	var right_v := VBoxContainer.new()
@@ -1980,16 +1955,12 @@ func _build_profile_modal() -> void:
 	right_v.add_theme_constant_override("separation", 10)
 	cols.add_child(right_v)
 
-	var part_tabs := HBoxContainer.new()
-	part_tabs.add_theme_constant_override("separation", 4)
-	right_v.add_child(part_tabs)
+	var part_tabs := _segments(right_v)
 	var page_box := MarginContainer.new() # các thẻ chồng cùng chỗ nên bảng không đổi cỡ khi chuyển thẻ
 	right_v.add_child(page_box)
 	for part in GameData.AVATAR_PARTS:
 		var key := str(part["key"])
-		var tab := _btn(str(part["label"]), COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 8, 5, 12)
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.pressed.connect(func():
+		var tab := _segment(str(part["label"]), func():
 			_part_tab = key
 			_refresh_profile_controls()
 		)
@@ -1997,11 +1968,6 @@ func _build_profile_modal() -> void:
 		_part_tab_btns[key] = tab
 		_part_pages[key] = _build_part_page(part)
 		page_box.add_child(_part_pages[key])
-
-	var rand_b := _btn("Ngẫu nhiên", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, COL_BORDER_WOOD, 1, 10, 4, 12, COL_TEXT_GOLD, PixelIcons.get_icon("shuffle", COL_AMBER_GLOW), 13)
-	rand_b.size_flags_horizontal = Control.SIZE_SHRINK_END
-	rand_b.pressed.connect(_randomize_avatar)
-	right_v.add_child(rand_b)
 
 	right_v.add_child(_make_divider(false))
 
@@ -2031,7 +1997,7 @@ func _build_profile_modal() -> void:
 	for c_hex in TINT_COLORS:
 		var ch := str(c_hex)
 		var cb := _btn("", Color(ch), Color(ch))
-		cb.custom_minimum_size = Vector2(26, 26)
+		cb.custom_minimum_size = Vector2(32, 34)
 		cb.pressed.connect(func():
 			_draft_color = ch
 			_refresh_profile_controls()
@@ -2039,7 +2005,7 @@ func _build_profile_modal() -> void:
 		col_h.add_child(cb)
 		_profile_color_btns[ch] = cb
 
-	_profile_submit_btn = _btn("Lưu", COL_AMBER, COL_AMBER_HOVER, 5, Color("#784218"), 2, 20, 10, 13, Color("#1f130d"))
+	_profile_submit_btn = _btn("Lưu", COL_AMBER, COL_AMBER_HOVER, 5, Color.TRANSPARENT, 0, 24, 6, 14, COL_INK)
 	_profile_submit_btn.pressed.connect(_save_profile)
 	_profile_submit_btn.size_flags_vertical = Control.SIZE_SHRINK_END
 	foot_row.add_child(_profile_submit_btn)
@@ -2049,7 +2015,7 @@ func _build_profile_modal() -> void:
 func _build_part_page(part: Dictionary) -> Control:
 	var key := str(part["key"])
 	var page := VBoxContainer.new()
-	page.custom_minimum_size = Vector2(486, 300)
+	page.custom_minimum_size = Vector2(486, 272)
 	page.add_theme_constant_override("separation", 10)
 	if part.has("options"):
 		_part_option_btns[key] = {}
@@ -2060,7 +2026,7 @@ func _build_part_page(part: Dictionary) -> Control:
 		page.add_child(grid)
 		for id in part["options"]:
 			var b := _btn("", COL_WELL, COL_BTN_WARM_HOV)
-			b.custom_minimum_size = Vector2(117, 108)
+			b.custom_minimum_size = Vector2(117, 132)
 			b.tooltip_text = str(part["options"][id])
 			b.pressed.connect(func():
 				_draft_avatar[key] = id
@@ -2078,13 +2044,13 @@ func _build_part_page(part: Dictionary) -> Control:
 		var ckey := str(part["colorKey"])
 		page.add_child(_lbl("Màu " + str(part["label"]).to_lower(), 11, COL_TEXT_SUB))
 		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 7)
-		row.add_theme_constant_override("v_separation", 7)
+		row.add_theme_constant_override("h_separation", 6)
+		row.add_theme_constant_override("v_separation", 6)
 		page.add_child(row)
 		_profile_part_btns[ckey] = {}
 		for color in part["colors"]:
 			var cb := _btn("", Color(color), Color(color))
-			cb.custom_minimum_size = Vector2(30, 28)
+			cb.custom_minimum_size = Vector2(38, 36)
 			cb.pressed.connect(func():
 				_draft_avatar[ckey] = color
 				_refresh_profile_controls()
@@ -2124,13 +2090,13 @@ func _build_embedded_banner() -> void:
 		COL_AMBER,
 		COL_AMBER_HOVER,
 		5,
-		Color("#784218"),
-		2,
+		Color.TRANSPARENT,
+		0,
 		14,
 		7,
 		12,
-		Color("#1f130d"),
-		PixelIcons.get_icon("fullscreen", Color("#1f130d")),
+		COL_INK,
+		PixelIcons.get_icon("fullscreen", COL_INK),
 		14
 	)
 	_embedded_banner_btn.anchor_left = 0.0
@@ -2160,7 +2126,7 @@ func _build_update_banner() -> void:
 	_update_label = _lbl("", 11, COL_TEXT)
 	h.add_child(_update_label)
 
-	_update_install_btn = _btn("Cập nhật", COL_AMBER, COL_AMBER_HOVER, 4, Color("#784218"), 1, 10, 3, 11, Color("#1f130d"))
+	_update_install_btn = _btn("Cập nhật", COL_AMBER, COL_AMBER_HOVER, 4, Color.TRANSPARENT, 0, 10, 3, 11, COL_INK)
 	_update_install_btn.pressed.connect(func(): GameStore.start_update_download_and_install())
 	h.add_child(_update_install_btn)
 
@@ -2314,7 +2280,7 @@ func _on_copy_flash_timeout() -> void:
 
 func _refresh_copy_button_icon() -> void:
 	_room_copy_btn.text = "Đã chép" if _is_copied_flash else "Chép mã mời"
-	_room_copy_btn.icon = PixelIcons.get_icon("check" if _is_copied_flash else "copy", COL_SAGE_GLOW if _is_copied_flash else COL_TEXT_SUB)
+	_room_copy_btn.icon = PixelIcons.get_icon("check" if _is_copied_flash else "copy", COL_INK)
 
 
 func _refresh_game_hud() -> void:
@@ -2331,8 +2297,8 @@ func _refresh_game_hud() -> void:
 	_set_status_dot(_top_status_dot, dot_col)
 	_set_status_dot(_mini_status_dot, dot_col)
 	_top_crown_icon.visible = GameStore.is_host
-	_top_room_label.text = GameStore.room_code
-	_mini_room_label.text = "#" + GameStore.room_code
+	_top_room_label.text = GameStore.room_name(GameStore.room_code)
+	_mini_room_label.text = _top_room_label.text
 	_top_conn_label.visible = not GameStore.connected
 	_top_count_label.text = "%d" % GameStore.players.size()
 	_mini_timer_label.text = time_str
@@ -2359,7 +2325,7 @@ func _refresh_game_hud() -> void:
 	_style_toggle(_top_full_btn, GameStore.is_fullscreen)
 	_top_full_btn.icon = PixelIcons.get_icon("fullscreen", COL_TEXT_GOLD if GameStore.is_fullscreen else COL_TEXT_SUB)
 
-	_style_btn(_mini_pin_btn, Color("#594122") if GameStore.always_on_top else Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, COL_AMBER_GLOW if GameStore.always_on_top else Color.TRANSPARENT, 1 if GameStore.always_on_top else 0, 4, 4)
+	_style_btn(_mini_pin_btn, COL_ON if GameStore.always_on_top else Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 4, 4)
 	_mini_pin_btn.icon = PixelIcons.get_icon("pin", COL_TEXT_GOLD if GameStore.always_on_top else COL_TEXT_SUB)
 
 	_build_dock.visible = GameStore.build_mode
@@ -2392,57 +2358,20 @@ func _refresh_pomodoro() -> void:
 	_top_focus_btn.text = time_str
 	_mini_timer_label.text = time_str
 	_top_progress.value = clampf(float(total - rem) / float(total) * 100.0, 0.0, 100.0)
-	_focus_pomo_count.text = "x%d" % GameStore.completed_pomodoros
+	_focus_pomo_count.text = str(GameStore.completed_pomodoros)
+	_focus_pomo_box.visible = GameStore.completed_pomodoros > 0
 	_focus_progress.value = clampf(float(total - rem) / float(total) * 100.0, 0.0, 100.0)
 
 	var pmode := str(GameStore.pomodoro.get("mode", "focus"))
 	for mid in _focus_mode_btns.keys():
 		var b: Button = _focus_mode_btns[mid]
-		var act := (str(mid) == pmode)
-		_style_btn(
-			b,
-			COL_AMBER if act else Color.TRANSPARENT,
-			COL_AMBER_HOVER if act else COL_BTN_GHOST_HOV,
-			4,
-			Color("#784218") if act else Color.TRANSPARENT,
-			1 if act else 0,
-			6,
-			4,
-			Color("#1f130d") if act else COL_TEXT_SUB
-		)
+		_set_segment(b, str(mid) == pmode)
 
 	var running := bool(GameStore.pomodoro.get("isRunning", false))
 	_focus_play_btn.text = "Tạm dừng" if running else "Bắt đầu"
-	_top_play_btn.icon = PixelIcons.get_icon("pause" if running else "play", Color("#1f130d"))
+	_top_play_btn.icon = PixelIcons.get_icon("pause" if running else "play", COL_INK)
 	_top_play_btn.tooltip_text = _focus_play_btn.text
-	_style_btn(
-		_focus_play_btn,
-		COL_AMBER_GLOW if running else COL_AMBER,
-		Color("#ffe29e") if running else COL_AMBER_HOVER,
-		4,
-		Color("#784218"),
-		2,
-		14,
-		6,
-		Color("#1f130d")
-	)
-
-	var synced := bool(GameStore.pomodoro.get("syncedWithRoom", true))
-	_focus_sync_btn.text = "Chạy chung với phòng" if synced else "Đếm giờ riêng"
-	_style_btn(
-		_focus_sync_btn,
-		Color("#213b27") if synced else COL_WELL,
-		Color("#2c4f34") if synced else COL_BTN_WARM_HOV,
-		4,
-		COL_SAGE if synced else Color("#4d3629"),
-		1,
-		10,
-		5,
-		Color("#b6f2b9") if synced else COL_TEXT_MUTED
-	)
-
-	var seated := not str(GameStore.local_player.get("seatedOnItemUid", "")).is_empty() or str(GameStore.local_player.get("activity", "")) == "sit_floor"
-	_focus_stand_btn.visible = seated
+	_focus_sync_check.set_pressed_no_signal(bool(GameStore.pomodoro.get("syncedWithRoom", true)))
 
 
 func _fit_todo_scroll() -> void:
@@ -2451,7 +2380,7 @@ func _fit_todo_scroll() -> void:
 	for i in range(mini(rows.size(), 4)):
 		h += (rows[i] as Control).get_combined_minimum_size().y + (6.0 if i > 0 else 0.0)
 	# màn hình thấp thì cuộn sớm hơn để bảng không đè lên ô chat
-	var room_left := _root.size.y - 500.0
+	var room_left := _root.size.y - 440.0
 	_todo_scroll.custom_minimum_size.y = minf(h, maxf(room_left, 70.0))
 	_focus_panel.reset_size.call_deferred()
 
@@ -2486,13 +2415,13 @@ func _refresh_todos() -> void:
 		row_panel.add_theme_stylebox_override(
 			"panel",
 			_px_box(
-				Color("#422c1d", 0.92) if is_pinned else COL_WELL,
+				COL_ON if is_pinned else COL_WELL,
 				4,
-				COL_AMBER_GLOW if is_pinned else Color("#4d3629"),
-				1,
+				Color.TRANSPARENT,
+				0,
 				8,
 				5,
-				2,
+				0,
 				0
 			)
 		)
@@ -2507,14 +2436,14 @@ func _refresh_todos() -> void:
 			"Đánh dấu hoàn thành",
 			COL_SAGE if is_done else Color("#18100c"),
 			COL_SAGE_GLOW if is_done else COL_BTN_WARM_HOV,
-			COL_SAGE_GLOW if is_done else COL_BORDER_WOOD,
-			20,
-			12
+			COL_SAGE_GLOW if is_done else COL_BORDER_LIGHT,
+			22,
+			14
 		)
 		chk.pressed.connect(func(): GameStore.toggle_todo(tid))
 		rh.add_child(chk)
 
-		var txt := _lbl(str(todo.get("text", "")), 11, COL_TEXT_MUTED if is_done else COL_TEXT)
+		var txt := _lbl(str(todo.get("text", "")), 13, COL_TEXT_MUTED if is_done else COL_TEXT)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		txt.tooltip_text = str(todo.get("text", ""))
@@ -2523,23 +2452,23 @@ func _refresh_todos() -> void:
 		var pin_b := _icon_btn(
 			PixelIcons.get_icon("pin", COL_TEXT_GOLD if is_pinned else COL_TEXT_MUTED),
 			"Ghim lên nhân vật",
-			Color("#594122") if is_pinned else Color.TRANSPARENT,
+			Color.TRANSPARENT,
 			COL_BTN_GHOST_HOV,
-			COL_AMBER_GLOW if is_pinned else Color.TRANSPARENT,
-			22,
-			13
+			Color.TRANSPARENT,
+			26,
+			16
 		)
 		pin_b.pressed.connect(func(): GameStore.pin_todo("" if is_pinned else tid))
 		rh.add_child(pin_b)
 
 		var del_b := _icon_btn(
-			PixelIcons.get_icon("trash", Color("#ffb6ad")),
+			PixelIcons.get_icon("trash", COL_TEXT_MUTED),
 			"Xóa công việc",
 			Color.TRANSPARENT,
 			Color("#632925"),
 			Color.TRANSPARENT,
-			22,
-			13
+			26,
+			16
 		)
 		del_b.pressed.connect(func(): GameStore.delete_todo(tid))
 		rh.add_child(del_b)
@@ -2550,30 +2479,14 @@ func _refresh_build_dock() -> void:
 		return
 
 	for tid in _build_tab_btns.keys():
-		var b: Button = _build_tab_btns[tid]
-		var act := (str(tid) == GameStore.build_tab)
-		_style_btn(
-			b,
-			COL_AMBER if act else COL_WELL,
-			COL_AMBER_HOVER if act else COL_BTN_WARM_HOV,
-			4,
-			Color("#784218") if act else Color("#4d3629"),
-			1,
-			9,
-			5,
-			Color("#1f130d") if act else COL_TEXT_SUB
-		)
-		for t in TABS:
-			if str(t["id"]) == str(tid):
-				b.icon = PixelIcons.get_icon(str(t["icon"]), Color("#1f130d") if act else COL_AMBER_GLOW)
-				break
+		_set_segment(_build_tab_btns[tid], str(tid) == GameStore.build_tab)
 
 	var items: Array = GameStore.layout.get("items", [])
 	var max_items := int(GameStore.layout.get("maxItems", 0))
 	if max_items > 0:
-		_build_count_label.text = "Đồ vật: %d/%d" % [items.size(), max_items]
+		_build_count_label.text = "%d/%d món đang bày" % [items.size(), max_items]
 	else:
-		_build_count_label.text = "Đồ vật: %d" % items.size()
+		_build_count_label.text = "%d món đang bày" % items.size()
 
 	var moving_item: Dictionary = {}
 	if not GameStore.moving_item_uid.is_empty():
@@ -2587,34 +2500,10 @@ func _refresh_build_dock() -> void:
 		_build_moving_box.visible = true
 	else:
 		_build_moving_box.visible = false
+	_build_hint_label.visible = not _build_moving_box.visible
+	_build_hint_label.text = "Kéo chuột trên phòng để tô sàn." if GameStore.build_tab == "floor" else ("Chọn món rồi đặt lên mặt bàn hoặc quầy." if GameStore.build_tab == "decor" else "Chọn món rồi bấm vào phòng để đặt. Bấm món đã đặt để dời hoặc xóa.")
 
-	_style_btn(
-		_build_flip_btn,
-		Color("#594122") if GameStore.place_flipped else COL_BTN_WARM,
-		COL_BTN_WARM_HOV,
-		4,
-		COL_AMBER_GLOW if GameStore.place_flipped else COL_BORDER_WOOD,
-		1,
-		10,
-		5,
-		COL_TEXT_GOLD if GameStore.place_flipped else COL_TEXT
-	)
-
-	_build_guest_btn.visible = GameStore.is_host
-	var allow_g := bool(GameStore.layout.get("allowGuestBuild", false))
-	_build_guest_btn.text = "Khách: được sửa" if allow_g else "Khách: chỉ xem"
-	_build_guest_btn.icon = PixelIcons.get_icon("users", Color("#b6f2b9") if allow_g else COL_TEXT_SUB)
-	_style_btn(
-		_build_guest_btn,
-		Color("#213b27") if allow_g else COL_BTN_WARM,
-		Color("#2c4f34") if allow_g else COL_BTN_WARM_HOV,
-		4,
-		COL_SAGE if allow_g else COL_BORDER_WOOD,
-		1,
-		10,
-		5,
-		Color("#b6f2b9") if allow_g else COL_TEXT
-	)
+	_set_tool(_build_flip_btn, GameStore.place_flipped)
 
 	var is_floor := (GameStore.build_tab == "floor")
 	_build_floor_area.visible = is_floor
@@ -2622,32 +2511,30 @@ func _refresh_build_dock() -> void:
 
 	if is_floor:
 		for bid in _build_floor_brush_btns.keys():
-			var fb: Button = _build_floor_brush_btns[bid]
-			var act := (GameStore.active_floor_brush == str(bid))
-			_style_btn(fb, Color("#4f331d") if act else COL_WELL, COL_BTN_WARM_HOV, 4, COL_AMBER_GLOW if act else Color("#4d3629"), 2 if act else 1, 10, 6, COL_TEXT_GOLD if act else COL_TEXT)
-
-		_style_btn(_build_wall_add_btn, Color("#4f331d") if GameStore.active_wall_brush == "add" else COL_WELL, COL_BTN_WARM_HOV, 4, COL_AMBER_GLOW if GameStore.active_wall_brush == "add" else Color("#4d3629"), 2 if GameStore.active_wall_brush == "add" else 1, 10, 6)
-		_style_btn(_build_wall_rem_btn, Color("#4f1d1a") if GameStore.active_wall_brush == "remove" else COL_WELL, COL_BTN_WARM_HOV, 4, COL_DANGER_HOVER if GameStore.active_wall_brush == "remove" else Color("#4d3629"), 2 if GameStore.active_wall_brush == "remove" else 1, 10, 6)
+			_set_tool(_build_floor_brush_btns[bid], GameStore.active_floor_brush == str(bid))
+		_set_tool(_build_wall_add_btn, GameStore.active_wall_brush == "add")
+		_set_tool(_build_wall_rem_btn, GameStore.active_wall_brush == "remove")
 
 		var max_floor := int(GameStore.layout.get("maxFloorTiles", 0))
-		_build_floor_budget_label.visible = max_floor > 0
 		if max_floor > 0:
-			_build_floor_budget_label.text = "Sàn: %d/%d" % [GameData.count_floor_tiles(GameStore.layout.get("floorMap", [])), max_floor]
+			_build_floor_budget_label.text = "%d/%d ô" % [GameData.count_floor_tiles(GameStore.layout.get("floorMap", [])), max_floor]
 
 		var max_wall := int(GameStore.layout.get("maxWallTiles", 0))
-		_build_wall_budget_label.visible = max_wall > 0
 		if max_wall > 0:
 			var wcount := (GameStore.layout["walls"] as Array).size() if GameStore.layout.get("walls") is Array else 0
-			_build_wall_budget_label.text = "Tường: %d/%d" % [wcount, max_wall]
+			_build_wall_budget_label.text = "%d/%d đoạn" % [wcount, max_wall]
 
 		var wtheme := str(GameStore.layout.get("wallTheme", "lofi_purple"))
 		for wid in _build_wall_theme_btns.keys():
-			var wb: Button = _build_wall_theme_btns[wid]
-			var act := (str(wid) == wtheme)
-			_style_btn(wb, Color("#4f331d") if act else COL_WELL, COL_BTN_WARM_HOV, 4, COL_AMBER_GLOW if act else Color("#4d3629"), 1, 10, 5, COL_TEXT_GOLD if act else COL_TEXT)
+			_set_tool(_build_wall_theme_btns[wid], str(wid) == wtheme)
 		_build_reset_btn.visible = GameStore.is_host
 	else:
 		_rebuild_catalog_cards()
+
+
+func _set_tool(b: Button, active: bool) -> void:
+	_style_btn(b, COL_ON if active else COL_BTN_WARM, COL_ON_HOV if active else COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 5, COL_TEXT_GOLD if active else COL_TEXT)
+	b.add_theme_stylebox_override("normal", _btn_box(COL_ON if active else COL_BTN_WARM, 4, COL_AMBER_GLOW if active else Color.TRANSPARENT, 2 if active else 0, 10, 5 if not active else 6))
 
 
 func _rebuild_catalog_cards() -> void:
@@ -2667,11 +2554,11 @@ func _rebuild_catalog_cards() -> void:
 
 		var card_btn := _btn(
 			"",
-			Color("#4f331d") if is_sel else COL_WELL,
+			COL_ON if is_sel else COL_WELL,
 			COL_BTN_WARM_HOV,
 			5,
-			COL_AMBER_GLOW if is_sel else Color("#4d3629"),
-			2 if is_sel else 1,
+			COL_AMBER_GLOW if is_sel else Color.TRANSPARENT,
+			2 if is_sel else 0,
 			8,
 			8,
 			11
@@ -2700,7 +2587,7 @@ func _rebuild_catalog_cards() -> void:
 		art.add_child(icon)
 		cv.add_child(art)
 
-		var nm := _lbl(str(cat["name"]), 11, COL_TEXT, true)
+		var nm := _lbl(str(cat["name"]), 12, COL_TEXT, true)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.max_lines_visible = 2
@@ -2728,7 +2615,7 @@ func _rebuild_catalog_cards() -> void:
 func _refresh_audio_mixer() -> void:
 	var muted := bool(GameStore.audio_mixer.get("muted", false))
 	_audio_mute_btn.icon = PixelIcons.get_icon("volume_off" if muted else "volume_on", Color("#ffb6ad") if muted else COL_TEXT)
-	_style_btn(_audio_mute_btn, Color("#4a201d") if muted else COL_BTN_WARM, Color("#632925") if muted else COL_BTN_WARM_HOV, 4, COL_DANGER if muted else COL_BORDER_WOOD, 1, 4, 4)
+	_style_btn(_audio_mute_btn, Color("#4a201d") if muted else COL_BTN_WARM, Color("#632925") if muted else COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 4, 4)
 	for cid in _audio_sliders.keys():
 		var sl: HSlider = _audio_sliders[cid]
 		var pct: Label = _audio_pct_labels[cid]
@@ -2738,11 +2625,11 @@ func _refresh_audio_mixer() -> void:
 
 
 func _refresh_chat_controls() -> void:
-	var is_sitting := str(GameStore.local_player.get("activity", "")) == "sit_floor"
+	var is_sitting := str(GameStore.local_player.get("activity", "")) == "sit_floor" or not str(GameStore.local_player.get("seatedOnItemUid", "")).is_empty()
 	_set_tile(_chat_sit_btn, "stand" if is_sitting else "sit", is_sitting)
 	_chat_sit_btn.text = "Đứng dậy" if is_sitting else "Ngồi"
 	_chat_sit_btn.tooltip_text = "Đứng dậy (G)" if is_sitting else "Ngồi xuống sàn (G)"
-	_profile_tile.icon = AvatarRenderer.get_texture(AvatarRenderer.config_of(GameStore.local_player), "avatar")
+	_profile_tile.icon = AvatarRenderer.get_texture(AvatarRenderer.config_of(GameStore.local_player), "face")
 
 
 func _refresh_chat_log() -> void:
@@ -2750,7 +2637,7 @@ func _refresh_chat_log() -> void:
 		_chat_log_vbox.remove_child(child)
 		child.queue_free()
 	if GameStore.chat_messages.is_empty():
-		_chat_log_vbox.add_child(_lbl("Chưa có tin nhắn nào.", 11, COL_TEXT_MUTED, true))
+		_chat_log_vbox.add_child(_lbl("Chưa có tin nhắn nào.", 13, COL_TEXT_MUTED, true))
 		return
 	for m in GameStore.chat_messages:
 		if m is Dictionary:
@@ -2758,7 +2645,7 @@ func _refresh_chat_log() -> void:
 			rtb.fit_content = true
 			rtb.scroll_active = false
 			rtb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			rtb.add_theme_font_size_override("normal_font_size", 11)
+			rtb.add_theme_font_size_override("normal_font_size", 14)
 			var sender_col := Color.from_string(str(m.get("tintColor", "#e8a856")), COL_AMBER_GLOW)
 			rtb.push_color(sender_col)
 			rtb.add_text("%s: " % str(m.get("name", "")))
@@ -2777,14 +2664,14 @@ func _refresh_room_modal() -> void:
 		return
 	if not _was_room_modal_open:
 		_was_room_modal_open = true
-		_room_modal_input.text = GameStore.room_code
+		_room_modal_input.text = ""
 
-	_room_modal_code.text = "#" + GameStore.room_code
+	_room_modal_title.text = GameStore.room_name(GameStore.room_code)
+	_room_modal_code.text = GameStore.room_code
 	_room_modal_host_badge.visible = GameStore.is_host
-	_room_modal_count.text = "%d trực tuyến" % GameStore.players.size()
+	_room_modal_count.text = "Đang trong phòng (%d)" % GameStore.players.size()
 	_room_modal_guest_check.visible = GameStore.is_host
 	_room_modal_guest_check.set_pressed_no_signal(bool(GameStore.layout.get("allowGuestBuild", false)))
-	_room_modal_reset_btn.visible = GameStore.is_host
 
 	for child in _room_modal_players_flow.get_children():
 		_room_modal_players_flow.remove_child(child)
@@ -2797,7 +2684,7 @@ func _refresh_room_modal() -> void:
 		var pid := str(p.get("id", ""))
 		var pill := PanelContainer.new()
 		var bc := Color.from_string(str(p.get("tintColor", "#e8a856")), COL_AMBER_GLOW)
-		pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, bc, 1, 10, 4, 2, 0))
+		pill.add_theme_stylebox_override("panel", _px_box(COL_WELL, 4, bc, 2, 10, 4, 2, 0))
 		_room_modal_players_flow.add_child(pill)
 		var ph := HBoxContainer.new()
 		ph.add_theme_constant_override("separation", 6)
@@ -2805,7 +2692,7 @@ func _refresh_room_modal() -> void:
 		var label_str := str(p.get("name", "Khách"))
 		if pid == GameStore.my_player_id:
 			label_str += " (Bạn)"
-		ph.add_child(_lbl(label_str, 11, COL_TEXT))
+		ph.add_child(_lbl(label_str, 13, COL_TEXT))
 		if GameStore.is_host and pid != GameStore.my_player_id:
 			var kick_b := _icon_btn(PixelIcons.get_icon("close", Color("#ffb6ad")), "Mời ra khỏi phòng", Color.TRANSPARENT, Color("#632925"), Color.TRANSPARENT, 20, 11)
 			kick_b.pressed.connect(func(): GameStore.kick_player(pid))
@@ -2835,13 +2722,13 @@ func _refresh_profile_modal() -> void:
 func _refresh_profile_controls() -> void:
 	for key in _part_pages:
 		_part_pages[key].visible = key == _part_tab
-		_style_btn(_part_tab_btns[key], COL_AMBER if key == _part_tab else COL_BTN_WARM, COL_AMBER_HOVER if key == _part_tab else COL_BTN_WARM_HOV, 4, Color("#784218") if key == _part_tab else Color("#4d3629"), 1, 8, 5, Color("#1f130d") if key == _part_tab else COL_TEXT_SUB)
+		_set_segment(_part_tab_btns[key], key == _part_tab)
 	for part in GameData.AVATAR_PARTS:
 		if part["key"] == _part_tab and part.has("options"):
 			for id in part["options"]:
 				var act: bool = id == _draft_avatar[_part_tab]
 				var b: Button = _part_option_btns[_part_tab][id]
-				_style_btn(b, Color("#4f331d") if act else COL_WELL, COL_BTN_WARM_HOV, 5, COL_AMBER_GLOW if act else Color("#4d3629"), 2 if act else 1, 4, 4)
+				_style_btn(b, COL_ON if act else COL_WELL, COL_BTN_WARM_HOV, 5, COL_AMBER_GLOW if act else Color.TRANSPARENT, 2 if act else 0, 4, 4)
 				var look := _draft_avatar.duplicate()
 				look[_part_tab] = id
 				(b.get_child(0) as TextureRect).texture = AvatarRenderer.get_texture(look, str(part["crop"]))
@@ -2855,7 +2742,7 @@ func _refresh_profile_controls() -> void:
 
 
 func _style_swatch(b: Button, col: Color, active: bool) -> void:
-	_style_btn(b, col, col.lightened(0.1), 4, Color("#fff3dc") if active else COL_BORDER_DARK, 3 if active else 1, 0, 0)
+	_style_btn(b, col, col.lightened(0.1), 4, Color("#fff3dc"), 3 if active else 0, 0, 0)
 
 
 func _randomize_avatar() -> void:
@@ -2882,8 +2769,7 @@ func _update_profile_preview() -> void:
 
 	for ptid in _profile_preview_tab_btns.keys():
 		var b: Button = _profile_preview_tab_btns[ptid]
-		var act := (str(ptid) == _preview_tab)
-		_style_btn(b, COL_AMBER if act else COL_BTN_WARM, COL_AMBER_HOVER if act else COL_BTN_WARM_HOV, 4, Color("#784218") if act else Color("#4d3629"), 1, 8, 4, Color("#1f130d") if act else COL_TEXT_SUB)
+		_set_segment(b, str(ptid) == _preview_tab)
 
 	var clean_name := _draft_name.strip_edges()
 	_profile_preview_name.text = clean_name if not clean_name.is_empty() else "Người chơi"

@@ -774,7 +774,7 @@ func get_catalog_item(id: String) -> Dictionary:
 
 ## Font đi kèm game (SIL OFL) nên máy nào cũng hiện chữ như nhau.
 const PIXEL_FONT: String = "res://fonts/Handjet.ttf" # tiêu đề, nút lớn, đồng hồ
-const PIXEL_FONT_SMALL: String = "res://fonts/VT323.ttf" # nút nhỏ, số, thẻ tên: Handjet cỡ nhỏ lẫn G với 8, Đ với B
+const PIXEL_FONT_SMALL: String = "res://fonts/VT323.ttf" # thẻ tên trên đầu nhân vật
 
 
 func ui_font(weight: int, path := "res://fonts/Nunito.ttf") -> Font:
