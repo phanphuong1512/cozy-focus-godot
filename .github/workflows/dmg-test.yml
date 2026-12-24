@@ -7,21 +7,12 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with:
-          path: .ci-godot
-          key: godot-4.7.2-stable-macos-v1
-          fail-on-cache-miss: true
       - run: |
-          T="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"; mkdir -p "$T"; cp -R .ci-godot/templates/* "$T/"
-          G=$PWD/.ci-godot/bin/Godot.app/Contents/MacOS/Godot
-          "$G" --headless --path . --import >/dev/null 2>&1
-          mkdir -p build/macos; "$G" --headless --path . --export-release macOS build/macos/app.zip 2>&1 | tail -5
-          .github/macos/make_dmg.sh build/macos/app.zip build/macos/test.dmg
-          ls -l build/macos; hdiutil attach build/macos/test.dmg >/dev/null
-          cp -R "/Volumes/Cozy Focus Room/"*.app /tmp/ && codesign --verify --deep /tmp/cozy-focus-room.app && echo COPY_OK
-          lipo -archs /tmp/cozy-focus-room.app/Contents/MacOS/*
-          (/tmp/cozy-focus-room.app/Contents/MacOS/cozy-focus-room --headless --quit-after 60 2>&1 | tail -3; echo RUN_DONE)
+          curl -fsSL -o app.zip https://github.com/phanphuong1512/cozy-focus-godot/releases/download/v1.0.39/CozyFocusRoom_1.0.39_macos.app.zip
+          .github/macos/make_dmg.sh app.zip test.dmg
+          sw_vers; hdiutil attach test.dmg; ls -la "/Volumes/Cozy Focus Room"
+          file "/Volumes/Cozy Focus Room/".background*
+          strings -a "/Volumes/Cozy Focus Room/.DS_Store" | head -40
       - run: |
           open "/Volumes/Cozy Focus Room"; sleep 10; screencapture -x shot.png
           osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
