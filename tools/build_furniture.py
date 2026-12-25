@@ -171,7 +171,7 @@ def save_model(name, img, front):
     write(name, img)
     if front.any():
         a = np.array(img)
-        a[~front] = 0
+        a[~front, 3] = 0  # giữ màu để mép không lem đen khi lọc ảnh
         write(name + "_front", Image.fromarray(a))
 
 

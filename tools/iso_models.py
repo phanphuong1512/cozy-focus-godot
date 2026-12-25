@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 
 from iso_render import Model, cloth, plain, ribbed, wood
 
-SEAT, DESK, SOFT = 15, 30, 13
+SEAT, DESK, SOFT = 16, 30, 13
 WALNUT, OAK, DARKWOOD = (108, 70, 48), (122, 72, 42), (92, 56, 38)
 STEEL, BRASS = plain((52, 52, 62)), plain((206, 158, 66))
 SE, SW, NE, NW = 1, 0, 2, 3  # hướng mặt của món -> `turn`
@@ -43,37 +43,39 @@ def reading_table():
     return m
 
 
+# Đệm ghế rộng 28 cho vừa hông nhân vật, mép trước ở b = 34 để ống chân buông ra ngoài mép.
 def wood_chair(turn):
     away = turn in (NE, NW)
     m, leg = Model(turn=turn), wood(OAK, 2)
-    for a in (12, 33):
-        m.box((a, 32, 0), (a + 3, 35, SEAT - 3), leg)
-        m.box((a, 11, 0), (a + 3, 14, SEAT + 2), leg)
-        m.box((a, 11, SEAT + 1), (a + 3, 13.5, 37), leg, lean=.1, front=away)
-        m.box((a + .5, 13, 5), (a + 2.5, 33, 7), wood(OAK, 1))
-    m.box((13, 32.5, 6.5), (35, 34.5, 8.5), wood(OAK, 0))
-    m.box((11.5, 11, SEAT - 4), (36.5, 36, SEAT - 2), wood(OAK, 0))
-    m.box((12, 12, SEAT - 3), (36, 35.5, SEAT), cloth((52, 86, 58)), r=1.5)
-    m.box((11, 9, 27), (37, 11.5, 38), wood(OAK, 0), r=1, front=away)
+    for a in (10, 35):
+        m.box((a, 30.5, 0), (a + 3, 33.5, SEAT - 3), leg)
+        m.box((a, 10, 0), (a + 3, 13, SEAT + 2), leg)
+        m.box((a, 10, SEAT + 1), (a + 3, 12.5, 41), leg, lean=.1, front=away)
+        m.box((a + .5, 12, 5), (a + 2.5, 32, 7), wood(OAK, 1))
+    m.box((11, 31, 6.5), (37, 33, 8.5), wood(OAK, 0))
+    m.box((9.5, 10, SEAT - 4.5), (38.5, 34.5, SEAT - 2), wood(OAK, 0))
+    m.box((10, 11, SEAT - 3), (38, 34, SEAT), cloth((52, 86, 58)), r=1.5)
+    m.box((9, 8, 30), (39, 10.5, 42), wood(OAK, 0), r=1, front=away)
     return m
 
 
 def office_chair(turn):
     away = turn in (NE, NW)
-    dark, seat, mesh = plain((50, 50, 60)), cloth((62, 62, 76)), cloth((72, 74, 90), .1)
+    dark, seat, mesh = plain((58, 60, 74)), cloth((104, 112, 140)), cloth((78, 84, 108), .1)
     m = Model(turn=turn)
-    for a, b in ((0, 13), (12.4, 4), (7.6, -10.5), (-7.6, -10.5), (-12.4, 4)):
-        m.rod((24, 24, 4), (24 + a, 24 + b, 2.6), 1.1, dark)
-        m.rod((24 + a, 24 + b, 1.4), (24 + a, 24 + b, 1.6), 1.7, plain((36, 36, 44)))
-    m.rod((24, 24, 3), (24, 24, SEAT - 3), 1.7, plain((120, 122, 134)))
-    m.box((12, 12, SEAT - 4), (36, 36, SEAT), seat, r=2)
-    m.rod((24, 13, SEAT - 3), (24, 8.5, 24), 1.5, dark, front=away)
-    m.box((12.5, 9.5, 19), (35.5, 12, 42), mesh, r=1.2, lean=.12, front=away)
-    m.box((12, 8.8, 28), (36, 10.5, 30), dark, lean=.12, front=away)
-    near = 10 if turn in (SE, NE) else 38  # tay ghế ở phía người xem
-    for a in (10, 38):
-        m.rod((a, 20, SEAT - 2), (a, 20, 23), 1, dark, front=a == near)
-        m.box((a - 1.5, 14, 23), (a + 1.5, 28, 25), dark, r=1, front=a == near)
+    for a, b in ((0, 14), (13.3, 4.3), (8.2, -11.3), (-8.2, -11.3), (-13.3, 4.3)):
+        m.rod((24, 23, 4.5), (24 + a, 23 + b, 3), 1.3, dark)
+        m.rod((24 + a, 23 + b, 1.6), (24 + a, 23 + b, 1.8), 1.9, plain((40, 40, 50)))
+    m.rod((24, 23, 3), (24, 23, SEAT - 4), 2, plain((130, 132, 146)))
+    m.box((12, 13, SEAT - 5), (36, 33, SEAT - 3), dark, r=1)
+    m.box((10, 11, SEAT - 4), (38, 34, SEAT), seat, r=2)
+    m.rod((24, 12, SEAT - 4), (24, 7.5, 25), 1.7, dark, front=away)
+    m.box((10.5, 8.5, 20), (37.5, 11, 45), mesh, r=1.2, lean=.1, front=away)
+    m.box((10, 7.8, 29), (38, 9.5, 31), dark, lean=.1, front=away)
+    near = 8.5 if turn in (SE, NE) else 39.5  # tay ghế ở phía người xem
+    for a in (8.5, 39.5):
+        m.rod((a, 17, SEAT - 3), (a, 17, 24), 1.1, dark, front=a == near)
+        m.box((a - 1.6, 11, 24), (a + 1.6, 23, 26), dark, r=1, front=a == near)
     return m
 
 

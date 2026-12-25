@@ -77,6 +77,10 @@ Khi có người ngồi ghế học có bàn ngay trước mặt, hệ thống S
 - **WHEN** ghế học không có bàn nào trong tầm một ô trước mặt
 - **THEN** ghế và người đứng yên tại ô của ghế
 
+#### Scenario: Ghế quay lưng ra ngoài
+- **WHEN** người chơi ngồi ghế học và nhìn về phía xa màn hình
+- **THEN** đùi nằm trên đệm ghế, còn ống chân và bàn chân bị ghế che
+
 ### Requirement: Máy tính quay về người dùng
 Hệ thống SHALL vẽ laptop, màn hình và bàn phím quay về ghế học gần nhất đang nhìn về nó; không có ghế thì theo chiều người chơi đã đặt.
 

@@ -1981,7 +1981,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			container.add_child(focus_ring)
 			container.add_child(spr)
 			_sort_layer.add_child(container)
-			var over := Sprite2D.new() # tay và thân trên, vẽ đè lên mặt bàn
+			var over := Sprite2D.new() # phần người vẽ đè lên bàn hoặc lên đệm ghế, xem AvatarRenderer.OVER
 			over.set_meta("is_avatar", true)
 			over.centered = false
 			over.texture_filter = spr.texture_filter
@@ -2070,14 +2070,20 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			spr.scale = Vector2(base_scale, base_scale * breath)
 
 		var over: Sprite2D = vis["over"]
-		over.visible = desk_depth >= 0.0 and str(resolved["frame"]) == "sit_typing_se"
+		var pose := str(resolved["frame"])
+		var from_behind := pose == "sit_typing_nw" and not seat_uid.is_empty()
+		if from_behind:
+			over.set_meta("depth", depth)
+			container.set_meta("depth", depth - 1.5) # ống chân ở sau ghế
+		else:
+			over.set_meta("depth", desk_depth + 5.0)
+		over.visible = from_behind or (desk_depth >= 0.0 and pose == "sit_typing_se")
 		if over.visible:
-			over.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(player), "sit_typing_se" + AvatarRenderer.OVER)
+			over.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(player), pose + AvatarRenderer.OVER)
 			over.offset = spr.offset
 			over.flip_h = spr.flip_h
 			over.scale = spr.scale
 			over.position = container.position
-			over.set_meta("depth", desk_depth + 5.0)
 
 		var focus_ring: Node2D = vis["focus_ring"]
 		focus_ring.visible = activity == "focus_desk" and seat_uid.is_empty()

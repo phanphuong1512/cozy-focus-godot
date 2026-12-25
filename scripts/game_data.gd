@@ -297,7 +297,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_front_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
+			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 11, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế công thái học quay hướng bàn — bấm vào để vào trạng thái Focus!",
 	},
@@ -311,7 +311,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_side_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "ne"},
+			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 11, "activity": "focus_desk", "facing": "ne"},
 		],
 		"description": "Ghế công thái học góc nghiêng.",
 	},
@@ -325,7 +325,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2.5, "activity": "focus_desk", "facing": "se"},
+			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": -1.5, "activity": "focus_desk", "facing": "se"},
 		],
 		"description": "Ghế công thái học quay mặt về phía camera.",
 	},
@@ -818,7 +818,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2.5, "activity": "focus_desk", "facing": "sw"},
+			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -1.5, "activity": "focus_desk", "facing": "sw"},
 		],
 		"description": "Ghế gỗ, bấm để ngồi học.",
 	},
@@ -832,7 +832,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/study_chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
+			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 11, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế gỗ quay lưng ra ngoài, bấm để ngồi học.",
 	},

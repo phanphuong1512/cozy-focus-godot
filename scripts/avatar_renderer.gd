@@ -71,9 +71,10 @@ func get_texture(cfg: Dictionary, frame: String) -> Texture2D:
 	return tex
 
 
-## Khung có đuôi OVER chỉ gồm đầu, thân áo và tay của người ngồi học nhìn từ trước, vẽ đè lên mặt bàn:
-## chân thì nằm dưới bàn, còn tay đặt trên bàn.
+## Khung có đuôi OVER là phần người vẽ đè lên đồ vật, bản đủ thì vẽ phía sau nó.
+## Nhìn từ trước: đầu, thân, tay nằm trên mặt bàn, chân ở dưới bàn. Nhìn từ sau: bỏ ống chân, vì đệm ghế che nó.
 const OVER: String = "_over"
+const CLEAR: Color = Color(0, 0, 0, 0) # Color.TRANSPARENT là màu trắng, lọc ảnh sẽ lem thành vệt sáng ở mép cắt
 
 
 func _compose(cfg: Dictionary, frame: String) -> Image:
@@ -85,13 +86,20 @@ func _compose(cfg: Dictionary, frame: String) -> Image:
 	var hair := "head/hair_" + str(cfg["hair"])
 	var out := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
 	_put(out, _cell(cfg, hair, back, 0), off)
-	if not over:
+	if back == 1 or not over:
 		_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
 	_put(out, _cell(cfg, "body/top_" + str(cfg["top"]), i, 0))
-	if over: # gấu áo khuất sau mép bàn; mép chạy theo góc 2:1, tay thì ở ngoài vùng này
+	if over and back == 1: # cắt dọc mặt dưới đùi, viền lại chỗ tì lên đệm (đầu gối thò ra ngoài thì không)
+		for x in range(0, 100):
+			var cut := 201 + (x - 70) / 2 if x < 72 else 204 + (x - 72) / 5
+			for y in range(cut - 1, cut + 1):
+				if x >= 62 and out.get_pixel(x, y).a > 0.0:
+					out.set_pixel(x, y, Color("#0f0a12"))
+			out.fill_rect(Rect2i(x, cut + 1, 1, H - cut - 1), CLEAR)
+	elif over: # gấu áo khuất sau mép bàn; mép chạy theo góc 2:1, tay thì ở ngoài vùng này
 		for x in range(0, 91):
-			var edge := 155 + (90 - x) / 2
-			out.fill_rect(Rect2i(x, edge, 1, H - edge), Color.TRANSPARENT)
+			var edge := 158 + (90 - x) / 2
+			out.fill_rect(Rect2i(x, edge, 1, H - edge), CLEAR)
 	_put(out, _cell(cfg, "head/skull", back, 0), off)
 	_put(out, _cell(cfg, "head/eyes_" + str(cfg["eyes"]), back, 0), off)
 	_put(out, _cell(cfg, "head/mouth_" + str(cfg["mouth"]), back, 0), off)
