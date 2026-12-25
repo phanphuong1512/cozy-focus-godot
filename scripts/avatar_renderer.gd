@@ -71,15 +71,27 @@ func get_texture(cfg: Dictionary, frame: String) -> Texture2D:
 	return tex
 
 
+## Khung có đuôi OVER chỉ gồm đầu, thân áo và tay của người ngồi học nhìn từ trước, vẽ đè lên mặt bàn:
+## chân thì nằm dưới bàn, còn tay đặt trên bàn.
+const OVER: String = "_over"
+
+
 func _compose(cfg: Dictionary, frame: String) -> Image:
+	var over := frame.ends_with(OVER)
+	frame = frame.trim_suffix(OVER)
 	var i: int = maxi(0, (_rig["frames"] as Array).find(frame))
 	var back := int(frame.contains("nw"))
 	var off := Vector2i(int(_rig["head"][i][0]), int(_rig["head"][i][1]))
 	var hair := "head/hair_" + str(cfg["hair"])
 	var out := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
 	_put(out, _cell(cfg, hair, back, 0), off)
-	_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
+	if not over:
+		_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
 	_put(out, _cell(cfg, "body/top_" + str(cfg["top"]), i, 0))
+	if over: # gấu áo khuất sau mép bàn; mép chạy theo góc 2:1, tay thì ở ngoài vùng này
+		for x in range(0, 91):
+			var edge := 155 + (90 - x) / 2
+			out.fill_rect(Rect2i(x, edge, 1, H - edge), Color.TRANSPARENT)
 	_put(out, _cell(cfg, "head/skull", back, 0), off)
 	_put(out, _cell(cfg, "head/eyes_" + str(cfg["eyes"]), back, 0), off)
 	_put(out, _cell(cfg, "head/mouth_" + str(cfg["mouth"]), back, 0), off)

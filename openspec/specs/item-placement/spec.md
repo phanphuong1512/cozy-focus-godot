@@ -65,3 +65,21 @@ Khi người chơi bấm vào một chỗ đứng được, nhân vật SHALL đ
 #### Scenario: Có bàn chắn giữa
 - **WHEN** đường thẳng tới chỗ bấm bị bàn chắn
 - **THEN** nhân vật đi vòng qua bàn
+
+### Requirement: Ngồi vào bàn
+Khi có người ngồi ghế học có bàn ngay trước mặt, hệ thống SHALL vẽ ghế và người kéo sát vào bàn, chân dưới mặt bàn và tay trên mặt bàn; tọa độ lưu và gửi đi SHALL không đổi.
+
+#### Scenario: Ngồi rồi đứng dậy
+- **WHEN** người chơi ngồi vào ghế cạnh bàn rồi đứng dậy
+- **THEN** ghế trượt vào sát bàn lúc ngồi và trượt về chỗ cũ khi đứng dậy
+
+#### Scenario: Ghế không có bàn
+- **WHEN** ghế học không có bàn nào trong tầm một ô trước mặt
+- **THEN** ghế và người đứng yên tại ô của ghế
+
+### Requirement: Máy tính quay về người dùng
+Hệ thống SHALL vẽ laptop, màn hình và bàn phím quay về ghế học gần nhất đang nhìn về nó; không có ghế thì theo chiều người chơi đã đặt.
+
+#### Scenario: Ghế ở phía xa của bàn
+- **WHEN** laptop đặt trước ghế ở phía sau bàn
+- **THEN** người xem thấy lưng màn hình

@@ -7,6 +7,7 @@
 Mọi món có cùng cỡ pixel (1 pixel = PX đơn vị phòng), cùng góc isometric 2:1 và cùng viền tối.
 Ảnh xuất ra phóng UP lần, nên "scale" trong CATALOG_ITEMS luôn là PX / UP = 0.3125.
 Hệ tọa độ khi vẽ khối: a dọc theo gx, b dọc theo gy, z hướng lên; TILE pixel là một cạnh ô.
+Bàn, ghế, sofa, máy tính dựng từ khối 3D trong iso_models.py; các món còn lại lấy từ tranh.
 """
 import io
 import subprocess
@@ -14,6 +15,8 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+import iso_models
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "a86449f"  # bản cuối còn ảnh gốc
@@ -158,12 +161,29 @@ def outline(img):
 
 
 def save(name, img, crop=True):
-    img = outline(trim(img) if crop else img)
+    write(name, outline(trim(img) if crop else img))
+
+
+def save_model(name, img, front):
+    """Giữ nguyên bề ngang và đáy khung (là footprint), chỉ cắt phần trống phía trên."""
+    y0 = max(0, img.getbbox()[1] - 1)
+    img, front = outline(img.crop((0, y0, img.width, img.height))), front[y0:]
     write(name, img)
-    if name in FRONT:
-        mask = Image.new("L", img.size)
-        ImageDraw.Draw(mask).polygon([(x * img.width, y * img.height) for x, y in FRONT[name]], fill=255)
-        write(name + "_front", Image.composite(img, Image.new("RGBA", img.size), mask))
+    if front.any():
+        a = np.array(img)
+        a[~front] = 0
+        write(name + "_front", Image.fromarray(a))
+
+
+def drop_nubs(img, least=12):
+    """Bỏ mẩu nền cũ còn thò ra hai bên (cột ngoài cùng có dưới `least` pixel) và dưới hai cạnh đáy."""
+    a = np.array(img)
+    full = np.flatnonzero((a[..., 3] > 0).sum(0) >= least)
+    a[:, :full[0]] = a[:, full[-1] + 1:] = 0
+    ys, xs = np.nonzero(a[..., 3])
+    front, low = xs[ys == ys.max()].mean(), ys.max()  # góc trước; hai cạnh đáy đi lên từ đó theo góc 2:1
+    a[np.arange(a.shape[0])[:, None] > low + 2 - np.abs(np.arange(a.shape[1]) - front) / 2] = 0
+    return Image.fromarray(a)
 
 
 def write(name, img):
@@ -369,58 +389,10 @@ def fridge_top(img, vertex, la, lb, erase):
     return out
 
 
-def mend(img, r=4):
-    """Lấp các khe nhỏ bị khuyết ở mép (đóng hình thái học), tô bằng màu lân cận."""
-    a = np.pad(np.array(img), ((r, r), (r, r), (0, 0)))
-    solid = a[..., 3] > 0
-
-    def grow(m):
-        return m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
-
-    closed = solid
-    for _ in range(r):
-        closed = grow(closed)
-    for _ in range(r):
-        closed = ~grow(~closed)
-    while (holes := closed & ~solid).any():
-        for y, x in zip(*np.nonzero(holes & grow(solid))):
-            near = a[y - 1:y + 2, x - 1:x + 2].reshape(-1, 4)
-            near = near[near[:, 3] > 0]
-            if len(near):
-                a[y, x] = np.median(near, 0)
-        solid = a[..., 3] > 0
-    return Image.fromarray(a)
-
-
-def tint(img, color, lo=30):
-    """Nhuộm phần vải xám xanh của sofa, giữ sáng tối, chân gỗ và gối."""
-    a = np.array(img).astype(float)
-    rgb = a[..., :3]
-    cloth = (rgb[..., 2] - rgb[..., 0] > 3) & (rgb[..., 2] > lo)
-    lum = np.minimum(rgb.mean(-1, keepdims=True) / 72, 1.5)
-    a[cloth, :3] = np.clip(np.array(color) * lum, 0, 255)[cloth]
-    return Image.fromarray(a.astype(np.uint8))
-
-
-# phần ghế nằm trước người ngồi (lưng ghế quay ra ngoài, tay vịn gần), tọa độ theo ảnh gốc 0..1
-FRONT = {
-    "workspace/chair_front": [(0.46, 0), (1, 0), (1, 0.70), (0.55, 0.70), (0.47, 0.64), (0.44, 0.35)],
-    "workspace/chair_side": [(0.54, 0), (0, 0), (0, 0.70), (0.45, 0.70), (0.53, 0.64), (0.56, 0.35)],
-    "workspace/chair_back": [(0, 0.48), (0.18, 0.49), (0.46, 0.55), (0.46, 0.585), (0.27, 0.60), (0.27, 0.72), (0, 0.72)],
-    "living_room/sofa_iso": [(0.685, 0.62), (0.96, 0.44), (1, 0.44), (1, 1), (0.685, 1)],
-}
-FRONT["library/armchair"] = [(0.56, 0.45), (0.93, 0.33), (1, 0.33), (1, 1), (0.56, 1)]
-FRONT["library/loveseat"] = [(0.58, 0.52), (0.95, 0.36), (1, 0.36), (1, 1), (0.58, 1)]
-FRONT["library/study_chair_back"] = [(0.36, 0), (1, 0), (1, 0.42), (0.40, 0.42)]
-FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
-
-
 # tên: số đơn vị phòng trên một pixel ảnh gốc
 PLAIN = {
-    "living_room/metal_shelf": 0.72, "living_room/watermelon_mat": 0.75,
-    "workspace/double_desk": 0.52, "workspace/chair_front": 0.34, "workspace/chair_side": 0.34,
-    "workspace/chair_back": 0.34, "workspace/monitors": 0.42, "workspace/laptops": 0.38,
-    "workspace/mouse_keyboards": 0.32, "workspace/desk_lamp": 0.40, "workspace/drawing_tablet": 0.34,
+    "living_room/watermelon_mat": 0.75,
+    "workspace/desk_lamp": 0.40, "workspace/drawing_tablet": 0.34,
     "workspace/coffee_mug": 0.30, "workspace/pen_holder": 0.32, "workspace/desk_plant": 0.38,
     "workspace/book_stack": 0.34, "workspace/open_book": 0.36, "workspace/sticky_notes": 0.34,
     "workspace/desk_clock": 0.38, "workspace/desk_bunny": 0.38, "workspace/ac_unit": 0.36,
@@ -431,15 +403,12 @@ PLAIN = {
 }
 # tên: (bảng vẽ, khung cắt, đơn vị phòng trên một pixel)
 LIBRARY = {
-    "bookcase": ("library", (30, 20, 440, 490), 0.40), "armchair": ("library", (560, 110, 910, 440), 0.35),
-    "reading_table": ("library", (990, 110, 1520, 470), 0.36), "study_chair": ("library", (40, 570, 310, 920), 0.31),
-    "coffee_bar": ("library", (505, 560, 990, 960), 0.40), "round_table": ("library", (1130, 660, 1430, 880), 0.32),
-    "study_chair_back": ("library2", (80, 100, 350, 440), 0.31), "study_booth": ("library2", (550, 40, 900, 470), 0.38),
-    "loveseat": ("library2", (1010, 100, 1500, 490), 0.36), "ladder": ("library2", (70, 500, 340, 940), 0.32),
+    "bookcase": ("library", (30, 20, 440, 490), 0.40), "coffee_bar": ("library", (505, 560, 990, 960), 0.40),
+    "ladder": ("library2", (70, 500, 340, 940), 0.32),
     "planter": ("library2", (500, 540, 960, 940), 0.35), "fireplace": ("library2", (1060, 520, 1470, 970), 0.38),
     "fig_tree": ("decor", (60, 30, 290, 440), 0.40), "monstera": ("decor", (430, 90, 720, 430), 0.32),
     "floor_lamp": ("decor", (870, 60, 1040, 440), 0.37), "globe": ("decor", (1230, 100, 1440, 430), 0.27),
-    "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36), "pouf": ("decor", (440, 650, 700, 840), 0.30),
+    "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36),
     "book_pile": ("decor", (810, 600, 1130, 880), 0.25), "telescope": ("decor", (1220, 580, 1470, 930), 0.30),
 }
 GLASS = {"living_room/table_glass_round_1": 0.65, "living_room/table_glass_round_2": 0.7,
@@ -583,8 +552,9 @@ def window_wall():
 
 # hai món cùng loại đặt sát nhau chỉ thẳng hàng khi cạnh dài đúng góc 2:1
 SQUARE = {
-    "reading_table": (0.30, 0.0, 0.12), "planter": (0.77, 0.07, 0.05),
-    "loveseat": (0.63, 0.09, 0.08), "coffee_bar": (0.74, 0.10, 0.0),
+    "planter": (0.77, 0.07, 0.05),
+    "coffee_bar": (0.74, 0.10, 0.0),
+    "fireplace": (0.72, 0.055, 0.0),
 }
 
 
@@ -602,7 +572,7 @@ def main():
     write("tiles/window_wall", window_wall())
     for name, k in PLAIN.items():
         img = shrink(despeckle(load(name)), k)
-        save(name, img)
+        save(name, drop_nubs(img) if "counter" in name else img)
     for name, k in GLASS.items():
         save(name, shrink(load(name), k, glass=True))
 
@@ -630,6 +600,12 @@ def main():
         for state in ("closed", "open"):
             save(f"{name}_{state}", door(frame, leaf, glass, state == "open"), crop=False)
 
+    for name, make in iso_models.FLOOR.items():
+        save_model(name, *make().render())
+    for name, make in iso_models.SURFACE.items():  # đáy khung cách tâm món 9.6 pixel, xem _compute_sprite_placement
+        for back in (False, True):
+            save(name + "_back" * back, make(back).render(width=84, height=64, drop=10)[0], crop=False)
+
     # đồ vẽ lại vì ảnh gốc bị cắt hoặc sai góc
     save("living_room/cabinet_tall", cabinet(44, 26, 100, (150, 92, 50), [5, 1, 4]).img)
     save("living_room/cabinet_shoes", cabinet(44, 22, 29, (150, 92, 50), [1]).img)
@@ -639,9 +615,6 @@ def main():
     save("workspace/floor_clutter", clutter())
     save("character/prop_phone", phone())
     save("character/prop_glasses", glasses())
-    sofa = mend(shrink(despeckle(load("living_room/sofa_iso")), 0.76))
-    save("living_room/sofa_iso", sofa)
-    save("living_room/sofa_straight", tint(sofa, (92, 104, 84)))
     save("living_room/sneakers", shrink(load("living_room/sneakers").crop((0, 60, 70, 105)), 0.5))
     toilet = load("bathroom/toilet_open").transpose(Image.FLIP_LEFT_RIGHT)  # cùng hướng với bản đóng nắp
     save("bathroom/toilet_open", shrink(toilet, 0.5))

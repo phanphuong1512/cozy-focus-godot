@@ -8,7 +8,7 @@ func add(id,gx,gy,flip=false,layer="floor",par="",elev=0.0,tog=false):
 	n+=1; var it={"uid":"t%d"%n,"catalogId":id,"gx":gx,"gy":gy,"rotation":0,"flipped":flip,"layer":layer,"elevationPx":elev,"toggled":tog}
 	if par!="": it["parentSurfaceUid"]=par
 	items.append(it); return it
-func on(p,id,dx,dy,flip=false): return add(id,p["gx"]+dx,p["gy"]+dy,flip,"surface",p["uid"],44)
+func on(p,id,dx,dy,flip=false): return add(id,p["gx"]+dx,p["gy"]+dy,flip,"surface",p["uid"],37.5)
 func person(name,skin,gx,gy,facing,act="idle",it=null,slot="",status=""):
 	var p=s.local_player.duplicate(true); p["id"]="p_"+name; p["name"]=name; p["outfit"]=skin; p["gx"]=float(gx); p["gy"]=float(gy); p["facing"]=facing; p["activity"]=act
 	p["seatedOnItemUid"]=it["uid"] if it else ""; p["seatSlotId"]=slot; p["statusText"]=status

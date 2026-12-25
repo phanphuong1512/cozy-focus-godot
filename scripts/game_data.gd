@@ -137,8 +137,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/living_room/sofa_iso_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "sofa_1", "offsetGx": -0.41, "offsetGy": 0.41, "liftPx": 14, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "sofa_2", "offsetGx": 0.47, "offsetGy": 0.3, "liftPx": 14, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_1", "offsetGx": -0.375, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_2", "offsetGx": 0.375, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa 2 người ngồi chill cùng nhau.",
 	},
@@ -152,8 +152,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/living_room/sofa_straight_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "sofa_s1", "offsetGx": -0.41, "offsetGy": 0.41, "liftPx": 14, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "sofa_s2", "offsetGx": 0.47, "offsetGy": 0.3, "liftPx": 14, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_s1", "offsetGx": -0.375, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_s2", "offsetGx": 0.375, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa ngang êm ái cho góc phòng khách.",
 	},
@@ -214,7 +214,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 42,
+		"surfaceHeightPx": 64,
 		"description": "Kệ khung sắt đa năng để cây và phụ kiện.",
 	},
 	{
@@ -282,7 +282,8 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 2},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 44,
+		"isDesk": true,
+		"surfaceHeightPx": 37.5,
 		"lightEmitter": {"color": 0xffd166, "radius": 180, "intensity": 0.55, "offsetY": -65},
 		"description": "Bàn làm việc gỗ rộng rãi — đặt laptop, màn hình, đèn lên mặt bàn!",
 	},
@@ -296,7 +297,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_front_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 14, "activity": "focus_desk", "facing": "nw"},
+			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế công thái học quay hướng bàn — bấm vào để vào trạng thái Focus!",
 	},
@@ -310,7 +311,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_side_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 14, "activity": "focus_desk", "facing": "ne"},
+			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "ne"},
 		],
 		"description": "Ghế công thái học góc nghiêng.",
 	},
@@ -324,7 +325,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_b1", "offsetGx": 0.1, "offsetGy": -0.1, "liftPx": 8, "activity": "focus_desk", "facing": "se"},
+			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2.5, "activity": "focus_desk", "facing": "se"},
 		],
 		"description": "Ghế công thái học quay mặt về phía camera.",
 	},
@@ -334,6 +335,7 @@ const CATALOG_ITEMS: Array = [
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/monitors.png",
+		"backSprite": "res://sprites/workspace/monitors_back.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"lightEmitter": {"color": 0x7dd3fc, "radius": 130, "intensity": 0.7, "offsetY": -22},
@@ -345,6 +347,7 @@ const CATALOG_ITEMS: Array = [
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/laptops.png",
+		"backSprite": "res://sprites/workspace/laptops_back.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"lightEmitter": {"color": 0xbae6fd, "radius": 110, "intensity": 0.65, "offsetY": -18},
@@ -356,6 +359,7 @@ const CATALOG_ITEMS: Array = [
 		"category": "workspace",
 		"placement": "surface",
 		"sprite": "res://sprites/workspace/mouse_keyboards.png",
+		"backSprite": "res://sprites/workspace/mouse_keyboards_back.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"description": "Phụ kiện gõ phím ASMR đặt lên mặt bàn.",
@@ -772,7 +776,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/armchair_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "arm_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 16, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "arm_1", "offsetGx": 0, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế bành da nâu để đọc sách.",
 	},
@@ -786,8 +790,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/loveseat_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "love_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 16, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "love_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 16, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_1", "offsetGx": -0.395, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_2", "offsetGx": 0.395, "offsetGy": -0.03, "liftPx": -5, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Sofa nhung cho hai người.",
 	},
@@ -800,7 +804,8 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 2},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 40,
+		"isDesk": true,
+		"surfaceHeightPx": 37.5,
 		"lightEmitter": {"color": 0xffd166, "radius": 170, "intensity": 0.4, "offsetY": -60},
 		"description": "Bàn gỗ dày cho bốn người học chung.",
 	},
@@ -813,7 +818,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 16, "activity": "focus_desk", "facing": "sw"},
+			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2.5, "activity": "focus_desk", "facing": "sw"},
 		],
 		"description": "Ghế gỗ, bấm để ngồi học.",
 	},
@@ -827,7 +832,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/study_chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 16, "activity": "focus_desk", "facing": "nw"},
+			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế gỗ quay lưng ra ngoài, bấm để ngồi học.",
 	},
@@ -839,6 +844,7 @@ const CATALOG_ITEMS: Array = [
 		"sprite": "res://sprites/library/study_booth.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
+		"isDesk": true,
 		"lightEmitter": {"color": 0xffd166, "radius": 110, "intensity": 0.6, "offsetY": -70},
 		"description": "Bàn riêng có vách nỉ và đèn, hợp để tập trung.",
 	},
@@ -851,7 +857,8 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 34,
+		"isDesk": true,
+		"surfaceHeightPx": 37.5,
 		"description": "Bàn tròn thấp, đặt được đồ nhỏ lên trên.",
 	},
 	{
@@ -926,7 +933,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -6, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm tròn thấp, bấm để ngồi.",
 	},
@@ -985,6 +992,7 @@ const CATALOG_ITEMS: Array = [
 var CATALOG_MAP: Dictionary = {}
 var _texture_cache: Dictionary = {}
 var _image_cache: Dictionary = {}
+var _art_rects: Dictionary = {}
 var _templates: Dictionary = {}
 var _glow_texture_cache: Dictionary = {}
 
@@ -1080,6 +1088,14 @@ func get_image(path: String) -> Image:
 			img.convert(Image.FORMAT_RGBA8)
 		_image_cache[res_path] = img
 	return img
+
+
+## Phần có hình của ảnh. Ảnh dựng từ khối 3D có khung rộng bằng footprint nên thừa chỗ trống quanh món.
+func get_art_rect(path: String) -> Rect2i:
+	if not _art_rects.has(path):
+		var img := get_image(path)
+		_art_rects[path] = img.get_used_rect() if img != null else Rect2i()
+	return _art_rects[path]
 
 
 func get_glow_texture(color_int: int) -> Texture2D:

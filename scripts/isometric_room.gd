@@ -998,7 +998,7 @@ func _pick_item_at_local(local_x: float, local_y: float) -> Dictionary:
 			var v := clampi(int((local_y - min_y) / spr.scale.y), 0, img.get_height() - 1)
 			if img.get_pixel(img.get_width() - 1 - u if spr.flip_h else u, v).a > 0.1:
 				return meta["item"]
-			if loose.is_empty() and not bool(GameData.get_catalog_item(str(meta["item"].get("catalogId", ""))).get("wallDoor", false)):
+			if loose.is_empty() and GameData.get_art_rect(meta["path"]).has_point(Vector2i(img.get_width() - 1 - u if spr.flip_h else u, v)) and not bool(GameData.get_catalog_item(str(meta["item"].get("catalogId", ""))).get("wallDoor", false)):
 				loose = meta["item"]
 	return loose
 
@@ -1167,6 +1167,12 @@ func _rebuild_static_and_furniture() -> void:
 					break
 			# phòng cũ lưu độ cao theo ảnh cũ, nên lấy lại từ món đang kê bên dưới
 			elev = float(GameData.get_catalog_item(str(parent.get("catalogId", ""))).get("surfaceHeightPx", elev))
+		if layer == "surface" and cat.has("backSprite"):
+			var user := _facing_of_user(item, items)
+			if not user.is_empty(): # máy tính quay về người ngồi
+				flipped = user in ["ne", "sw"]
+				if user in ["se", "sw"]:
+					sprite_path = str(cat["backSprite"])
 		var placement_pos := _compute_sprite_placement(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), flipped, layer, elev)
 		var ground := 0.0
 		var rank := 0.0
@@ -1201,13 +1207,13 @@ func _rebuild_static_and_furniture() -> void:
 			if not p_cat.is_empty():
 				var pm := GameData.get_footprint_screen_metrics(p_cat, float(parent.get("gx", 0.0)), float(parent.get("gy", 0.0)), bool(parent.get("flipped", false)))
 				parent_depth = float(pm["depthScore"]) + rank
-			z_base = parent_depth + 35.0 + elev * 0.1
+			z_base = parent_depth + 35.0 + elev * 0.1 + float(placement_pos["depth"]) * 0.001
 
 			var shadow := _EllipseDrawer.new()
 			var surf_center := GameData.grid_to_screen(float(item.get("gx", 0.0)), float(item.get("gy", 0.0)))
 			shadow.position = Vector2(float(placement_pos["x"]), surf_center.y - elev - ground)
-			shadow.rx = 22.0
-			shadow.ry = 9.0
+			shadow.rx = minf(22.0, float(GameData.get_art_rect(sprite_path).size.x) * sc * 0.45)
+			shadow.ry = shadow.rx * 0.5
 			shadow.color = Color("#090512", 0.35)
 			shadow.set_meta("depth", z_base - 0.5)
 			_sort_layer.add_child(shadow)
@@ -1222,6 +1228,7 @@ func _rebuild_static_and_furniture() -> void:
 			front.texture = GameData.get_texture(str(cat["frontSprite"]))
 			front.set_meta("depth", z_base + 2.0)
 			_sort_layer.add_child(front)
+			spr.set_meta("front", front)
 		_rendered_items.append({
 			"uid": str(item.get("uid", "")),
 			"sprite": spr,
@@ -1249,6 +1256,91 @@ func _rebuild_static_and_furniture() -> void:
 				glow.modulate.a = float(le.get("intensity", 0.5)) * 0.22
 				glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				_glow_container.add_child(glow)
+	_index_desk_seats()
+
+
+const FACING_DIR: Dictionary = {"se": Vector2(1, 0), "sw": Vector2(0, 1), "nw": Vector2(-1, 0), "ne": Vector2(0, -1)}
+const DESK_GAP: float = 0.07 # từ thân người tới mép ô bàn khi đã kéo ghế vào, vừa tầm tay
+
+
+## Ghế học: tâm và hướng nhìn, rỗng nếu món này không phải ghế học.
+func _desk_seat(item: Dictionary) -> Dictionary:
+	var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
+	var slots: Array = cat.get("seatSlots", [])
+	if slots.is_empty() or str(slots[0]["activity"]) != "focus_desk":
+		return {}
+	var flipped := bool(item.get("flipped", false))
+	var m := GameData.get_footprint_screen_metrics(cat, float(item.get("gx", 0.0)), float(item.get("gy", 0.0)), flipped)
+	var facing := str(slots[0]["facing"])
+	return {
+		"at": Vector2(float(m["centroidGx"]), float(m["centroidGy"])),
+		"facing": GameData.mirror_facing_direction(facing) if flipped else facing,
+	}
+
+
+## Hướng nhìn của ghế học gần món để bàn này nhất và đang quay mặt về nó.
+func _facing_of_user(item: Dictionary, items: Array) -> String:
+	var pos := Vector2(float(item.get("gx", 0.0)), float(item.get("gy", 0.0)))
+	var best := 1.8
+	var res := ""
+	for other in items:
+		var seat := _desk_seat(other) if other is Dictionary else {}
+		if seat.is_empty():
+			continue
+		var dir: Vector2 = FACING_DIR[seat["facing"]]
+		var rel: Vector2 = pos - (seat["at"] as Vector2)
+		if rel.dot(dir) > 0.3 and absf(rel.dot(dir.orthogonal())) < 0.8 and rel.length() < best:
+			best = rel.length()
+			res = str(seat["facing"])
+	return res
+
+
+## Ghế nào có bàn ngay trước mặt thì ghi lại quãng kéo ghế vào và độ sâu của bàn đó.
+func _index_desk_seats() -> void:
+	var desk_cells: Array = []
+	for entry in _rendered_items:
+		var cat := GameData.get_catalog_item(str(entry["item"].get("catalogId", "")))
+		if bool(cat.get("isDesk", false)):
+			for cell in GameData.get_item_occupied_cells(cat, float(entry["item"]["gx"]), float(entry["item"]["gy"]), bool(entry["item"].get("flipped", false))):
+				desk_cells.append([Rect2(float(cell["gx"]), float(cell["gy"]), 1.0, 1.0), float(entry["depth"])])
+	var seated := _seated_uids()
+	for entry in _rendered_items:
+		var seat := _desk_seat(entry["item"])
+		if seat.is_empty():
+			continue
+		var dir: Vector2 = FACING_DIR[seat["facing"]]
+		for i in range(10, 22):
+			var reach := i * 0.05
+			for cell in desk_cells:
+				if not entry.has("pull") and (cell[0] as Rect2).has_point((seat["at"] as Vector2) + dir * (reach + 0.01)):
+					entry["pull"] = dir * maxf(0.0, reach - DESK_GAP)
+					entry["desk_depth"] = cell[1]
+					entry["base_pos"] = (entry["sprite"] as Sprite2D).position
+					entry["pulled"] = 1.0 if seated.has(entry["uid"]) else 0.0
+					entry["slide"] = Vector2.ZERO
+
+
+func _seated_uids() -> Dictionary:
+	var res := {}
+	for p in GameStore.players.values():
+		if p is Dictionary and not str(p.get("seatedOnItemUid", "")).is_empty():
+			res[str(p["seatedOnItemUid"])] = true
+	return res
+
+
+## Có người ngồi thì ghế trượt vào sát bàn, đứng dậy thì trượt ra. Chỉ là hình vẽ, tọa độ gửi đi không đổi.
+func _slide_chairs(dt: float) -> void:
+	var seated := _seated_uids()
+	for entry in _rendered_items:
+		if not entry.has("pull"):
+			continue
+		entry["pulled"] = move_toward(float(entry["pulled"]), 1.0 if seated.has(entry["uid"]) else 0.0, dt * 5.0)
+		var pull: Vector2 = entry["pull"] * smoothstep(0.0, 1.0, float(entry["pulled"]))
+		entry["slide"] = GameData.grid_to_screen(pull.x, pull.y)
+		var spr: Sprite2D = entry["sprite"]
+		spr.position = entry["base_pos"] + entry["slide"]
+		if spr.has_meta("front"):
+			(spr.get_meta("front") as Sprite2D).position = spr.position
 
 
 func _compute_layout_signature() -> String:
@@ -1852,6 +1944,7 @@ func _seat_lift(item_uid: String, slot_id: String) -> float:
 
 func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 	var all_players := GameStore.players
+	_slide_chairs(dt)
 	for id in _avatar_visuals.keys():
 		if not all_players.has(id):
 			var v: Dictionary = _avatar_visuals[id]
@@ -1859,6 +1952,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			if c.get_parent() != null:
 				c.get_parent().remove_child(c)
 			c.queue_free()
+			(v["over"] as Node2D).queue_free()
 			_avatar_visuals.erase(id)
 
 	var ui_draw_list: Array = []
@@ -1887,8 +1981,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			container.add_child(focus_ring)
 			container.add_child(spr)
 			_sort_layer.add_child(container)
+			var over := Sprite2D.new() # tay và thân trên, vẽ đè lên mặt bàn
+			over.set_meta("is_avatar", true)
+			over.centered = false
+			over.texture_filter = spr.texture_filter
+			_sort_layer.add_child(over)
 
 			_avatar_visuals[pid] = {
+				"over": over,
 				"container": container,
 				"sprite": spr,
 				"shadow": shadow,
@@ -1915,16 +2015,20 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			seat_offset_y = 2.0
 
 		var container: Node2D = vis["container"]
-		container.position = Vector2(screen_pos.x, screen_pos.y + seat_offset_y)
 		var depth := (float(vis["gx"]) + float(vis["gy"])) * 100.0 + 26.0
 		if not _zones.is_empty():
 			depth += maxi(0, _avatar_zone(float(vis["gx"]), float(vis["gy"]))) * RANK
 		# người ngồi nằm giữa món đồ và lớp frontSprite của nó
 		var seat_uid := str(player.get("seatedOnItemUid", ""))
+		var desk_depth := -1.0
 		if not seat_uid.is_empty():
 			for entry in _rendered_items:
 				if entry["uid"] == seat_uid:
 					depth = float(entry["depth"]) + 1.0
+					if entry.has("pull"):
+						screen_pos += entry["slide"]
+						desk_depth = float(entry["desk_depth"])
+		container.position = Vector2(screen_pos.x, screen_pos.y + seat_offset_y)
 		container.set_meta("depth", depth)
 
 		var is_moving := bool(player.get("isMoving", false))
@@ -1964,6 +2068,16 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 				else 1.0 + sin(float(vis["walk_phase"])) * 0.015
 			)
 			spr.scale = Vector2(base_scale, base_scale * breath)
+
+		var over: Sprite2D = vis["over"]
+		over.visible = desk_depth >= 0.0 and str(resolved["frame"]) == "sit_typing_se"
+		if over.visible:
+			over.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(player), "sit_typing_se" + AvatarRenderer.OVER)
+			over.offset = spr.offset
+			over.flip_h = spr.flip_h
+			over.scale = spr.scale
+			over.position = container.position
+			over.set_meta("depth", desk_depth + 5.0)
 
 		var focus_ring: Node2D = vis["focus_ring"]
 		focus_ring.visible = activity == "focus_desk" and seat_uid.is_empty()

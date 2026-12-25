@@ -2579,7 +2579,10 @@ func _rebuild_catalog_cards() -> void:
 		var icon := TextureRect.new()
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture = GameData.get_texture(str(cat["sprite"]))
+		var art_tex := AtlasTexture.new()
+		art_tex.atlas = GameData.get_texture(str(cat["sprite"]))
+		art_tex.region = GameData.get_art_rect(str(cat["sprite"]))
+		icon.texture = art_tex
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var art := PanelContainer.new()
 		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
