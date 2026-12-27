@@ -1187,6 +1187,9 @@ func _rebuild_static_and_furniture() -> void:
 			var tsz := tex.get_size()
 			spr.offset = Vector2(-tsz.x * 0.5, -tsz.y)
 		spr.position = Vector2(float(placement_pos["x"]), float(placement_pos["y"]))
+		if sprite_path == alt_sprite and cat.has("altOffset"): # ảnh mở rộng hơn ảnh đóng: giữ thân món đồ đứng yên
+			var alt_off: Dictionary = cat["altOffset"]
+			spr.position += Vector2(-float(alt_off["x"]) if flipped else float(alt_off["x"]), float(alt_off["y"]))
 		var sc := float(cat.get("scale", 1.0))
 		spr.scale = Vector2(sc, sc)
 		spr.flip_h = bool(placement_pos.get("flip", flipped))

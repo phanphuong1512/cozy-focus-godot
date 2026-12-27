@@ -71,16 +71,18 @@ def drop_backdrop(img, lo=50, hi=82):
     return despeckle(Image.fromarray(a.astype(np.uint8)))
 
 
-def square(img, corner, left, right):
-    """Nắn món vẽ thoải hơn góc 2:1: dốc thêm `left`, `right` ở hai bên cạnh đứng phía trước (tại `corner` bề ngang)."""
+def iso(img, down, up):
+    """Đưa món vẽ sai góc về đúng 2:1 bằng một phép affine, nên mặt phẳng vẫn phẳng.
+
+    `down`, `up`: độ dốc đo trên tranh của cạnh đi xuống phải và cạnh đi lên phải. Cạnh đứng vẫn đứng.
+    """
+    k = 1 / (down + up)  # giãn dọc
+    q = 0.5 - down * k  # xiên
+    lift = max(0, -q * img.width)
+    size = (img.width, round(img.height * k + abs(q) * img.width))
     a = np.array(img)
-    x0 = corner * img.width
-    up = [round((x0 - x) * left if x < x0 else (x - x0) * right) for x in range(img.width)]
-    out = np.zeros((img.height + max(up), img.width, 4), np.uint8)
-    for x, d in enumerate(up):
-        y = max(up) - d
-        out[y:y + img.height, x] = a[:, x]
-    return trim(Image.fromarray(out))
+    a[a[..., 3] == 0] = 0
+    return trim(Image.fromarray(a).transform(size, Image.AFFINE, (1, 0, 0, -q / k, 1 / k, -lift / k), Image.NEAREST))
 
 
 def true_box(img, corners, depth, length, height):
@@ -163,7 +165,10 @@ def save(name, img, crop=True):
     if name in FRONT:
         mask = Image.new("L", img.size)
         ImageDraw.Draw(mask).polygon([(x * img.width, y * img.height) for x, y in FRONT[name]], fill=255)
-        write(name + "_front", Image.composite(img, Image.new("RGBA", img.size), mask))
+        front = np.array(Image.composite(img, Image.new("RGBA", img.size), mask))
+        if name == "library/study_chair_back":  # đệm xanh nằm dưới người ngồi, chỉ giữ phần gỗ
+            front[front[..., 1] >= front[..., 0]] = 0
+        write(name + "_front", despeckle(Image.fromarray(front), 6))
 
 
 def write(name, img):
@@ -409,9 +414,10 @@ FRONT = {
     "workspace/chair_back": [(0, 0.48), (0.18, 0.49), (0.46, 0.55), (0.46, 0.585), (0.27, 0.60), (0.27, 0.72), (0, 0.72)],
     "living_room/sofa_iso": [(0.685, 0.62), (0.96, 0.44), (1, 0.44), (1, 1), (0.685, 1)],
 }
-FRONT["library/armchair"] = [(0.56, 0.45), (0.93, 0.33), (1, 0.33), (1, 1), (0.56, 1)]
-FRONT["library/loveseat"] = [(0.58, 0.52), (0.95, 0.36), (1, 0.36), (1, 1), (0.58, 1)]
-FRONT["library/study_chair_back"] = [(0.36, 0), (1, 0), (1, 0.42), (0.40, 0.42)]
+FRONT["library/armchair"] = [(0.47, 0.53), (0.52, 0.495), (0.95, 0.335), (1, 0.335), (1, 1), (0.47, 1)]
+FRONT["library/loveseat"] = [(0.585, 0.55), (0.62, 0.53), (0.96, 0.365), (1, 0.365), (1, 1), (0.585, 1)]
+FRONT["library/study_chair_back"] = [(0.39, 0), (1, 0), (1, 0.2), (0.93, 0.42), (0.84, 0.42), (0.86, 0.22), (0.56, 0.30),
+                             (0.54, 0.56), (0.45, 0.56), (0.47, 0.305), (0.39, 0.305)]
 FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
 
 
@@ -419,31 +425,32 @@ FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
 PLAIN = {
     "living_room/metal_shelf": 0.72, "living_room/watermelon_mat": 0.75,
     "workspace/double_desk": 0.52, "workspace/chair_front": 0.34, "workspace/chair_side": 0.34,
-    "workspace/chair_back": 0.34, "workspace/monitors": 0.42, "workspace/laptops": 0.38,
-    "workspace/mouse_keyboards": 0.32, "workspace/desk_lamp": 0.40, "workspace/drawing_tablet": 0.34,
+    "workspace/chair_back": 0.34, "workspace/laptops": 0.38,
+    "workspace/mouse_keyboards": 0.32, "workspace/drawing_tablet": 0.34,
     "workspace/coffee_mug": 0.30, "workspace/pen_holder": 0.32, "workspace/desk_plant": 0.38,
     "workspace/book_stack": 0.34, "workspace/open_book": 0.36, "workspace/sticky_notes": 0.34,
     "workspace/desk_clock": 0.38, "workspace/desk_bunny": 0.38, "workspace/ac_unit": 0.36,
     "kitchen/l_counter": 0.64, "kitchen/stove_counter": 0.72,
     "bathroom/vanity": 0.6, "bathroom/vanity_soap": 0.6,
     "bathroom/toilet_closed": 0.5, "bathroom/heat_lamp_off": 0.24, "bathroom/heat_lamp_on": 0.24,
-    "bathroom/trash_bin": 0.42, "character/prop_bunny_heart": 0.40, "character/prop_gift_box": 0.34,
+    "bathroom/trash_bin": 0.42, "character/prop_bunny_heart": 0.40, "character/prop_gift_box": 0.31,
 }
 # tên: (bảng vẽ, khung cắt, đơn vị phòng trên một pixel)
 LIBRARY = {
-    "bookcase": ("library", (30, 20, 440, 490), 0.40), "armchair": ("library", (560, 110, 910, 440), 0.35),
-    "reading_table": ("library", (990, 110, 1520, 470), 0.36), "study_chair": ("library", (40, 570, 310, 920), 0.31),
-    "coffee_bar": ("library", (505, 560, 990, 960), 0.40), "round_table": ("library", (1130, 660, 1430, 880), 0.32),
-    "study_chair_back": ("library2", (80, 100, 350, 440), 0.31), "study_booth": ("library2", (550, 40, 900, 470), 0.38),
-    "loveseat": ("library2", (1010, 100, 1500, 490), 0.36), "ladder": ("library2", (70, 500, 340, 940), 0.32),
+    "bookcase": ("library", (30, 20, 440, 490), 0.40), "armchair": ("library", (560, 110, 910, 440), 0.32),
+    "reading_table": ("library", (990, 110, 1520, 470), 0.36), "study_chair": ("library", (40, 570, 310, 920), 0.29),
+    "coffee_bar": ("library", (505, 560, 990, 960), 0.39), "round_table": ("library", (1130, 660, 1430, 880), 0.32),
+    "study_chair_back": ("library2", (80, 100, 350, 440), 0.28), "study_booth": ("library2", (550, 40, 900, 470), 0.33),
+    "loveseat": ("library2", (1010, 100, 1500, 490), 0.34), "ladder": ("library2", (70, 500, 340, 940), 0.30),
     "planter": ("library2", (500, 540, 960, 940), 0.35), "fireplace": ("library2", (1060, 520, 1470, 970), 0.38),
     "fig_tree": ("decor", (60, 30, 290, 440), 0.40), "monstera": ("decor", (430, 90, 720, 430), 0.32),
     "floor_lamp": ("decor", (870, 60, 1040, 440), 0.37), "globe": ("decor", (1230, 100, 1440, 430), 0.27),
     "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36), "pouf": ("decor", (440, 650, 700, 840), 0.30),
     "book_pile": ("decor", (810, 600, 1130, 880), 0.25), "telescope": ("decor", (1220, 580, 1470, 930), 0.30),
 }
-GLASS = {"living_room/table_glass_round_1": 0.65, "living_room/table_glass_round_2": 0.7,
-         "bathroom/glass_partition": 0.5}
+# tên: (đơn vị phòng trên một pixel theo bề ngang, theo bề dọc); mặt tròn phải là elip 2:1
+GLASS = {"living_room/table_glass_round_1": (0.65, 0.76), "living_room/table_glass_round_2": (0.7, 0.8),
+         "bathroom/glass_partition": (0.5, 0.5)}
 
 
 DOOR_W, DOOR_H, DOOR_BASE = 124, 142, 26  # khung ảnh chung của cửa đóng và mở; DOOR_BASE: từ giữa cạnh ô xuống đáy ảnh
@@ -581,11 +588,59 @@ def window_wall():
     return wall(img)
 
 
-# hai món cùng loại đặt sát nhau chỉ thẳng hàng khi cạnh dài đúng góc 2:1
-SQUARE = {
-    "reading_table": (0.30, 0.0, 0.12), "planter": (0.77, 0.07, 0.05),
-    "loveseat": (0.63, 0.09, 0.08), "coffee_bar": (0.74, 0.10, 0.0),
+# độ dốc (xuống phải, lên phải) đo trên tranh gốc của các món vẽ thoải hoặc dốc hơn 2:1
+ISO = {
+    "armchair": (0.415, 0.425), "reading_table": (0.465, 0.42), "coffee_bar": (0.415, 0.46),
+    "study_chair": (0.435, 0.465), "study_chair_back": (0.43, 0.39), "study_booth": (0.385, 0.39),
+    "loveseat": (0.41, 0.40), "planter": (0.435, 0.445), "fireplace": (0.415, 0.485), "ladder": (0.465, 0.43),
+    "book_pile": (0.50, 0.445),
+    "living_room/sofa_iso": (0.425, 0.42), "workspace/double_desk": (0.48, 0.415),
+    "workspace/laptops": (0.56, 0.49), "workspace/drawing_tablet": (0.60, 0.52),
+    "workspace/open_book": (0.55, 0.525), "character/prop_gift_box": (0.40, 0.46),
 }
+
+
+def slant(img, box, slope, pivot):
+    """Xiên riêng phần trong `box` để cạnh ngang dốc lên phải thêm `slope`, đứng yên tại cột `pivot`."""
+    x0, y0, x1, y1 = box
+    pad = img.width
+    out = Image.new("RGBA", (img.width, img.height + pad))
+    rest = img.copy()
+    rest.paste(CLEAR, box)
+    out.alpha_composite(rest, (0, pad))
+    for x in range(x0, x1):
+        out.alpha_composite(img.crop((x, y0, x + 1, y1)), (x, pad + y0 - round((x - pivot) * slope)))
+    return trim(out)
+
+
+def monitors():
+    """Tranh gốc có tấm phải nhìn thẳng mặt: xiên cả hai tấm cho nằm dọc theo cạnh bàn."""
+    img = trim(load("workspace/monitors"))
+    a = np.array(img)
+    ys, xs = np.mgrid[:a.shape[0], :a.shape[1]]
+    a[(ys >= 64) & (ys < 101) & (xs >= 94)] = 0  # tay đỡ và mảng trắng kẹt giữa hai tay
+    a[(xs < 77) & (ys < 101) & (ys > 97 - xs * 0.42)] = 0
+    img = slant(Image.fromarray(a), (0, 0, 77, 96), 0.095, 85)
+    pad = img.height - a.shape[0]
+    return despeckle(slant(img, (86, 0, img.width, pad + 64), 0.5, 86))
+
+
+def desk_lamp():
+    """Chao đèn vẽ thẳng mặt: xiên theo cạnh bàn, chân đèn giữ nguyên."""
+    img = trim(load("workspace/desk_lamp"))
+    chain = img.crop((66, 33, 84, 60))
+    img.paste(CLEAR, (66, 33, 84, 60))
+    top = Image.new("RGBA", img.size)
+    top.paste(img.crop((0, 0, img.width, 33)), (0, 0))
+    top.paste(chain, (66, 33))
+    img.paste(CLEAR, (0, 0, img.width, 33))
+    top = slant(top, (0, 0, top.width, top.height), 0.5, 42)
+    out = Image.new("RGBA", (img.width, img.height + 60))
+    out.alpha_composite(img, (0, 60))
+    # đáy chao tại cột 42 phải chạm cần đèn (hàng 33)
+    col = np.nonzero(np.array(top)[:, 42, 3])[0].max()
+    out.alpha_composite(top, (0, 60 + 34 - col))
+    return trim(out)
 
 
 def main():
@@ -595,16 +650,20 @@ def main():
         if name == "bookcase":
             corners = [(3, 148), (77, 190), (441, 38), (368, 3), (3, 527), (77, 557), (441, 403)]
             img, k = true_box(img, [(x / 444, y / 560) for x, y in corners], 17, 96, 92), PX / 4
-        if name in SQUARE:
-            img = square(img, *SQUARE[name])
+        if name in ISO:
+            img = iso(img, *ISO[name])
         save(f"library/{name}", despeckle(shrink(img, k), 20))  # lần hai bỏ mảnh rời ra lúc thu nhỏ
     write("tiles/shelf_wall", shelf_wall())
     write("tiles/window_wall", window_wall())
     for name, k in PLAIN.items():
-        img = shrink(despeckle(load(name)), k)
-        save(name, img)
+        img = despeckle(load(name))
+        if name in ISO:
+            img = iso(trim(img), *ISO[name])
+        save(name, shrink(img, k))
+    save("workspace/monitors", shrink(monitors(), 0.42))
+    save("workspace/desk_lamp", shrink(desk_lamp(), 0.40))
     for name, k in GLASS.items():
-        save(name, shrink(load(name), k, glass=True))
+        save(name, shrink(load(name), *k, glass=True))
 
     # đồ treo tường vốn vẽ thẳng mặt
     save("living_room/window_curtains", wall(shrink(load("living_room/window_curtains"), 0.62)))
@@ -639,7 +698,7 @@ def main():
     save("workspace/floor_clutter", clutter())
     save("character/prop_phone", phone())
     save("character/prop_glasses", glasses())
-    sofa = mend(shrink(despeckle(load("living_room/sofa_iso")), 0.76))
+    sofa = shrink(iso(trim(mend(despeckle(load("living_room/sofa_iso")), 6)), *ISO["living_room/sofa_iso"]), 0.72)
     save("living_room/sofa_iso", sofa)
     save("living_room/sofa_straight", tint(sofa, (92, 104, 84)))
     save("living_room/sneakers", shrink(load("living_room/sneakers").crop((0, 60, 70, 105)), 0.5))
