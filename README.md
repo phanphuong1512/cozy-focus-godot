@@ -9,6 +9,8 @@
 
 <h3 align="center"><a href="https://github.com/phanphuong1512/cozy-focus-godot/releases/latest">Tải game cho Windows và macOS</a></h3>
 
+<p align="center"><a href="https://phanphuong1512.github.io/cozy-focus-godot/">Hoặc chơi thử ngay trên trình duyệt máy tính</a>, không cần cài hay đăng nhập.</p>
+
 Học một mình dễ nản. **Deskmates** là một căn phòng nhỏ trên máy tính, nơi bạn kéo ghế ngồi xuống, bật nhạc lo-fi, chạy đồng hồ Pomodoro và học cùng những người khác. Bạn cũng có một căn phòng riêng để tự lát sàn, treo tranh, bày bàn học theo ý mình.
 
 ## Học chung một nhịp
