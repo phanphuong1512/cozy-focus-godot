@@ -1302,7 +1302,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if GameStore.current_screen != "game":
 		return
-	if GameStore.show_room_modal or GameStore.show_profile_modal:
+	if GameStore.show_room_modal or GameStore.show_profile_modal or StudyStore.panel_open:
 		return
 
 	if event is InputEventKey:
@@ -1592,7 +1592,7 @@ func _process(delta: float) -> void:
 
 
 func _process_local_movement(dt: float) -> void:
-	if _is_text_input_focused() or GameStore.show_room_modal or GameStore.show_profile_modal:
+	if _is_text_input_focused() or GameStore.show_room_modal or GameStore.show_profile_modal or StudyStore.panel_open:
 		return
 
 	var dx := 0.0

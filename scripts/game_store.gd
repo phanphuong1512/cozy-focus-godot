@@ -63,7 +63,6 @@ var place_flipped: bool = false
 
 # Focus & Productivity
 var pomodoro: Dictionary = {}
-var completed_pomodoros: int = 0
 var todos: Array = []
 var pinned_todo_id: String = ""
 
@@ -631,6 +630,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 				if _pomodoro_started_offline and bool(pomodoro.get("isRunning", false)) and not bool(payload["pomodoro"].get("isRunning", false)):
 					emit_socket("pomodoro:sync", {"pomodoro": pomodoro})
 				else:
+					StudyStore.follow(pomodoro, payload["pomodoro"])
 					pomodoro = payload["pomodoro"]
 				pomodoro_updated.emit()
 			_pomodoro_started_offline = false
@@ -730,6 +730,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 
 		"pomodoro:updated":
 			if data is Dictionary and bool(pomodoro.get("syncedWithRoom", true)):
+				StudyStore.follow(pomodoro, data)
 				pomodoro = data
 				pomodoro_updated.emit()
 				state_changed.emit()
@@ -906,6 +907,7 @@ func update_local_profile(patch: Dictionary) -> void:
 		"tintColor": local_player.get("tintColor", "#e8a856"),
 	})
 	has_customized_character = true
+	StudyStore._profile_edited()
 	players[my_player_id] = local_player
 	emit_socket("player:update", patch)
 	players_changed.emit()
@@ -1484,6 +1486,7 @@ func pause_pomodoro() -> void:
 
 
 func reset_pomodoro() -> void:
+	StudyStore.close()
 	var mode := str(pomodoro.get("mode", "focus"))
 	var sec := int(POMODORO_DURATIONS.get(mode, 25 * 60))
 	pomodoro["isRunning"] = false
@@ -1497,6 +1500,7 @@ func reset_pomodoro() -> void:
 
 
 func switch_pomodoro_mode(mode: String) -> void:
+	StudyStore.close()
 	var sec := int(POMODORO_DURATIONS.get(mode, 25 * 60))
 	pomodoro["mode"] = mode
 	pomodoro["isRunning"] = false
@@ -1521,20 +1525,21 @@ func tick_pomodoro() -> void:
 	if not bool(pomodoro.get("isRunning", false)):
 		return
 	var rem := int(pomodoro.get("remainingSec", 0))
+	var news := StudyStore.tick() if str(pomodoro.get("mode", "focus")) == "focus" else ""
 	if rem <= 1:
 		SoundEngine.play_sfx("timer_end")
 		var cur_mode := str(pomodoro.get("mode", "focus"))
 		var next_mode := "short_break" if cur_mode == "focus" else "focus"
 		var next_sec := int(POMODORO_DURATIONS[next_mode])
 		if cur_mode == "focus":
-			completed_pomodoros += 1
+			StudyStore.finish(int(pomodoro.get("totalSec", POMODORO_DURATIONS["focus"])))
 		pomodoro["isRunning"] = false
 		pomodoro["mode"] = next_mode
 		pomodoro["remainingSec"] = next_sec
 		pomodoro["totalSec"] = next_sec
 		pomodoro["updatedAt"] = now_ms()
 		show_toast(
-			"Xong một phiên học! Nghỉ chút nhé."
+			"Xong một phiên học! %s" % ("Nghỉ chút nhé." if news.is_empty() else news)
 			if cur_mode == "focus"
 			else "Hết giờ nghỉ, học tiếp nào!"
 		)
@@ -1542,6 +1547,8 @@ func tick_pomodoro() -> void:
 		state_changed.emit()
 		return
 
+	if not news.is_empty():
+		show_toast(news)
 	pomodoro["remainingSec"] = rem - 1
 	pomodoro_updated.emit()
 

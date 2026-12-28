@@ -26,12 +26,12 @@ Người dùng SHALL không xuất hiện trên bảng cho tới khi tự bật 
 - **WHEN** người dùng tắt tham gia
 - **THEN** lần tải bảng kế tiếp của mọi người không còn tên họ, còn lịch sử của họ giữ nguyên
 
-### Requirement: Phân biệt cách xác nhận
-Bảng SHALL đánh dấu webcam cạnh người có ít nhất một nửa thời gian trong kỳ được xác nhận bằng webcam. Giờ điểm danh SHALL vẫn được tính.
+### Requirement: Dấu webcam
+Bảng SHALL đánh dấu webcam cạnh người có ít nhất một nửa thời gian trong kỳ có dùng webcam. Giờ không dùng webcam SHALL được tính như nhau.
 
-#### Scenario: Người dùng máy không webcam
-- **WHEN** mọi phiên của một người là điểm danh
-- **THEN** họ vẫn có hạng nhưng không có dấu webcam
+#### Scenario: Người không dùng webcam
+- **WHEN** không phiên nào của một người dùng webcam
+- **THEN** họ có hạng theo đúng giờ học, chỉ không có dấu webcam
 
 ### Requirement: Không lộ thông tin riêng
 Bảng SHALL chỉ chứa tên trong game, nhân vật, cấp độ, streak, giờ học và mã công khai ngẫu nhiên. Bảng SHALL không chứa email, mã Google, mã phòng hay môn học.

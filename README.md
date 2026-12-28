@@ -47,6 +47,14 @@ Hơn 50 món đồ từ góc học, phòng khách, bếp đến phòng tắm. L�
 
 Chọn riêng tóc, mắt, miệng, kính, áo, quần, giày, rồi đổi màu từng món theo ý bạn.
 
+## Thấy mình tiến bộ
+
+Mỗi phiên Focus được ghi lại thành giờ học. Mở **Hồ sơ** để xem streak, cấp độ, huy hiệu, biểu đồ theo tuần, tháng, năm và theo môn. Học đủ 25 phút là giữ được streak của ngày hôm đó.
+
+Bảng xếp hạng chỉ có những người tự bật tham gia. Người khác thấy tên, nhân vật, lời giới thiệu, tổng giờ, streak và huy hiệu của bạn, không thấy môn học hay lịch học từng ngày. Khách thì giờ học chỉ nằm trên máy.
+
+Bản macOS có thêm webcam tùy chọn, tắt sẵn: rời bàn quá một phút thì ngừng tính giờ. Hình ảnh chỉ xử lý trên máy, không lưu, không gửi đi.
+
 ## Thu nhỏ vào góc màn hình
 
 <img src="docs/images/mini.webp" width="420" align="right" alt="Cửa sổ mini vẫn thấy căn phòng và đồng hồ">
@@ -103,4 +111,4 @@ Mỗi lần push lên `main` là một lần phát hành cho người dùng, tr�
 
 ## Ghi công
 
-Hiệu ứng âm thanh và soundfont: xem [sounds/CREDITS.txt](sounds/CREDITS.txt). Font [Handjet](fonts/OFL-Handjet.txt), [VT323](fonts/OFL-VT323.txt) và [Nunito](fonts/OFL-Nunito.txt), giấy phép SIL Open Font. Icon: xem [sprites/ui/CREDITS.txt](sprites/ui/CREDITS.txt).
+Hiệu ứng âm thanh và soundfont: xem [sounds/CREDITS.txt](sounds/CREDITS.txt). Font [Handjet](fonts/OFL-Handjet.txt), [VT323](fonts/OFL-VT323.txt) và [Nunito](fonts/OFL-Nunito.txt), giấy phép SIL Open Font. Nhận mặt: pico của Nenad Markuš, [giấy phép MIT](data/facefinder.txt). Icon: xem [sprites/ui/CREDITS.txt](sprites/ui/CREDITS.txt).

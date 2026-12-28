@@ -31,6 +31,7 @@ GameData="*res://scripts/game_data.gd"
 AvatarRenderer="*res://scripts/avatar_renderer.gd"
 SoundEngine="*res://scripts/sound_engine.gd"
 GameStore="*res://scripts/game_store.gd"
+StudyStore="*res://scripts/study_store.gd"
 
 [debug]
 

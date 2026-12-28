@@ -40,6 +40,31 @@ export function playerPatch(raw) {
   return out;
 }
 
+// Date.parse accepts 2026-02-30, which Postgres refuses.
+const isDay = (v) => typeof v === 'string' && /^20\d\d-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v))
+  && new Date(v).toISOString().startsWith(v);
+
+/** A finished stretch of study. The day is the player's own, so it may differ from UTC by one. */
+export function focusSession(raw, now) {
+  if (!raw || typeof raw !== 'object') return null;
+  const { id, day, hour, sec, endedAt } = raw;
+  if (typeof id !== 'string' || !/^[\w-]{6,40}$/.test(id) || !isDay(day)) return null;
+  if (!num(hour, 0, 23) || !num(sec, 1, 7200) || !num(endedAt, now - 30 * 86_400_000, now + 120_000)) return null;
+  if (Math.abs(Date.parse(day) + 43_200_000 - endedAt) > 1.5 * 86_400_000) return null;
+  return {
+    id, day, hour: Math.floor(hour), sec: Math.ceil(sec), endedAt: Math.round(endedAt),
+    done: raw.done === true, cam: raw.cam === true, subject: str(raw.subject, 24),
+  };
+}
+
+export function studyProfile(raw) {
+  const { name, outfit, tintColor, customAvatar } = playerPatch(raw);
+  const data = { name, outfit, tintColor, customAvatar };
+  if (typeof raw?.bio === 'string') data.bio = str(raw.bio.replace(/\s+/g, ' '), 120);
+  if (num(raw?.goal, 25, 720)) data.goal = Math.round(raw.goal);
+  return { data, isPublic: typeof raw?.public === 'boolean' ? raw.public : undefined };
+}
+
 export function placedItem(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const uid = str(raw.uid, 64);

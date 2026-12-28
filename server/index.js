@@ -11,7 +11,7 @@ if (!DATABASE_URL) console.warn('No DATABASE_URL: rooms are kept in memory and l
 
 // A failure here must stop startup: serving with no rooms loaded would overwrite the saved ones.
 const app = await createApp({
-  store: DATABASE_URL ? await openPostgres(DATABASE_URL) : openMemory(),
+  store: DATABASE_URL ? await openPostgres(DATABASE_URL) : await openMemory(),
   secret: SESSION_SECRET || randomBytes(32).toString('hex'),
   clientId: process.env.GOOGLE_CLIENT_ID || '743759840913-cr689blpjcct1t6cb6e6cibjusdgavc7.apps.googleusercontent.com',
 });

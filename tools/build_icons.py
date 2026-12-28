@@ -29,6 +29,7 @@ HN_ICONS = {
     "music": "music", "fire": "fire", "chat": "comment-dots", "send": "arrow-right", "download": "download",
     "sparkle": "sparkles", "floor": "grid", "desk": "laptop", "lamp": "lightbulb", "expand": "expand",
     "shrink": "collapse", "scene": "image", "smile": "face-grin", "sun": "sun",
+    "left": "angle-left", "right": "angle-right", "user": "user", "trophy": "trophy", "book": "book", "camera": "video-camera",
 }
 PA_ICONS = {"keyboard": "keyboard-solid", "wind": "wind", "rotate": "flip-horizontal-2", "kitchen": "mug-solid", "wall": "wall"}
 

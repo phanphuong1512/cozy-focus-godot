@@ -3,24 +3,26 @@ import { after, before, beforeEach, test } from 'node:test';
 import { io as connect } from 'socket.io-client';
 import { createApp } from './app.js';
 import { makeToken, readToken } from './auth.js';
+import { openMemory } from './store.js';
+import { boardStart } from './study.js';
 import { livePomodoro, newPomodoro, playerPatch } from './validate.js';
 
 const SECRET = 'test-secret';
 const sockets = [];
 let app, base, clock, saved;
 
-const store = {
+let store = {
   load: async () => [
     { code: 'ROOM_STOLEN01', layout: { roomCode: 'ROOM_STOLEN01', isPersonal: true, hostId: 'thief', ownerUid: 'owner', items: [], floorMap: ['WWWW'], allowGuestBuild: false } },
     { code: 'GENERAL', layout: { roomCode: 'GENERAL', hostId: 'old', items: [], floorMap: ['WWWW'], allowGuestBuild: true } },
   ],
   save: async (code, layout) => { saved[code] = structuredClone(layout); },
-  close: async () => {},
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 before(async () => {
   saved = {};
+  store = { ...(await openMemory()), ...store };
   clock = Date.now();
   const getUser = async (t) => { if (t !== 'good') throw new Error('bad token'); return { sub: '1234567890', name: 'An' }; };
   app = await createApp({ store, secret: SECRET, clientId: 'cid', getUser, now: () => clock });
@@ -205,4 +207,97 @@ test('Google login hands the polling game a usable token once', async () => {
   await fetch(`${base}/auth/google/start?state=state-456`, { redirect: 'manual' });
   await complete({ state: 'state-456', access_token: 'stolen' });
   assert.equal((await status('state-456')).status, 'error');
+});
+
+const as = (uid) => ({ Authorization: `Bearer ${makeToken(uid, SECRET)}` });
+async function api(path, { uid, body, method = body ? 'POST' : 'GET' } = {}) {
+  const res = await fetch(base + path, { method, headers: uid ? as(uid) : {}, body: body && JSON.stringify(body) });
+  return { status: res.status, ...(await res.json()) };
+}
+const vnDay = (ms) => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
+const sess = (id, endedAt, min = 25, over = {}) => ({ id: `sess-${id}`, day: vnDay(endedAt), hour: 9, sec: min * 60, done: true, cam: false, subject: 'Toán', endedAt, ...over });
+const send = (uid, ...sessions) => api('/api/me/sessions', { uid, body: { sessions } });
+
+test('study: a session counts once, and never twice for the same minutes', async () => {
+  const t = clock - 3_600_000;
+  assert.deepEqual((await send('u-once', sess(1, t))).accepted, ['sess-1']);
+  assert.deepEqual((await send('u-once', sess(1, t))).accepted, ['sess-1']);
+  assert.deepEqual((await send('u-once', sess(2, t + 600_000))).rejected, [{ id: 'sess-2', reason: 'overlap' }]);
+  assert.deepEqual((await send('u-once', sess(3, t + 25 * 60_000))).accepted, ['sess-3']); // back to back
+  const both = await Promise.all([send('u-once', sess(4, clock)), send('u-once', sess(5, clock))]); // two devices
+  assert.equal(both.flatMap((r) => r.accepted).length, 1);
+  const { sessions } = await api('/api/me', { uid: 'u-once' });
+  assert.equal(sessions.reduce((n, s) => n + s.sec, 0), 75 * 60);
+  assert.deepEqual(sessions[0], sess(1, t));
+});
+
+test('study: impossible sessions and junk are refused', async () => {
+  const bad = [sess(1, clock + 600_000), sess(2, clock, 121), sess(3, clock - 31 * 86_400_000), sess(4, clock, 25, { day: '2026-02-30' }),
+    sess(5, clock, 25, { day: '2020-01-01' }), sess(6, clock, 25, { id: "x'; DROP" }), sess(7, clock, -1), null, 5, {}];
+  assert.equal((await send('u-junk', ...bad)).rejected.length, bad.length);
+  for (const body of [{}, { sessions: 'x' }, [], { sessions: Array(201).fill(0) }]) assert.equal((await api('/api/me/sessions', { uid: 'u-junk', body })).status, 400);
+  assert.equal((await api('/api/me', { uid: 'u-junk' })).sessions.length, 0);
+  for (const [path, method] of [['/api/me', 'GET'], ['/api/me', 'DELETE'], ['/api/me/sessions', 'POST'], ['/api/me/profile', 'POST']]) {
+    assert.equal((await api(path, { method })).status, 401);
+    assert.equal((await fetch(base + path, { method, headers: { Authorization: 'Bearer u-junk.forged' } })).status, 401);
+  }
+});
+
+test('study: requests are limited per player', async () => {
+  const codes = [];
+  for (let i = 0; i < 61; i++) codes.push((await api('/api/me', { uid: 'u-flood' })).status);
+  assert.deepEqual([codes[59], codes[60]], [200, 429]);
+  assert.equal((await api('/api/me', { uid: 'u-calm' })).status, 200);
+});
+
+test('leaderboard: opt-in, ranks, streaks, and nothing private', async () => {
+  const names = { 'secret-a': 'An', 'secret-b': 'Bình', 'secret-c': 'Chi', 'secret-d': 'Dũng' };
+  const noon = Date.parse(`${vnDay(clock)}T05:00:00Z`) - 86_400_000; // yesterday, noon in Vietnam
+  for (const [uid, days] of [['secret-a', [0, 1, 2]], ['secret-b', [0, 1, 2]], ['secret-c', [0, 2, 3, 4, 5]], ['secret-d', [0]]]) {
+    await api('/api/me/profile', { uid, body: { name: names[uid], bio: ' chào \n bạn ', goal: 60, public: uid !== 'secret-d', email: 'x@y.z' } });
+    assert.equal((await send(uid, ...days.map((d) => sess(d, noon - d * 86_400_000, 30, { cam: uid === 'secret-a' })))).rejected.length, 0);
+  }
+  // Opened by two people at once, before anything is cached.
+  const [first, all] = await Promise.all([1, 2].map(() => api('/api/leaderboard?board=all', { uid: 'secret-b' })));
+  assert.deepEqual(first, all);
+  assert.deepEqual(all.top.map((r) => [r.name, r.rank]).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])), [['Chi', 1], ['An', 2], ['Bình', 2]]);
+  assert.equal(all.me.name, 'Bình');
+  assert.deepEqual(all.top.filter((r) => r.cam).map((r) => r.name), ['An']);
+  const streak = await api('/api/leaderboard?board=streak');
+  assert.deepEqual(streak.top.map((r) => [r.name, r.streak]).sort(), [['An', 3], ['Bình', 3], ['Chi', 1]]);
+  assert.equal(streak.me, null);
+  const card = await api(`/api/profile?id=${all.top[0].id}`);
+  assert.deepEqual([card.name, card.best, card.total, card.done, card.bestDay, card.bio], ['Chi', 4, 9000, 5, 1800, 'chào bạn']);
+  assert.doesNotMatch(JSON.stringify([all, streak, card]), /secret-|Toán|x@y|goal/);
+
+  const s = await client('GENERAL', 'k', { token: makeToken('secret-a', SECRET), player: { name: 'An', profileId: 'fake' } });
+  assert.equal(s.last('room:init').players[s.id].profileId, all.top.find((r) => r.name === 'An').id);
+  const liar = await client('GENERAL', 'k2', { player: { name: 'X', profileId: 'fake' } });
+  await act(liar, 'player:update', { profileId: 'fake' });
+  assert.equal(s.last('player:updated').patch.profileId, undefined);
+
+  await api('/api/me/profile', { uid: 'secret-c', body: { public: false } });
+  assert.equal((await api('/api/leaderboard?board=all')).top.some((r) => r.name === 'Chi'), false);
+  assert.equal((await api(`/api/profile?id=${card.id}`)).status, 404);
+  assert.equal((await api('/api/me', { uid: 'secret-c' })).sessions.length, 5);
+  await api('/api/me', { uid: 'secret-a', method: 'DELETE' });
+  assert.deepEqual(await api('/api/me', { uid: 'secret-a' }), { status: 200, profile: null, sessions: [] });
+  assert.deepEqual((await api('/api/leaderboard?board=all')).top.map((r) => r.name), ['Bình']);
+});
+
+test('leaderboard: my rank is there even outside the top 50', async () => {
+  await Promise.all(Array.from({ length: 55 }, async (_, i) => {
+    await api('/api/me/profile', { uid: `many-${i}`, body: { name: `N${i}`, public: true } });
+    await send(`many-${i}`, sess(1, clock - 86_400_000, 119 - i));
+  }));
+  clock += 31_000; // past the cache
+  const r = await api('/api/leaderboard?board=all', { uid: 'many-54' });
+  assert.equal(r.top.length, 50);
+  assert.ok(r.me.rank > 50);
+});
+
+test('leaderboard: weeks start on Monday, Vietnam time', () => {
+  assert.deepEqual(boardStart('week', Date.parse('2026-12-27T16:59:00Z')), { today: '2026-12-27', since: '2026-12-21' });
+  assert.deepEqual(boardStart('week', Date.parse('2026-12-27T17:00:00Z')), { today: '2026-12-28', since: '2026-12-28' });
+  assert.equal(boardStart('month', Date.parse('2026-12-31T17:00:00Z')).since, '2027-01-01');
 });

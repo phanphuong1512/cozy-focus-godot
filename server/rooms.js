@@ -29,7 +29,7 @@ function newLayout(code, key, personal, ownerName) {
  * is an account id: they never leave the server except a host's own key, sent back to that host
  * because the game derives is_host from it.
  */
-export async function attachRooms(io, store, { readToken, now = Date.now }) {
+export async function attachRooms(io, store, { readToken, publicIdOf = () => undefined, now = Date.now }) {
   const rooms = new Map(); // code -> { layout, players, pomodoro, kicked: Map<hostKey, until>, stored }
   const members = new Map(); // socket.id -> { code, key, uid }
   const dirty = new Set();
@@ -108,6 +108,7 @@ export async function attachRooms(io, store, { readToken, now = Date.now }) {
       name: 'Khách', outfit: 'c7', tintColor: '#a78bfa', gx: 4.5, gy: 5.5, facing: 'se',
       activity: 'idle', statusText: 'Đang chill trong phòng',
       ...v.playerPatch(p.player), id: socket.id, isMoving: false, isRunning: false,
+      profileId: publicIdOf(m.uid), // set only for players who joined the leaderboard
     };
 
     let room = rooms.get(code);

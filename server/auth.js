@@ -28,11 +28,11 @@ async function fetchGoogleUser(accessToken, clientId) {
   return user;
 }
 
-async function readJson(req) {
+export async function readJson(req, max = 10_000) {
   let body = '';
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 10_000) throw new Error('Body too large');
+    if (body.length > max) throw new Error('Body too large');
   }
   return JSON.parse(body);
 }

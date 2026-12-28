@@ -243,6 +243,14 @@ var _room_modal_players_flow: HFlowContainer
 
 # Profile Modal refs
 var _profile_modal: Control
+var _study: StudyPanel
+var _lobby_streak: Label
+var _today_label: Label
+var _today_bar: ProgressBar
+var _streak_label: Label
+var _cam_icon: TextureRect
+var _subject_input: LineEdit
+var _subject_menu: PopupMenu
 var _profile_title: Label
 var _profile_close_btn: Button
 var _profile_preview_tab_btns: Dictionary = {}
@@ -287,6 +295,9 @@ func _ready() -> void:
 	_build_lobby_screen()
 	_build_game_hud()
 	_build_room_modal()
+	_study = StudyPanel.new()
+	_root.add_child(_study)
+	_study.setup(self)
 	_build_profile_modal()
 	_build_toast_banner()
 	_build_embedded_banner()
@@ -315,6 +326,7 @@ func _ready() -> void:
 	GameStore.auth_changed.connect(_refresh_all)
 	GameStore.lobby_stats_updated.connect(func(_c): _refresh_lobby())
 	GameStore.update_state_changed.connect(_refresh_update_banner)
+	StudyStore.study_changed.connect(_refresh_study)
 	get_viewport().size_changed.connect(_fit_ui_scale)
 	_fit_ui_scale()
 
@@ -824,6 +836,15 @@ func _build_lobby_screen() -> void:
 	_lobby_user_sub = _lbl("", 13, COL_TEXT_SUB)
 	u_info.add_child(_lobby_user_sub)
 
+	_lobby_streak = _lbl("", 14, COL_TEXT_GOLD)
+	_lobby_streak.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h_row.add_child(_lobby_streak)
+	for t in [["Hồ sơ", "me"], ["Xếp hạng", "board"]]:
+		var sb := _btn(t[0], COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 14, 8, 13, COL_TEXT)
+		sb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sb.pressed.connect(func(): _study.open(t[1]))
+		_focusable(sb)
+		h_row.add_child(sb)
 	var outfit_btn := _btn("Đổi nhân vật", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 14, 8, 13, COL_TEXT)
 	outfit_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	outfit_btn.pressed.connect(func(): GameStore.set_show_profile_modal(true))
@@ -1176,7 +1197,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var key := (event as InputEventKey).keycode
 	if key == KEY_ESCAPE:
-		if GameStore.show_room_modal:
+		if _study.visible:
+			_study.close()
+		elif GameStore.show_room_modal:
 			GameStore.set_show_room_modal(false)
 		elif GameStore.show_profile_modal:
 			GameStore.set_show_profile_modal(false)
@@ -1185,7 +1208,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		else:
 			return
 		get_viewport().set_input_as_handled()
-	elif (key == KEY_ENTER or key == KEY_KP_ENTER) and _chat_pill.is_visible_in_tree() and not GameStore.show_room_modal and not GameStore.show_profile_modal:
+	elif (key == KEY_ENTER or key == KEY_KP_ENTER) and _chat_pill.is_visible_in_tree() and not _study.visible and not GameStore.show_room_modal and not GameStore.show_profile_modal:
 		_chat_input.edit()
 		get_viewport().set_input_as_handled()
 
@@ -1260,7 +1283,7 @@ func _build_focus_panel() -> void:
 
 	_focus_pomo_box = HBoxContainer.new()
 	_focus_pomo_box.add_theme_constant_override("separation", 4)
-	_focus_pomo_box.tooltip_text = "Số phiên đã xong"
+	_focus_pomo_box.tooltip_text = "Số phiên đã xong hôm nay"
 	hdr.add_child(_focus_pomo_box)
 	_focus_pomo_box.add_child(_make_icon(PixelIcons.get_colored_icon("tomato"), 16))
 	_focus_pomo_count = _num_lbl("0", 12, COL_TEXT_GOLD)
@@ -1306,6 +1329,51 @@ func _build_focus_panel() -> void:
 	_focus_sync_check = _toggle_row("Chạy chung với phòng", "Mọi người trong phòng thấy cùng một đồng hồ")
 	_focus_sync_check.toggled.connect(func(_on): GameStore.toggle_pomodoro_room_sync())
 	v.add_child(_focus_sync_check)
+
+	# Hôm nay và môn đang học
+	var day_row := HBoxContainer.new()
+	day_row.add_theme_constant_override("separation", 6)
+	v.add_child(day_row)
+	_today_label = _lbl("", 12, COL_TEXT)
+	_today_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_today_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	day_row.add_child(_today_label)
+	_cam_icon = _make_icon(PixelIcons.get_icon("camera", COL_SAGE_GLOW), 16)
+	_cam_icon.tooltip_text = "Webcam đang mở"
+	_cam_icon.mouse_filter = Control.MOUSE_FILTER_STOP
+	day_row.add_child(_cam_icon)
+	day_row.add_child(_make_icon(PixelIcons.get_icon("fire", COL_AMBER_GLOW), 14))
+	_streak_label = _num_lbl("", 12, COL_TEXT_GOLD)
+	day_row.add_child(_streak_label)
+	_today_bar = ProgressBar.new()
+	_today_bar.custom_minimum_size = Vector2(0, 6)
+	_today_bar.show_percentage = false
+	_today_bar.add_theme_stylebox_override("background", _px_box(Color("#150e0b"), 2, Color.TRANSPARENT, 0, 0, 0, 0, 0))
+	_today_bar.add_theme_stylebox_override("fill", _px_box(COL_SAGE, 2, Color.TRANSPARENT, 0, 0, 0, 0, 0))
+	v.add_child(_today_bar)
+	var subj_row := HBoxContainer.new()
+	subj_row.add_theme_constant_override("separation", 6)
+	v.add_child(subj_row)
+	_subject_input = _input_box("Đang học môn gì?", 24)
+	_subject_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_subject_input.text_submitted.connect(func(_t): _subject_input.release_focus())
+	_subject_input.focus_exited.connect(func(): StudyStore.set_subject(_subject_input.text))
+	subj_row.add_child(_subject_input)
+	_subject_menu = PopupMenu.new()
+	_subject_menu.index_pressed.connect(func(i: int): StudyStore.set_subject(_subject_menu.get_item_text(i)))
+	add_child(_subject_menu)
+	var subj_b := _icon_btn(PixelIcons.get_icon("book", COL_TEXT_GOLD), "Môn đã học gần đây", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 34, 16)
+	subj_b.pressed.connect(func():
+		_subject_menu.clear()
+		for name in StudyStore.recent_subjects():
+			_subject_menu.add_item(name)
+		if _subject_menu.item_count == 0:
+			GameStore.show_toast("Các môn bạn đã học sẽ hiện ở đây")
+			return
+		_subject_menu.position = Vector2i(subj_b.get_screen_position()) + Vector2i(0, int(subj_b.size.y) + 4)
+		_subject_menu.popup()
+	)
+	subj_row.add_child(subj_b)
 
 	v.add_child(_make_divider(false))
 
@@ -1613,7 +1681,7 @@ func _build_audio_mixer() -> void:
 func _build_dock_tiles() -> void:
 	_dock_tiles = _hud_group(_bottom_right, HUD_DOCK_HEIGHT)
 	(_dock_tiles.get_parent() as Control).custom_minimum_size.x = HUD_SIDE_WIDTH
-	_profile_tile = _tile("Nhân vật", null, "Đổi ngoại hình, tên, màu thẻ tên", func(): GameStore.set_show_profile_modal(true))
+	_profile_tile = _tile("Hồ sơ", null, "Giờ học, streak, xếp hạng, đổi nhân vật", func(): _study.open("me"))
 	_dock_tiles.add_child(_profile_tile)
 	_chat_sit_btn = _tile("Ngồi", null, "Ngồi xuống sàn (G)", func(): GameStore.sit_on_floor())
 	_dock_tiles.add_child(_chat_sit_btn)
@@ -2186,6 +2254,8 @@ func _refresh_all() -> void:
 
 	_refresh_room_modal()
 	_refresh_profile_modal()
+	if scr == "login" and _study.visible:
+		_study.close()
 	_refresh_toast(GameStore.toast_message)
 	_refresh_update_banner()
 	_refresh_server_banner()
@@ -2349,7 +2419,25 @@ func _refresh_game_hud() -> void:
 	_refresh_chat_controls()
 
 
+func _refresh_study() -> void:
+	var st := StudyStore.streak()
+	_lobby_streak.text = "Streak %d ngày" % st["now"]
+	_lobby_streak.visible = int(st["now"]) > 0
+	_streak_label.text = "%d ngày" % st["now"]
+	if not _subject_input.has_focus():
+		_subject_input.text = StudyStore.subject
+	_refresh_today()
+
+
+func _refresh_today() -> void:
+	_today_label.text = "Không thấy bạn, đang ngừng tính giờ" if StudyStore.away else "Hôm nay %d/%d phút" % [StudyStore.today_sec() / 60, StudyStore.goal_min]
+	_today_label.add_theme_color_override("font_color", COL_AMBER_GLOW if StudyStore.away else COL_TEXT)
+	_today_bar.value = clampf(StudyStore.today_sec() / (StudyStore.goal_min * 0.6), 0.0, 100.0)
+	_cam_icon.visible = StudyStore.cam.watching()
+
+
 func _refresh_pomodoro() -> void:
+	_refresh_today()
 	var rem := int(GameStore.pomodoro.get("remainingSec", 25 * 60))
 	var total := maxi(1, int(GameStore.pomodoro.get("totalSec", 25 * 60)))
 	var mins := "%02d" % int(floor(float(rem) / 60.0))
@@ -2359,8 +2447,8 @@ func _refresh_pomodoro() -> void:
 	_top_focus_btn.text = time_str
 	_mini_timer_label.text = time_str
 	_top_progress.value = clampf(float(total - rem) / float(total) * 100.0, 0.0, 100.0)
-	_focus_pomo_count.text = str(GameStore.completed_pomodoros)
-	_focus_pomo_box.visible = GameStore.completed_pomodoros > 0
+	_focus_pomo_count.text = str(StudyStore.today_done())
+	_focus_pomo_box.visible = StudyStore.today_done() > 0
 	_focus_progress.value = clampf(float(total - rem) / float(total) * 100.0, 0.0, 100.0)
 
 	var pmode := str(GameStore.pomodoro.get("mode", "focus"))
@@ -2381,7 +2469,7 @@ func _fit_todo_scroll() -> void:
 	for i in range(mini(rows.size(), 4)):
 		h += (rows[i] as Control).get_combined_minimum_size().y + (6.0 if i > 0 else 0.0)
 	# màn hình thấp thì cuộn sớm hơn để bảng không đè lên ô chat
-	var room_left := _root.size.y - 440.0
+	var room_left := _root.size.y - 570.0
 	_todo_scroll.custom_minimum_size.y = minf(h, maxf(room_left, 70.0))
 	_focus_panel.reset_size.call_deferred()
 
@@ -2693,7 +2781,17 @@ func _refresh_room_modal() -> void:
 		var label_str := str(p.get("name", "Khách"))
 		if pid == GameStore.my_player_id:
 			label_str += " (Bạn)"
-		ph.add_child(_lbl(label_str, 13, COL_TEXT))
+		var card_id := str(p.get("profileId", "")) if p.get("profileId") != null else ""
+		if card_id.is_empty():
+			ph.add_child(_lbl(label_str, 13, COL_TEXT))
+		else:
+			var name_b := _btn(label_str, Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 4, 0, 12, COL_TEXT_GOLD)
+			name_b.tooltip_text = "Xem hồ sơ"
+			name_b.pressed.connect(func():
+				GameStore.set_show_room_modal(false)
+				_study.open_card(card_id)
+			)
+			ph.add_child(name_b)
 		if GameStore.is_host and pid != GameStore.my_player_id:
 			var kick_b := _icon_btn(PixelIcons.get_icon("close", Color("#ffb6ad")), "Mời ra khỏi phòng", Color.TRANSPARENT, Color("#632925"), Color.TRANSPARENT, 20, 11)
 			kick_b.pressed.connect(func(): GameStore.kick_player(pid))

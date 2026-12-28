@@ -1,15 +1,15 @@
 # Spec Delta
 
 ## Purpose
-Ghi lại thời gian học đã được xác nhận của mỗi người, giữ qua các lần mở app và giữa các máy, làm nguồn cho streak, thống kê và xếp hạng.
+Ghi lại thời gian học của mỗi người, giữ qua các lần mở app và giữa các máy, làm nguồn cho streak, thống kê và xếp hạng.
 
 ## ADDED Requirements
 
 ### Requirement: Ghi phiên học
-Hệ thống SHALL ghi số giây đã được xác nhận có mặt khi đồng hồ Focus chạy, cùng ngày địa phương, giờ bắt đầu, nhãn môn, cách xác nhận và việc phiên có hoàn thành hay không. Phiên bỏ dở SHALL được ghi nếu có ít nhất 60 giây; thời gian nghỉ SHALL không được tính.
+Hệ thống SHALL ghi số giây đồng hồ Focus chạy khi người dùng có mặt trong phiên, cùng ngày địa phương, giờ bắt đầu, nhãn môn, việc có dùng webcam và việc phiên có hoàn thành hay không. Phiên bỏ dở SHALL được ghi nếu có ít nhất 60 giây; thời gian nghỉ SHALL không được tính.
 
 #### Scenario: Bỏ dở giữa chừng
-- **WHEN** người dùng đặt lại đồng hồ sau 12 phút Focus có mặt
+- **WHEN** người dùng đặt lại đồng hồ sau 12 phút Focus
 - **THEN** 12 phút được cộng vào hôm nay và số phiên hoàn thành không đổi
 
 #### Scenario: Học qua nửa đêm
@@ -50,7 +50,7 @@ Lịch sử của người đăng nhập Google SHALL được gửi lên server
 - **THEN** lịch sử của hai người không trộn vào nhau
 
 ### Requirement: Server từ chối phiên bất hợp lý
-Server SHALL chỉ nhận phiên từ token hợp lệ và SHALL từ chối phiên dài quá 2 giờ, kết thúc ở tương lai, cũ quá 30 ngày, hoặc chồng quá 60 giây lên phiên khác của cùng người.
+Server SHALL chỉ nhận phiên từ token hợp lệ và SHALL từ chối phiên dài quá 2 giờ, kết thúc ở tương lai, cũ quá 30 ngày, hoặc chồng giờ lên phiên khác của cùng người.
 
 #### Scenario: Chạy hai máy cùng lúc
 - **WHEN** hai máy cùng tài khoản gửi hai phiên trùng khung giờ

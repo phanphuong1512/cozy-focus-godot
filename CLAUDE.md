@@ -14,7 +14,8 @@ godot --headless --path . --quit-after 120        # boot thử: không được 
 uv run tools/graphify_gd.py                       # dựng lại đồ thị code (~4 giây)
 openspec validate --all --strict
 cd server && npm ci && npm test                 # backend (~3 giây)
-cd server && npm start                            # chạy local cổng 3001, phòng chỉ ở trong bộ nhớ
+cd server && npm start                            # chạy local cổng 3001, dữ liệu chỉ ở trong bộ nhớ (PGlite)
+godot --headless --path . --script tools/check_study.gd   # giờ học, streak, webcam; thêm SERVER=http://127.0.0.1:3001 để kiểm đồng bộ (server chạy với SESSION_SECRET=check)
 ```
 
 Đừng dùng `--check-only --script`: nó không nạp autoload nên báo lỗi giả "Identifier not found: GameStore".
@@ -25,7 +26,8 @@ cd server && npm start                            # chạy local cổng 3001, ph
 - `scripts/game_store.gd` (autoload): toàn bộ state, client Socket.IO viết tay, lưu `user://`, đăng nhập, Pomodoro, auto-update.
 - `scripts/game_data.gd` (autoload): `CATALOG_ITEMS`, tạo layout từ mẫu, phép đổi tọa độ `grid_to_screen`/`screen_to_grid`, footprint, cache texture.
 - `scripts/isometric_room.gd`: vẽ phòng, input, di chuyển, đặt đồ. `scripts/ui_manager.gd`: toàn bộ UI.
-- `server/`: `rooms.js` (phòng, quyền, event), `validate.js` (kiểm tra mọi dữ liệu client gửi), `auth.js` (Google), `store.js` (Postgres).
+- `scripts/study_store.gd` (autoload): lịch sử học, streak, cấp độ, đồng bộ, xếp hạng. `scripts/study_panel.gd`: bảng Học tập (Hồ sơ, Thống kê, Xếp hạng). `face_cam.gd`, `face_finder.gd`: webcam tùy chọn.
+- `server/`: `rooms.js` (phòng, quyền, event), `validate.js` (kiểm tra mọi dữ liệu client gửi), `auth.js` (Google), `store.js` (Postgres), `study.js` (API giờ học, hồ sơ, xếp hạng).
 - `avatar_renderer.gd`, `pixel_icons.gd`, `sound_engine.gd` (autoload): ghép avatar, icon pixel, âm thanh (`play_sfx(tên)`, bảng tên ở hằng `SFX`).
 
 Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa state, lưu file, `emit_socket` → phát signal → UI và phòng vẽ lại. UI và phòng không tự sửa state.
@@ -40,6 +42,8 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Dữ liệu từ server là JSON: số về dạng float, khóa có thể thiếu, nên đọc bằng `.get()` rồi ép kiểu như code hiện có.
 - Ba layout mẫu (`default`, `personal`, `mansion`) do `tools/build_layouts.py` ghi ra `server/layouts.json` và `data/layouts.json` (hai file giống nhau; bản sau dùng khi ngoại tuyến hoặc lúc reset). Sửa script, đừng sửa JSON.
 - Phòng chung `GENERAL` luôn là mẫu `mansion`: `locked` (không ai sửa được, server không lưu), nhiều độ cao theo `zones`. Mỗi ô chỉ có một độ cao. `zones` phải xếp từ sau ra trước vì thứ tự là độ sâu (`RANK`); script tự báo lỗi nếu sai. Độ cao lấy qua `_height_at`, chọn ô qua `_pick_ground`, tìm đường qua `_walk_to`. Phòng không có `zones` vẽ phẳng như cũ.
+- Giờ học chỉ ghi qua `StudyStore.tick/finish/close/follow`; chỗ nào đổi `pomodoro` trong `game_store.gd` phải gọi hàm tương ứng. `STREAK_SEC` ở `study_store.gd` và `server/store.js` phải bằng nhau. Mã Google (`uid`), môn học và lịch từng ngày không bao giờ ra khỏi server cho người khác: chỉ gửi qua `publicCard()` trong `server/study.js`.
+- Webcam không bắt buộc và mọi lỗi webcam đều phải tính giờ như bình thường. Ảnh chỉ ở trong bộ nhớ. Godot 4.7.2 chưa đọc được webcam trên Windows (`FaceCam.supported()`).
 - Sửa layout phải đủ các bước như `place_or_update_item`: kiểm `can_build()`, lưu file, `emit_socket`, `layout_changed`, `state_changed`.
 - Phòng chỉ dựng lại khi `_compute_layout_signature()` đổi. Thêm thuộc tính ảnh hưởng hình vẽ thì phải thêm vào đó.
 - `state_changed` làm mới gần như toàn bộ UI. Đừng phát mỗi frame.

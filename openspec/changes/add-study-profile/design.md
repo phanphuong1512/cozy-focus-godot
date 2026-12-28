@@ -17,7 +17,7 @@
 ## Decisions
 
 ### 1. Lưu từng phiên, không lưu tổng ngày
-Mỗi phiên có `id` ngẫu nhiên do client sinh, nên gửi lại hay gộp nhiều máy đều không cộng đôi. Lưu tổng theo ngày thì gọn hơn nhưng không gộp được hai máy. Trường: `id, day, hour, sec, done, subject, source, endedAt`.
+Mỗi phiên có `id` ngẫu nhiên do client sinh, nên gửi lại hay gộp nhiều máy đều không cộng đôi. Lưu tổng theo ngày thì gọn hơn nhưng không gộp được hai máy. Trường: `id, day, hour, sec, done, subject, cam, endedAt`.
 
 Phiên mở khi Focus bắt đầu chạy và đóng khi hết giờ, đặt lại, đổi chế độ, bị `pomodoro:updated` hoặc `room:init` thay bằng trạng thái khác, đăng xuất hoặc thoát. Tạm dừng không đóng phiên. Qua nửa đêm thì cắt làm hai; đoạn sau nhớ số giây của đoạn trước để xét mốc 80%.
 
@@ -57,15 +57,15 @@ Pico là bộ cây quyết định nhỏ (file 234 KB, giấy phép MIT). Bản 
 
 Quét mỗi 3 giây trên luồng phụ nên không giật hình. Mới thử trên một ảnh, nên ngưỡng phải chỉnh lại bằng webcam thật ở nhiều góc và ánh sáng. OpenCV hoặc ONNX chính xác hơn nhưng nặng hàng chục MB và phải dựng riêng cho từng hệ.
 
-Trạng thái có mặt: thấy mặt, hoặc trong 5 phút sau lần thấy cuối còn chuyển động quanh chỗ đó. Quá 60 giây không có dấu hiệu nào thì vắng và trừ lại phần chờ. Phần này là hàm thuần nhận (thời điểm, có mặt, có chuyển động) để kiểm được không cần webcam.
+Trạng thái có mặt: thấy mặt, hoặc trong 5 phút sau lần thấy cuối còn chuyển động quanh chỗ đó. Quá 60 giây không có dấu hiệu nào thì vắng và trừ lại phần chờ.
 
 ### 7. Đọc webcam
-macOS dùng `CameraServer` có sẵn, thêm quyền Camera và câu giải thích vào preset. Windows dùng `godot-cameraserver-extension` (MIT, hỗ trợ Godot 4.7+, Media Foundation), ghim đúng phiên bản và mã băm. DLL được gói trong `.exe` rồi chép ra `user://` và nạp bằng `GDExtensionManager.load_extension` lúc cần, vì updater chỉ thay `.exe`. Tải hay nạp lỗi thì coi như không mở được webcam và chuyển sang điểm danh.
+Webcam tùy chọn và tắt sẵn: giờ học dựa trên tự giác, vì có máy không có webcam hoặc webcam lỗi. Mọi lỗi webcam đều quay về tính giờ bình thường.
 
-**Bước này là rủi ro lớn nhất và phải thử trên máy thật trước khi làm phần còn lại của webcam.** Nếu không nạp được từ `user://`, phương án hai là bộ cài và updater mang theo DLL.
+macOS dùng `CameraServer` có sẵn, thêm quyền Camera và câu giải thích vào preset. Windows chưa có webcam trong Godot 4.7.2 nên nút bật ghi rõ chưa hỗ trợ. Muốn có thì dùng `godot-cameraserver-extension` (MIT, Media Foundation): gói DLL trong `.exe`, chép ra `user://` rồi nạp bằng `GDExtensionManager.load_extension`, vì updater chỉ thay `.exe`. Phải thử trên máy Windows thật trước khi phát hành phần này.
 
 ### 8. Giao diện
-Dựng trong `scripts/study_panel.gd`, dùng lại các hàm nút, thẻ và màu của `ui_manager.gd`. Một bảng ba thẻ thay vì ba cửa sổ. Biểu đồ vẽ bằng `_draw`, một màu hổ phách theo độ đậm. Bảng "Nhân vật" cũ giữ nguyên, mở từ hồ sơ. Trong phòng, thêm một ô ở thanh dưới phải và dòng "Hôm nay 50/100 phút" trong bảng Pomodoro. Chế độ mini chỉ có dấu webcam và câu điểm danh.
+Dựng trong `scripts/study_panel.gd`, dùng lại các hàm nút, thẻ và màu của `ui_manager.gd`. Một bảng ba thẻ thay vì ba cửa sổ. Biểu đồ vẽ bằng `_draw`, một màu hổ phách theo độ đậm. Bảng "Nhân vật" cũ giữ nguyên, mở từ hồ sơ. Trong phòng, ô "Nhân vật" ở thanh dưới đổi thành "Hồ sơ" (thanh đã đủ năm ô), trong hồ sơ có nút đổi nhân vật; bảng Pomodoro thêm dòng "Hôm nay 50/100 phút" và ô chọn môn.
 
 ### 9. Có nên phát hành bản web?
 **Chưa nên làm bản chính; có thể làm bản dùng thử sau.** Không phải viết lại bằng Three.js: xuất thử từ mã hiện tại không sửa dòng nào, màn đăng nhập hiện đúng trong Chromium sau 3,3 giây (chạy trên máy cục bộ).
@@ -80,11 +80,11 @@ Hướng hợp lý là một trang dùng thử: vào phòng chung với tư các
 
 ## Risks / Trade-offs
 
-- [Webcam Windows không chạy hoặc bị phần mềm diệt virus chặn] → thử trước ở nhóm 1; luôn lùi về điểm danh.
-- [App macOS ký tạm nên hệ điều hành có thể hỏi lại quyền Camera sau mỗi bản cập nhật] → kiểm ở nhóm 1; muốn hết hẳn cần tài khoản Apple Developer.
+- [Webcam Windows chưa có] → nút bật ghi rõ, giờ học không bị ảnh hưởng.
+- [App macOS ký tạm nên hệ điều hành có thể hỏi lại quyền Camera sau mỗi bản cập nhật] → kiểm trên máy Mac thật; muốn hết hẳn cần tài khoản Apple Developer.
 - [Đưa ảnh chụp trước webcam vẫn lừa được] → chấp nhận; không quảng cáo là chống gian lận.
-- [Người có webcam rút ra để dùng điểm danh] → chấp nhận; bảng xếp hạng chỉ đánh dấu.
-- [Nhận mặt kém hơn với khẩu trang, góc nghiêng, ánh sáng yếu hoặc một số màu da] → thử với nhiều người, có 60 giây chờ và luật chuyển động; có nút "Vẫn ở đây" chuyển phiên đó sang điểm danh.
+- [Bật đồng hồ rồi bỏ đi vẫn được tính nếu không bật webcam] → chủ ý, dựa trên tự giác.
+- [Nhận mặt kém hơn với khẩu trang, góc nghiêng, ánh sáng yếu hoặc một số màu da] → thử với nhiều người, có 60 giây chờ và luật chuyển động; tắt webcam là tính tiếp ngay.
 - [Đồng hồ máy sai làm phiên bị từ chối] → giữ phiên trên máy, báo cần chỉnh giờ.
 - [Dữ liệu phiên lớn dần] → khoảng 100 byte mỗi phiên; chỉ mục theo `(uid, day)` và `(day)`.
 
