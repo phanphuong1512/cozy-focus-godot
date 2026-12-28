@@ -25,6 +25,7 @@ const MIXER_FILE: String = "user://cozy_audio_mixer.json"
 const ZOOM_PREFS_FILE: String = "user://cozy_room_zoom_prefs.json"
 const GITHUB_REPO: String = "phanphuong1512/cozy-focus-godot"
 const LATEST_MANIFEST_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest/download/latest.json"
+const MAX_GAP_SEC: int = 60
 const GITHUB_RELEASE_PAGE_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest"
 
 # Auth state
@@ -107,7 +108,8 @@ var _reconnect_timer: float = 0.0
 var _should_connect: bool = false
 var _last_position_emit_ms: int = 0
 var _toast_timer: Timer
-var _pomodoro_timer: Timer
+var _clock_ms: int = 0 # giờ hệ thống mà đồng hồ Pomodoro đã đếm tới; 0 là đang dừng
+var on_web: bool = OS.has_feature("web") # bản chơi thử: không ghim, mini, webcam, cập nhật, đăng nhập Google
 
 var _oauth_state: String = ""
 var _oauth_started_ms: int = 0
@@ -262,12 +264,6 @@ func _setup_timers_and_http() -> void:
 	)
 	add_child(_toast_timer)
 
-	_pomodoro_timer = Timer.new()
-	_pomodoro_timer.wait_time = 1.0
-	_pomodoro_timer.autostart = true
-	_pomodoro_timer.timeout.connect(tick_pomodoro)
-	add_child(_pomodoro_timer)
-
 	_google_login = GoogleLogin.new()
 	_google_login.finished.connect(_on_google_login_finished)
 	add_child(_google_login)
@@ -315,6 +311,7 @@ func _setup_timers_and_http() -> void:
 
 
 func _process(delta: float) -> void:
+	_run_clock()
 	if update_downloading and _update_download_http != null:
 		var total_bytes := _update_download_http.get_body_size()
 		if total_bytes > 0:
@@ -1521,11 +1518,30 @@ func toggle_pomodoro_room_sync() -> void:
 	state_changed.emit()
 
 
-func tick_pomodoro() -> void:
+## Đếm theo giờ hệ thống: Timer của Godot trôi chậm khi ít khung hình (tab ẩn, máy yếu) và đứng khi máy ngủ.
+func _run_clock() -> void:
+	if not bool(pomodoro.get("isRunning", false)):
+		_clock_ms = 0
+		return
+	var now := now_ms()
+	if _clock_ms == 0 or now < _clock_ms: # vừa bấm chạy, hoặc giờ máy bị chỉnh lùi
+		_clock_ms = now
+	var gap := (now - _clock_ms) / 1000
+	_clock_ms += gap * 1000
+	if gap > MAX_GAP_SEC: # máy vừa ngủ dậy: đồng hồ trôi đủ nhưng không biết có ai ngồi học không
+		pomodoro["remainingSec"] = maxi(1, int(pomodoro.get("remainingSec", 0)) - gap + 1)
+		tick_pomodoro(false)
+		return
+	for i in gap:
+		tick_pomodoro()
+
+
+## studied: giây này có được cộng vào giờ học không.
+func tick_pomodoro(studied: bool = true) -> void:
 	if not bool(pomodoro.get("isRunning", false)):
 		return
 	var rem := int(pomodoro.get("remainingSec", 0))
-	var news := StudyStore.tick() if str(pomodoro.get("mode", "focus")) == "focus" else ""
+	var news := StudyStore.tick() if studied and str(pomodoro.get("mode", "focus")) == "focus" else ""
 	if rem <= 1:
 		SoundEngine.play_sfx("timer_end")
 		var cur_mode := str(pomodoro.get("mode", "focus"))
@@ -1675,7 +1691,7 @@ func toggle_fullscreen() -> void:
 		return
 	var cur_mode := DisplayServer.window_get_mode()
 	if cur_mode == DisplayServer.WINDOW_MODE_FULLSCREEN or cur_mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if on_web else DisplayServer.WINDOW_MODE_MAXIMIZED)
 		is_fullscreen = false
 	else:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -1714,7 +1730,7 @@ func toggle_mini_mode() -> void:
 # ===================================================================
 
 func check_for_updates() -> void:
-	if DisplayServer.get_name() == "headless" or OS.has_feature("web"):
+	if DisplayServer.get_name() == "headless" or on_web:
 		return
 	if _update_checking or update_downloading or _update_check_http == null:
 		return

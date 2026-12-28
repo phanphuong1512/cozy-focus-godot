@@ -301,3 +301,15 @@ test('leaderboard: weeks start on Monday, Vietnam time', () => {
   assert.deepEqual(boardStart('week', Date.parse('2026-12-27T17:00:00Z')), { today: '2026-12-28', since: '2026-12-28' });
   assert.equal(boardStart('month', Date.parse('2026-12-31T17:00:00Z')).since, '2027-01-01');
 });
+
+test('only the official web page may read the API from a browser', async () => {
+  const ask = (origin, method = 'GET') => fetch(`${base}/api/leaderboard`, { method, headers: { Origin: origin } });
+  const web = 'https://phanphuong1512.github.io';
+  const ok = await ask(web);
+  assert.deepEqual([ok.status, ok.headers.get('access-control-allow-origin')], [200, web]);
+  const pre = await ask(web, 'OPTIONS');
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('access-control-allow-headers'), /Content-Type/);
+  assert.equal((await ask('https://evil.example')).headers.get('access-control-allow-origin'), null);
+  assert.equal((await ask('https://evil.example', 'OPTIONS')).status, 404);
+});

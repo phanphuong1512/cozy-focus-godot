@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskmates: phòng học chung</title>
+<meta name="description" content="Chơi thử Deskmates ngay trên trình duyệt: ngồi học cùng mọi người trong một căn phòng nhỏ, chung một đồng hồ Pomodoro.">
+<style>
+html,body{margin:0;height:100%;background:#1b130f;color:#f7ebd9;font:17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+#canvas{display:block;touch-action:none}
+#canvas:focus{outline:none}
+#cover{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#1b130f}
+#cover img{width:112px;height:112px}
+h1{margin:0;font-size:32px}
+p{margin:0;max-width:34em;color:#cfb89e}
+progress{width:min(320px,80vw);height:10px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#3a2a20}
+progress::-webkit-progress-bar{background:#3a2a20}
+progress::-webkit-progress-value{background:#d9843b}
+progress::-moz-progress-bar{background:#d9843b}
+a{padding:10px 24px;font-weight:700;color:#f7ebd9;background:#5b4334;border-bottom:3px solid #35251b;border-radius:6px;text-decoration:none}
+a:hover{background:#6c5140}
+a:focus-visible{outline:3px solid #f4c274;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+<script>
+// Godot chỉ chạy khi trình duyệt vẽ, mà tab ẩn thì không vẽ: sau vài giây máy chủ tưởng người chơi đã rời phòng.
+// Đồng hồ trong worker không bị dừng, nên lúc tab ẩn nó gõ nhịp thay. Đồng hồ Pomodoro tự bù theo giờ thật (GameStore._run_clock).
+(() => {
+  const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+  const waiting = new Map();
+  let last = 0;
+  window.requestAnimationFrame = (fn) => {
+    const id = ++last;
+    waiting.set(id, { fn, native: raf((t) => { if (waiting.delete(id)) fn(t); }) });
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    const w = waiting.get(id);
+    if (w) { caf(w.native); waiting.delete(id); }
+  };
+  const beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 250)'], { type: 'text/javascript' })));
+  beat.onmessage = () => {
+    if (!document.hidden) return;
+    const due = [...waiting.values()];
+    waiting.clear();
+    for (const w of due) { caf(w.native); w.fn(performance.now()); }
+  };
+})();
+</script>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<main id="cover">
+  <img src="logo.png" alt="">
+  <h1>Deskmates</h1>
+  <p id="note" role="status">Đang tải phòng học, lần đầu khoảng 25 MB.</p>
+  <progress id="bar" aria-label="Tiến độ tải"></progress>
+  <a href="https://github.com/phanphuong1512/cozy-focus-godot/releases/latest" target="_blank" rel="noopener">Tải bản cài cho Windows, macOS</a>
+</main>
+<noscript>Trang này cần JavaScript.</noscript>
+<script src="$GODOT_URL"></script>
+<script>
+const cover = document.getElementById('cover'), note = document.getElementById('note'), bar = document.getElementById('bar');
+const stop = (text) => { note.textContent = text; bar.hidden = true; };
+const phone = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+if (phone) stop('Bản chơi thử cần chuột và bàn phím. Hãy mở trang này trên máy tính.');
+else if (Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED }).length) stop('Trình duyệt này chưa chạy được game (cần WebGL 2). Hãy thử Chrome, Edge, Firefox bản mới, hoặc tải bản cài.');
+else new Engine($GODOT_CONFIG).startGame({
+  onProgress: (now, total) => { if (total > 0) { bar.max = total; bar.value = now; } },
+}).then(() => cover.remove(), (err) => {
+  console.error(err);
+  stop('Chưa tải được game. Kiểm tra mạng rồi tải lại trang.');
+});
+</script>
+</body>
+</html>

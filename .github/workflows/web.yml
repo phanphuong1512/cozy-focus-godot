@@ -1,0 +1,78 @@
+name: Web trial on GitHub Pages
+
+# Tách khỏi release.yml: bản web hỏng không chặn bản cài.
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
+      - "CLAUDE.md"
+      - "openspec/**"
+      - "tools/**"
+      - "server/**"
+      - "render.yaml"
+      - ".agents/**"
+      - ".claude/**"
+      - ".gitignore"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  web:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      !(contains(github.event.head_commit.message, '[skip release]') || contains(github.event.head_commit.message, '[no-release]'))
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TAG: "4.7.2-stable"
+      TEMPLATES: "4.7.2.stable"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: .ci-godot
+          key: godot-${{ env.TAG }}-web-v1
+
+      - name: Install Godot
+        run: |
+          mkdir -p .ci-godot
+          cd .ci-godot
+          BASE="https://github.com/godotengine/godot/releases/download/${TAG}"
+          if [ ! -f templates/web_nothreads_release.zip ]; then
+            curl -fSL "$BASE/Godot_v${TAG}_linux.x86_64.zip" -o godot.zip
+            curl -fSL "$BASE/Godot_v${TAG}_export_templates.tpz" -o templates.zip
+            unzip -qo godot.zip
+            unzip -qo templates.zip "templates/web_nothreads_*" templates/version.txt
+            rm godot.zip templates.zip
+          fi
+          mkdir -p "$HOME/.local/share/godot/export_templates/${TEMPLATES}"
+          cp templates/* "$HOME/.local/share/godot/export_templates/${TEMPLATES}/"
+          echo "GODOT_BIN=$PWD/Godot_v${TAG}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          VERSION="$(sed -nE 's/^config\/version="([0-9]+\.[0-9]+).*/\1/p' project.godot)-web.${GITHUB_RUN_NUMBER}"
+          sed -i -E "s/^config\/version=\"[^\"]*\"/config\/version=\"${VERSION}\"/" project.godot
+          "$GODOT_BIN" --headless --path . --import
+          web/build.sh "$VERSION"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

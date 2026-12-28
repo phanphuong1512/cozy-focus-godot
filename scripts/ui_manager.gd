@@ -773,12 +773,24 @@ func _build_login_screen() -> void:
 	_focusable(cancel_g)
 	guest_btns.add_child(cancel_g)
 
+	if GameStore.on_web:
+		vbox.add_child(_download_btn())
+		vbox.add_child(_lbl("Đây là bản chơi thử trên trình duyệt. Bản cài đăng nhập được Google để giữ giờ học và phòng của bạn.", 12, COL_TEXT_SUB, true))
 	vbox.add_child(_lbl("Phiên bản %s" % GameStore.app_version, 11, COL_TEXT_MUTED))
 
 
 # ===================================================================
 # 2. LOBBY SCREEN
 # ===================================================================
+
+## Chỉ có trên bản web.
+func _download_btn() -> Button:
+	var b := _btn("Tải bản cài", COL_BTN_WARM, COL_BTN_WARM_HOV, 5, Color.TRANSPARENT, 0, 16, 9, 14, COL_TEXT)
+	b.tooltip_text = "Miễn phí cho Windows và macOS"
+	b.pressed.connect(func(): OS.shell_open(GameStore.GITHUB_RELEASE_PAGE_URL))
+	_focusable(b)
+	return b
+
 
 func _build_lobby_screen() -> void:
 	_lobby_root = Control.new()
@@ -921,6 +933,8 @@ func _build_lobby_screen() -> void:
 	foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	j_row.add_child(foot)
+	if GameStore.on_web:
+		j_row.add_child(_download_btn())
 
 
 ## Thẻ phòng: tranh tràn viền ở trên, chữ ở dưới. Bấm đâu trên thẻ cũng vào phòng. Trả về cột chứa chữ.
@@ -1097,9 +1111,11 @@ func _build_topbar() -> void:
 
 	_top_pin_btn = _icon_btn(PixelIcons.get_icon("pin", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	_top_pin_btn.pressed.connect(func(): GameStore.toggle_always_on_top())
+	_top_pin_btn.visible = not GameStore.on_web
 	win.add_child(_top_pin_btn)
 	var mini_btn := _icon_btn(PixelIcons.get_icon("mini", COL_TEXT_SUB), "Thu thành cửa sổ mini", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	mini_btn.pressed.connect(func(): GameStore.toggle_mini_mode())
+	mini_btn.visible = not GameStore.on_web
 	win.add_child(mini_btn)
 	_top_full_btn = _icon_btn(PixelIcons.get_icon("fullscreen", COL_TEXT_SUB), "Toàn màn hình (F11)", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	_top_full_btn.pressed.connect(func(): GameStore.toggle_fullscreen())
@@ -2323,7 +2339,7 @@ func _refresh_login() -> void:
 	else:
 		_login_error_box.visible = false
 
-	_login_google_btn.visible = not GameStore.is_waiting_google
+	_login_google_btn.visible = not GameStore.is_waiting_google and not GameStore.on_web
 	_login_waiting_box.visible = GameStore.is_waiting_google
 	_login_guest_btn.visible = not _show_guest_input
 	_login_guest_form.visible = _show_guest_input

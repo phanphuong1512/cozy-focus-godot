@@ -217,10 +217,11 @@ func _render_me() -> void:
 	if not StudyStore.signed_in():
 		var box := _panel(_body)
 		var r := _row(box, 12)
-		var l: Label = ui._lbl("Bạn đang là khách nên giờ học chỉ nằm trên máy này. Đăng nhập Google để giữ khi đổi máy và lên bảng xếp hạng.", 13, ui.COL_TEXT_SUB, true)
+		var l: Label = ui._lbl("Giờ học chỉ nằm trong trình duyệt này và có thể bị xóa cùng dữ liệu duyệt web. Bản cài đăng nhập được Google để giữ lâu dài."
+			if GameStore.on_web else "Bạn đang là khách nên giờ học chỉ nằm trên máy này. Đăng nhập Google để giữ khi đổi máy và lên bảng xếp hạng.", 13, ui.COL_TEXT_SUB, true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
-		_button(r, "Đăng nhập", func(): close(); GameStore.logout())
+		_login_button(r)
 	elif StudyStore.guest_sec() > 0:
 		var r := _row(_panel(_body), 12)
 		var l: Label = ui._lbl("Máy này còn %s học lúc bạn làm khách." % hm(StudyStore.guest_sec()), 13, ui.COL_TEXT_SUB, true)
@@ -347,14 +348,15 @@ func _render_settings() -> void:
 		pub.toggled.connect(StudyStore.set_public)
 		v.add_child(pub)
 		v.add_child(ui._lbl("Mọi người sẽ thấy tên, nhân vật, lời giới thiệu, tổng giờ, streak và huy hiệu của bạn. Môn học và lịch học từng ngày luôn riêng tư.", 12, ui.COL_TEXT_MUTED, true))
-	var cam: CheckButton = ui._toggle_row("Dùng webcam để tự giác hơn", "")
-	cam.set_pressed_no_signal(StudyStore.use_cam)
-	cam.disabled = not FaceCam.supported()
-	cam.toggled.connect(StudyStore.set_use_cam)
-	v.add_child(cam)
-	v.add_child(ui._lbl(
-		"Không bắt buộc. Khi bật, webcam mở lúc đồng hồ Học đang chạy; rời bàn quá một phút thì giờ ngừng được tính. Hình ảnh chỉ xử lý trên máy, không lưu, không gửi đi."
-		if FaceCam.supported() else "Bản Windows chưa hỗ trợ webcam. Giờ học của bạn vẫn được tính bình thường.", 12, ui.COL_TEXT_MUTED, true))
+	if not GameStore.on_web:
+		var cam: CheckButton = ui._toggle_row("Dùng webcam để tự giác hơn", "")
+		cam.set_pressed_no_signal(StudyStore.use_cam)
+		cam.disabled = not FaceCam.supported()
+		cam.toggled.connect(StudyStore.set_use_cam)
+		v.add_child(cam)
+		v.add_child(ui._lbl(
+			"Không bắt buộc. Khi bật, webcam mở lúc đồng hồ Học đang chạy; rời bàn quá một phút thì giờ ngừng được tính. Hình ảnh chỉ xử lý trên máy, không lưu, không gửi đi."
+			if FaceCam.supported() else "Bản Windows chưa hỗ trợ webcam. Giờ học của bạn vẫn được tính bình thường.", 12, ui.COL_TEXT_MUTED, true))
 	var r := _row(v, 10)
 	var del: Button = ui._btn("Bấm lần nữa để xóa hết" if _confirm_delete else "Xóa dữ liệu học", ui.COL_DANGER if _confirm_delete else ui.COL_BTN_WARM, ui.COL_DANGER_HOVER, 4, Color.TRANSPARENT, 0, 14, 7, 12, ui.COL_TEXT)
 	del.pressed.connect(_on_delete)
@@ -509,10 +511,10 @@ func _render_board() -> void:
 
 	if not StudyStore.signed_in():
 		var r := _row(_panel(_foot), 12)
-		var l: Label = ui._lbl("Đăng nhập Google để có tên trên bảng.", 13, ui.COL_TEXT_SUB, true)
+		var l: Label = ui._lbl("Tải bản cài và đăng nhập Google để có tên trên bảng." if GameStore.on_web else "Đăng nhập Google để có tên trên bảng.", 13, ui.COL_TEXT_SUB, true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
-		_button(r, "Đăng nhập", func(): close(); GameStore.logout())
+		_login_button(r)
 	elif not StudyStore.is_public:
 		var r := _row(_panel(_foot), 12)
 		var l: Label = ui._lbl("Bạn chưa tham gia. Khi tham gia, mọi người thấy tên, nhân vật, lời giới thiệu, tổng giờ, streak và huy hiệu của bạn.", 13, ui.COL_TEXT_SUB, true)
@@ -630,6 +632,13 @@ func _button(parent: Node, text: String, on_press: Callable) -> void:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(on_press)
 	parent.add_child(b)
+
+
+func _login_button(parent: Node) -> void:
+	if GameStore.on_web:
+		parent.add_child(ui._download_btn())
+	else:
+		_button(parent, "Đăng nhập", func(): close(); GameStore.logout())
 
 
 func _tile(parent: Node, label: String, value: String, icon: String = "", note: String = "") -> void:

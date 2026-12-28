@@ -13,6 +13,7 @@ godot --headless --path . --import                # lần đầu hoặc khi thê
 godot --headless --path . --quit-after 120        # boot thử: không được có SCRIPT ERROR
 uv run tools/graphify_gd.py                       # dựng lại đồ thị code (~4 giây)
 openspec validate --all --strict
+web/build.sh thu && python3 -m http.server -d build/web  # bản web; chạy server với WEB_ORIGIN=http://127.0.0.1:8000
 cd server && npm ci && npm test                 # backend (~3 giây)
 cd server && npm start                            # chạy local cổng 3001, dữ liệu chỉ ở trong bộ nhớ (PGlite)
 godot --headless --path . --script tools/check_study.gd   # giờ học, streak, webcam; thêm SERVER=http://127.0.0.1:3001 để kiểm đồng bộ (server chạy với SESSION_SECRET=check)
@@ -62,6 +63,8 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Bộ cài Windows là `.github/windows/installer.nsi` (NSIS, thử bằng `wine`), chỉ gói file `_windows_x64.exe`; `latest.json` vẫn phải trỏ tới `_windows_x64.exe` vì app tự thay file, không chạy bộ cài. Cài cho riêng người dùng để thư mục ghi được.
 - File `.dmg` do `.github/macos/make_dmg.sh` gói từ `.app.zip` (dmgbuild; bản 1.6.5 không hiện nền trên macOS 15, giữ 2.0.0). Nền và ảnh bên bộ cài Windows do `tools/build_installer_art.py` vẽ; vị trí hai icon nằm ở cả script đó lẫn `dmg_settings.py`. Tên hiện dưới icon trên Mac do `set_name.sh` ghi vào app rồi ký lại. Đừng đổi tên `cozy-focus-room.app`: người dùng kéo vào Applications phải đè được bản cũ.
 - Cập nhật trên Windows thay file bằng `_swap_windows_exe` (đổi tên `.exe` đang chạy rồi chép bản mới vào). Người dùng bản cũ vẫn chạy updater cũ, nên giữ `_finish_windows_update`: nó sửa ca bản mới bị mở từ `user://updates`.
+- Bản web (`web/`, `web.yml` đăng lên GitHub Pages, tách khỏi `release.yml`) là bản chơi thử cho khách; chỗ nào khác bản cài thì hỏi `GameStore.on_web`. Trình duyệt không vẽ khi tab ẩn, nên `web/shell.html` gõ nhịp thay bằng worker, nếu không server ngắt sau vài giây. Server chỉ cho trang ở `WEB_ORIGIN` đọc API; đổi địa chỉ trang thì đổi theo trong `server/app.js`.
+- Đồng hồ Pomodoro đếm theo giờ hệ thống (`_run_clock`), đừng quay lại `Timer`: Godot chặn delta nên nó trôi chậm khi ít khung hình. Khoảng đứng quá `MAX_GAP_SEC` thì đồng hồ trôi nhưng không cộng giờ học.
 - Preset export gom mọi `*.json`, `*.png`, `*.wav` vào game. Thư mục công cụ chứa các đuôi này cần file `.gdignore`.
 
 ## Quy trình

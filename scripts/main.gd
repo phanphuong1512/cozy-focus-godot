@@ -6,7 +6,7 @@ extends Node2D
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("#1b130f"))
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not GameStore.on_web:
 		if GameStore.is_embedded_display():
 			# Godot 4.7 embedded Game dock can't resize or fullscreen natively;
 			# bump content_scale_factor so UI & pixel art stay legible inside the dock.

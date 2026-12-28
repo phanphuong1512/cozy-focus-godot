@@ -34,7 +34,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	st = root.get_node("StudyStore"); gs = root.get_node("GameStore")
-	gs.set_process(false); gs._pomodoro_timer.stop(); gs._lobby_poll_timer.stop()
+	gs.set_process(false); gs._lobby_poll_timer.stop()
 	var user = gs.user
 	gs.user = {"uid": "guest_x", "isGuest": true}
 	fresh()
@@ -62,6 +62,18 @@ func _init() -> void:
 	ok("giờ nghỉ không tính", st.today_sec(), 1980)
 	study(300); st.finish(1500)
 	ok("vào lúc cuối phiên: ghi giờ, không tính phiên", [st.today_done(), st.today_sec()], [1, 2280])
+
+	# giờ thật: khung hình thưa vẫn đếm đủ, máy ngủ thì đồng hồ trôi mà không cộng giờ học
+	fresh(); at("2026-03-10", "09:00")
+	gs.pomodoro = {"mode": "focus", "isRunning": true, "remainingSec": 1500, "totalSec": 1500, "syncedWithRoom": false}
+	gs._clock_ms = 0; gs._run_clock(); gs._clock_ms -= 30_000; gs._run_clock()
+	ok("đứng 30 giây", [gs.pomodoro["remainingSec"], st.today_sec()], [1470, 30])
+	gs._run_clock(); ok("không đếm hai lần", gs.pomodoro["remainingSec"], 1470)
+	gs._clock_ms -= 600_000; gs._run_clock()
+	ok("máy ngủ 10 phút", [gs.pomodoro["remainingSec"], st.today_sec(), gs.pomodoro["isRunning"]], [870, 30, true])
+	gs._clock_ms -= 1200_000; gs._run_clock(); gs._run_clock()
+	ok("ngủ qua lúc hết phiên", [gs.pomodoro["mode"], gs.pomodoro["isRunning"], gs.pomodoro["remainingSec"], st.today_done()], ["short_break", false, 300, 0])
+	fresh(); at("2026-03-10", "09:00"); study(1500); st.finish(1500); study(2280 - 1500)
 
 	study(130); st._open["id"] = "crash"; var open = st._open.duplicate(); st._open = {}; st.load_key("selfcheck")
 	ok("tắt đột ngột mất tối đa 60 giây", st.today_sec(), 2280 + 120)

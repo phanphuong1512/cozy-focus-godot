@@ -4,7 +4,10 @@ import { createAuthRoutes, readToken } from './auth.js';
 import { attachRooms } from './rooms.js';
 import { createStudyRoutes } from './study.js';
 
-export async function createApp({ store, secret, clientId, getUser, now }) {
+/** The only web page whose scripts may read the API. Desktop apps send no Origin and are not affected. */
+const WEB_ORIGIN = 'https://phanphuong1512.github.io';
+
+export async function createApp({ store, secret, clientId, getUser, now, webOrigin = WEB_ORIGIN }) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const send = (status, body, headers = {}) => {
@@ -12,6 +15,13 @@ export async function createApp({ store, secret, clientId, getUser, now }) {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
       res.end(raw ? body : JSON.stringify(body));
     };
+    if (req.headers.origin === webOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', webOrigin);
+      res.setHeader('Vary', 'Origin');
+      if (req.method === 'OPTIONS') {
+        return send(204, '', { 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Max-Age': '86400' });
+      }
+    }
     const route = routes[`${req.method} ${url.pathname}`];
     try {
       if (route) await route(req, url, send);
