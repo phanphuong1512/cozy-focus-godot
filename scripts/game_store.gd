@@ -172,7 +172,6 @@ func _init_persistent_state() -> void:
 		user = {}
 		current_screen = "login"
 
-	has_customized_character = FileAccess.file_exists(PROFILE_FILE)
 	var saved_profile: Dictionary = _load_json(PROFILE_FILE, {
 		"name": "Người chơi",
 		"outfit": "c1",
@@ -185,6 +184,7 @@ func _init_persistent_state() -> void:
 
 	if not (saved_profile.get("customAvatar") is Dictionary):
 		saved_profile["customAvatar"] = {}
+	has_customized_character = has_look(saved_profile)
 
 	var default_todos: Array = [
 		{
@@ -234,7 +234,7 @@ func _init_persistent_state() -> void:
 	}
 	players = {"local-player": local_player}
 
-	if not user.is_empty() and not bool(user.get("isGuest", true)) and str(user.get("name", "")) != "":
+	if str(user.get("name", "")) != "":
 		if str(local_player.get("name", "")) in ["", "Người chơi", "Khách", "Khách Chill"]:
 			local_player["name"] = str(user["name"])
 			if has_customized_character:
@@ -402,9 +402,23 @@ func login_with_user(u: Dictionary) -> void:
 	_save_json(AUTH_STORAGE_FILE, user)
 	auth_error = ""
 	if str(user.get("name", "")) != "" and str(local_player.get("name", "")) in ["", "Người chơi", "Khách", "Khách Chill"]:
-		update_local_profile({"name": str(user["name"])})
+		_name_from_login(str(user["name"]))
+	show_profile_modal = not has_customized_character
 	set_screen("lobby")
 	auth_changed.emit()
+
+
+## Không gọi update_local_profile: nó tính là người chơi vừa sửa hồ sơ, nhân vật ở máy này sẽ đè nhân vật của tài khoản.
+func _name_from_login(n: String) -> void:
+	local_player["name"] = n
+	if has_customized_character:
+		_save_profile_file()
+
+
+## false với nhân vật mặc định chưa ai chọn ("c1", không có customAvatar).
+func has_look(p: Dictionary) -> bool:
+	var custom: Variant = p.get("customAvatar")
+	return (custom is Dictionary and not custom.is_empty()) or str(p.get("outfit", "c1")) != "c1"
 
 
 func login_as_guest(guest_name: String = "Khách") -> void:
@@ -419,7 +433,8 @@ func login_as_guest(guest_name: String = "Khách") -> void:
 	}
 	_save_json(AUTH_STORAGE_FILE, user)
 	auth_error = ""
-	update_local_profile({"name": clean_name})
+	_name_from_login(clean_name)
+	show_profile_modal = not has_customized_character
 	set_screen("lobby")
 	auth_changed.emit()
 
@@ -903,18 +918,22 @@ func leave_room_to_lobby() -> void:
 func update_local_profile(patch: Dictionary) -> void:
 	for k in patch.keys():
 		local_player[k] = patch[k]
+	_save_profile_file()
+	has_customized_character = has_look(local_player)
+	StudyStore._profile_edited()
+	players[my_player_id] = local_player
+	emit_socket("player:update", patch)
+	players_changed.emit()
+	state_changed.emit()
+
+
+func _save_profile_file() -> void:
 	_save_json(PROFILE_FILE, {
 		"name": local_player.get("name", "Người chơi"),
 		"outfit": local_player.get("outfit", "c1"),
 		"customAvatar": local_player.get("customAvatar", {}),
 		"tintColor": local_player.get("tintColor", "#e8a856"),
 	})
-	has_customized_character = true
-	StudyStore._profile_edited()
-	players[my_player_id] = local_player
-	emit_socket("player:update", patch)
-	players_changed.emit()
-	state_changed.emit()
 
 
 func move_local_player(patch: Dictionary) -> void:

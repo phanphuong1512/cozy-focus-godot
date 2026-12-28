@@ -1217,7 +1217,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_study.close()
 		elif GameStore.show_room_modal:
 			GameStore.set_show_room_modal(false)
-		elif GameStore.show_profile_modal:
+		elif GameStore.show_profile_modal and GameStore.has_customized_character:
 			GameStore.set_show_profile_modal(false)
 		elif _show_scene or GameStore.show_audio_mixer:
 			_set_popover(false, false)
@@ -2436,6 +2436,8 @@ func _refresh_game_hud() -> void:
 
 
 func _refresh_study() -> void:
+	if _profile_modal.visible:
+		_refresh_profile_modal()
 	var st := StudyStore.streak()
 	_lobby_streak.text = "Streak %d ngày" % st["now"]
 	_lobby_streak.visible = int(st["now"]) > 0
@@ -2830,7 +2832,9 @@ func _refresh_profile_modal() -> void:
 
 	_profile_title.text = "Nhân vật" if GameStore.has_customized_character else "Chọn nhân vật của bạn"
 	_profile_close_btn.visible = GameStore.has_customized_character
-	_profile_submit_btn.text = "Lưu" if GameStore.has_customized_character else "Xong"
+	var waiting := not GameStore.has_customized_character and StudyStore.waiting_look()
+	_profile_submit_btn.disabled = waiting
+	_profile_submit_btn.text = "Đang tải..." if waiting else ("Lưu" if GameStore.has_customized_character else "Xong")
 	_refresh_profile_controls()
 
 

@@ -52,6 +52,7 @@ var _open: Dictionary = {}
 var _pending_away: int = 0
 var _goal_day: String = ""
 var _profile_dirty: bool = false
+var _fresh: bool = false # tài khoản lần đầu vào máy này: nhân vật trên server được ưu tiên
 var _edited: Array = [] # bio, goal, public vừa sửa trên máy này; phần còn lại theo server
 var _pulled: bool = false
 var _sync_again: bool = false
@@ -250,7 +251,8 @@ func load_key(k: String) -> void:
 	subject = str(data.get("subject", ""))
 	use_cam = bool(data.get("cam", false)) and FaceCam.supported()
 	_goal_day = str(data.get("goalDay", ""))
-	_profile_dirty = bool(data.get("dirty", GameStore.has_customized_character))
+	_fresh = bool(data.get("fresh", data.is_empty()))
+	_profile_dirty = bool(data.get("dirty", false))
 	_edited = data.get("edited", []) if data.get("edited") is Array else []
 	_open = data.get("open", {}) if data.get("open") is Dictionary else {}
 	_pulled = false
@@ -268,7 +270,7 @@ func save() -> void:
 	var tmp := _path(key) + ".tmp"
 	GameStore._save_json(tmp, {
 		"sessions": sessions, "bio": bio, "goal": goal_min, "public": is_public, "subject": subject, "cam": use_cam,
-		"goalDay": _goal_day, "dirty": _profile_dirty, "edited": _edited, "open": _open,
+		"goalDay": _goal_day, "dirty": _profile_dirty, "fresh": _fresh, "edited": _edited, "open": _open,
 	})
 	DirAccess.rename_absolute(tmp, _path(key))
 
@@ -353,8 +355,14 @@ func set_use_cam(v: bool) -> void:
 	study_changed.emit()
 
 
+## Đang chờ xem tài khoản đã có nhân vật chưa.
+func waiting_look() -> bool:
+	return signed_in() and not _pulled and sync_state in ["", "syncing"]
+
+
 ## GameStore gọi khi tên hoặc nhân vật đổi.
 func _profile_edited() -> void:
+	_fresh = false
 	_profile_dirty = true
 	save()
 	study_changed.emit()
@@ -689,7 +697,7 @@ func _take_history(res: Dictionary) -> void:
 			goal_min = int(data.get("goal", goal_min))
 		if not _edited.has("public"):
 			is_public = bool(p.get("public", false))
-		if not GameStore.has_customized_character and data.has("name"): # máy mới: dùng lại nhân vật cũ
+		if (_fresh or not GameStore.has_customized_character) and GameStore.has_look(data):
 			var look := {}
 			for f in ["name", "outfit", "tintColor", "customAvatar"]:
 				if data.has(f):
@@ -697,6 +705,9 @@ func _take_history(res: Dictionary) -> void:
 			GameStore.update_local_profile(look)
 			GameStore.set_show_profile_modal(false)
 			_profile_dirty = false
+	if _fresh and GameStore.has_customized_character: # tài khoản chưa có nhân vật: gửi nhân vật ở máy này
+		_profile_dirty = true
+	_fresh = false
 	_recount()
 	save()
 	study_changed.emit()

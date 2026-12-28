@@ -184,3 +184,41 @@ func sync_checks() -> void:
 	ok("xóa hết", [st.sessions.size(), (await st._call("/api/me"))["sessions"].size(), (await st.fetch_card(card["id"])).is_empty()], [0, 0, true])
 	wipe(uid.sha256_text().left(16))
 	for k in ["selfa", "selfb", "selfguest"]: wipe(k)
+	await look_checks("look%d" % now)
+
+## Máy mới: quên nhân vật và tài khoản, như vừa cài game.
+func new_device(uid: String, look := {}) -> void:
+	wipe(uid.sha256_text().left(16))
+	gs.local_player.merge({"name": "Người chơi", "outfit": "c1", "customAvatar": {}}, true)
+	gs.local_player.merge(look, true)
+	gs.has_customized_character = gs.has_look(gs.local_player)
+	st.key = ""
+
+func enter(uid: String) -> void:
+	login(uid); var u: Dictionary = gs.user.merged({"name": "An"})
+	gs.login_with_user(u); st._switch_account()
+	while st.sync_state == "syncing" or st._needs_sync(): await process_frame
+
+func look_checks(uid: String) -> void:
+	var saved: Variant = gs._load_json(gs.PROFILE_FILE, null); var me: Dictionary = gs.local_player.duplicate(true)
+	var auth: Variant = gs._load_json(gs.AUTH_STORAGE_FILE, null)
+	var hair := func(): return str(gs.local_player["customAvatar"].get("hair", ""))
+	new_device("g"); gs.login_as_guest("Bình")
+	ok("khách mới phải chọn nhân vật", [gs.show_profile_modal, gs.has_customized_character, gs.local_player["name"]], [true, false, "Bình"])
+	new_device(uid); await enter(uid)
+	ok("tài khoản mới phải chọn nhân vật", [gs.show_profile_modal, gs.local_player["name"], (await st._call("/api/me"))["profile"]], [true, "An", null])
+	gs.update_local_profile({"name": "An", "outfit": "custom", "customAvatar": {"v": "2", "hair": "long"}}); gs.set_show_profile_modal(false)
+	while st.sync_state == "syncing" or st._needs_sync(): await process_frame
+	new_device(uid); await enter(uid)
+	ok("máy mới lấy lại nhân vật, không hỏi lại", [gs.show_profile_modal, hair.call()], [false, "long"])
+	new_device(uid, {"outfit": "custom", "customAvatar": {"v": "2", "hair": "bob"}}); await enter(uid)
+	ok("nhân vật lúc làm khách không đè tài khoản", [hair.call(), (await st._call("/api/me"))["profile"]["data"]["customAvatar"]["hair"]], ["long", "long"])
+	var other := uid + "b"
+	new_device(other, {"outfit": "custom", "customAvatar": {"v": "2", "hair": "bob"}}); await enter(other)
+	ok("tài khoản chưa có thì nhận nhân vật ở máy", (await st._call("/api/me"))["profile"]["data"]["customAvatar"]["hair"], "bob")
+	for id in [uid, other]:
+		login(id); await st._call("/api/me", HTTPClient.METHOD_DELETE); wipe(id.sha256_text().left(16))
+	gs.local_player = me
+	for f in [[gs.PROFILE_FILE, saved], [gs.AUTH_STORAGE_FILE, auth]]:
+		if f[1] == null: DirAccess.remove_absolute(ProjectSettings.globalize_path(f[0]))
+		else: gs._save_json(f[0], f[1])
