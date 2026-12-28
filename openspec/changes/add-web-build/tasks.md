@@ -16,7 +16,7 @@
 - [x] 3.2 Trang vỏ: tiến độ tải, nút tải bản cài, báo khi thiếu WebGL 2 hoặc trên điện thoại; kiểm bằng Playwright
 - [x] 3.3 Lưu dữ liệu qua lần tải lại trang; kiểm nhân vật và giờ học còn
 - [x] 3.4 CORS trong `server/app.js` cho `WEB_ORIGIN`; test địa chỉ đúng, địa chỉ lạ, `OPTIONS`
-- [ ] 3.5 Ẩn tab 60 giây bằng Playwright: kết nối còn, đồng hồ lệch không quá 2 giây, người khác vẫn thấy
+- [x] 3.5 Ẩn tab 60 giây bằng Playwright: kết nối còn, đồng hồ lệch không quá 2 giây, người khác vẫn thấy
 
 ## 4. Phát hành
 
