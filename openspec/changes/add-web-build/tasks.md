@@ -24,7 +24,7 @@
 
 - [x] 4.1 `web.yml` dựng và đăng lên GitHub Pages, tôn trọng `[skip release]`, tên file theo phiên bản để không trộn cache
 - [x] 4.2 Chủ dự án bật Pages (Settings, Pages, GitHub Actions); mở link thật và vào phòng được
-- [ ] 4.4 Chủ dự án thêm `https://phanphuong1512.github.io` vào Authorized JavaScript origins; đăng nhập thật trên trang
+- [x] 4.4 Chủ dự án thêm `https://phanphuong1512.github.io` vào Authorized JavaScript origins; đăng nhập thật trên trang
 - [x] 4.3 Thêm link chơi thử vào README, thêm mục bản web vào `CLAUDE.md`
 
 ## 5. Kiểm chứng
