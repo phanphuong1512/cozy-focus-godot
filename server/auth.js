@@ -37,6 +37,19 @@ export async function readJson(req, max = 10_000) {
   return JSON.parse(body);
 }
 
+async function verify(getUser, accessToken, clientId, secret) {
+  if (typeof accessToken !== 'string' || !accessToken) throw new Error('Đăng nhập bị hủy');
+  const g = await getUser(accessToken, clientId);
+  const uid = String(g.sub);
+  return {
+    uid,
+    name: String(g.name || g.given_name || 'Người chơi'),
+    email: String(g.email || ''),
+    avatarUrl: String(g.picture || ''),
+    token: makeToken(uid, secret),
+  };
+}
+
 /** Browser login the game polls for: start -> Google -> callback -> complete; the game polls status. */
 export function createAuthRoutes({ clientId, secret, getUser = fetchGoogleUser }) {
   const pending = new Map(); // state -> { status, user?, error?, expiresAt }
@@ -68,23 +81,20 @@ export function createAuthRoutes({ clientId, secret, getUser = fetchGoogleUser }
       const { state, access_token: accessToken, error } = await readJson(req);
       if (pending.get(state)?.status !== 'pending') return send(400, { ok: false, error: 'Phiên đăng nhập đã hết hạn' });
       try {
-        if (error || typeof accessToken !== 'string') throw new Error('Đăng nhập bị hủy');
-        const g = await getUser(accessToken, clientId);
-        const uid = String(g.sub);
-        put(state, {
-          status: 'success',
-          user: {
-            uid,
-            name: String(g.name || g.given_name || 'Người chơi'),
-            email: String(g.email || ''),
-            avatarUrl: String(g.picture || ''),
-            token: makeToken(uid, secret),
-          },
-        });
+        put(state, { status: 'success', user: await verify(getUser, error ? '' : accessToken, clientId, secret) });
         send(200, { ok: true });
       } catch (err) {
         put(state, { status: 'error', error: err.message });
         send(400, { ok: false, error: err.message });
+      }
+    },
+    // Web build: Google's popup hands the token straight to the running game, so there is no session to poll.
+    'POST /api/auth/google/token': async (req, _url, send) => {
+      try {
+        const { access_token: accessToken } = await readJson(req);
+        send(200, { user: await verify(getUser, accessToken, clientId, secret) });
+      } catch (err) {
+        send(400, { error: err.message });
       }
     },
     'GET /api/auth/google/status': (_req, url, send) => {

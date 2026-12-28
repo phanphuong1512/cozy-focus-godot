@@ -21,7 +21,7 @@ Server đợi pong khoảng 11 giây (`pingInterval` 5 s, `pingTimeout` 6 s).
 
 **Goals:** mở link là vào được phòng; chuyển tab học bài mà không bị văng; một mã nguồn cho mọi bản.
 
-**Non-Goals:** ngang hàng với bản cài; đăng nhập; điện thoại.
+**Non-Goals:** ngang hàng với bản cài; điện thoại.
 
 ## Decisions
 
@@ -35,7 +35,7 @@ Server đợi pong khoảng 11 giây (`pingInterval` 5 s, `pingTimeout` 6 s).
 
 **GitHub Pages.** Repo công khai nên miễn phí, tách khỏi server Render để lưu lượng tải không làm nặng server. Cloudflare Pages giới hạn 25 MB mỗi file, engine 39 MB không vừa.
 
-**Khách trước, đăng nhập sau.** Đăng nhập trên máy tính mở cổng `127.0.0.1`, trình duyệt không làm được. Trang nhận token trên web từng bị Safe Browsing gắn cờ, nên cần một thay đổi riêng. Bản web ghi rõ giờ học chỉ nằm trong trình duyệt này.
+**Đăng nhập bằng cửa sổ của Google.** Trình duyệt không mở được cổng `127.0.0.1` như bản cài, và trang tự nhận token trên web từng bị Safe Browsing gắn cờ. Thư viện Google Identity Services mở cửa sổ của chính Google rồi trả token cho trang đang chạy, nên không cần trang nhận token và game không tải lại. Token gửi tới `POST /api/auth/google/token`; server kiểm `aud` như luồng cũ rồi trả phiên. Không cần `state` vì token không đi qua địa chỉ trang. Origin của trang phải có trong Authorized JavaScript origins.
 
 **CORS hẹp.** Chỉ trả `Access-Control-Allow-Origin` cho địa chỉ trong biến `WEB_ORIGIN`, có mặc định là trang Pages, và trả lời `OPTIONS`. Không cho phép cookie vì server không dùng.
 
@@ -46,7 +46,7 @@ Server đợi pong khoảng 11 giây (`pingInterval` 5 s, `pingTimeout` 6 s).
 - [Máy yếu chạy giật] → Đo trên máy thật ở bước 1, trước khi làm phần còn lại. Dưới 30 khung/giây trên laptop thường thì dừng và bàn lại.
 - [Gõ tiếng Việt (Unikey, Telex của macOS) lỗi trên canvas] → Kiểm ở bước 1 vì trò chuyện và tên đều cần.
 - [Tải lần đầu khoảng 23 MB] → Trang vỏ có thanh tiến độ, tên game và nút tải bản cài trong lúc chờ.
-- [Trình duyệt xóa dữ liệu, Safari có thể xóa sau 7 ngày không mở] → Nói rõ trong hồ sơ và mời cài bản đầy đủ.
+- [Trình duyệt xóa dữ liệu, Safari có thể xóa sau 7 ngày không mở] → Nói rõ trong hồ sơ và mời đăng nhập.
 - [Nhiều khách vào phòng chung hơn] → Quyền và giới hạn của khách giữ như hiện nay; theo dõi số người qua `/api/health`.
 
 ## Migration Plan

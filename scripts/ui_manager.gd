@@ -775,7 +775,7 @@ func _build_login_screen() -> void:
 
 	if GameStore.on_web:
 		vbox.add_child(_download_btn())
-		vbox.add_child(_lbl("Đây là bản chơi thử trên trình duyệt. Bản cài đăng nhập được Google để giữ giờ học và phòng của bạn.", 12, COL_TEXT_SUB, true))
+		vbox.add_child(_lbl("Đây là bản chơi thử trên trình duyệt. Bản cài có thêm cửa sổ mini và ghim trên cùng.", 12, COL_TEXT_SUB, true))
 	vbox.add_child(_lbl("Phiên bản %s" % GameStore.app_version, 11, COL_TEXT_MUTED))
 
 
@@ -2339,7 +2339,7 @@ func _refresh_login() -> void:
 	else:
 		_login_error_box.visible = false
 
-	_login_google_btn.visible = not GameStore.is_waiting_google and not GameStore.on_web
+	_login_google_btn.visible = not GameStore.is_waiting_google
 	_login_waiting_box.visible = GameStore.is_waiting_google
 	_login_guest_btn.visible = not _show_guest_input
 	_login_guest_form.visible = _show_guest_input

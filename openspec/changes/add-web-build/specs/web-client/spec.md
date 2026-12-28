@@ -28,11 +28,26 @@ Khi tab bị ẩn mà trình duyệt chưa đóng băng trang, bản web SHALL g
 - **THEN** app tự nối lại phòng cũ và đồng hồ hiện đúng thời gian còn lại
 
 ### Requirement: Chỉ hiện thứ trình duyệt làm được
-Bản web SHALL ẩn ghim cửa sổ, chế độ mini, webcam, cập nhật và đăng nhập Google.
+Bản web SHALL ẩn ghim cửa sổ, chế độ mini, webcam và cập nhật.
 
 #### Scenario: Khách trên web mở hồ sơ
 - **WHEN** khách mở hồ sơ trên bản web
-- **THEN** họ thấy giờ học chỉ nằm trong trình duyệt này và nút tải bản cài thay cho nút đăng nhập
+- **THEN** họ thấy giờ học chỉ nằm trong trình duyệt này và nút đăng nhập
+
+### Requirement: Đăng nhập Google trên web
+Bản web SHALL cho đăng nhập bằng cửa sổ của Google mà không rời trang game, và dùng chung tài khoản, giờ học và phòng với bản cài.
+
+#### Scenario: Đăng nhập thành công
+- **WHEN** người dùng chọn tài khoản trong cửa sổ của Google
+- **THEN** cửa sổ đóng và game vào sảnh với giờ học đã lưu của tài khoản đó
+
+#### Scenario: Không đăng nhập được
+- **WHEN** người dùng đóng cửa sổ, hoặc trình duyệt chặn cửa sổ hay thư viện của Google
+- **THEN** game báo lý do và người dùng vẫn vào được với tư cách khách
+
+#### Scenario: Token của ứng dụng khác
+- **WHEN** server nhận token cấp cho ứng dụng Google khác
+- **THEN** server từ chối và không tạo phiên
 
 ### Requirement: Đường sang bản cài
 Bản web SHALL có nút tải bản cài ở màn hình đầu và ở sảnh, dẫn tới trang phát hành mới nhất.

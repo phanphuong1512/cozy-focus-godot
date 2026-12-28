@@ -109,7 +109,7 @@ var _should_connect: bool = false
 var _last_position_emit_ms: int = 0
 var _toast_timer: Timer
 var _clock_ms: int = 0 # giờ hệ thống mà đồng hồ Pomodoro đã đếm tới; 0 là đang dừng
-var on_web: bool = OS.has_feature("web") # bản chơi thử: không ghim, mini, webcam, cập nhật, đăng nhập Google
+var on_web: bool = OS.has_feature("web") # bản chơi thử: không ghim, mini, webcam, cập nhật
 
 var _oauth_state: String = ""
 var _oauth_started_ms: int = 0
@@ -453,6 +453,12 @@ func start_google_login() -> void:
 	auth_error = ""
 	_oauth_state = "%d_%s" % [now_ms(), _random_id(8)]
 	_oauth_started_ms = now_ms()
+	if on_web:
+		is_waiting_google = true
+		_oauth_poll_timer.start() # chỉ để hết giờ chờ
+		_google_login.start_web(_oauth_state)
+		auth_changed.emit()
+		return
 	var local := _google_login.start(_oauth_state)
 	# cổng trên máy bị chiếm thì đi đường cũ qua máy chủ
 	var start_url := _google_login.auth_url() if local else "%s/auth/google/start?state=%s" % [GameData.SERVER_URL, _oauth_state.uri_encode()]
@@ -495,7 +501,7 @@ func _on_oauth_poll_tick() -> void:
 		auth_error = "Hết thời gian chờ đăng nhập Google. Vui lòng thử lại."
 		auth_changed.emit()
 		return
-	if _google_login.is_processing() or _oauth_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+	if on_web or _google_login.is_processing() or _oauth_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
 	var url := "%s/api/auth/google/status?state=%s" % [GameData.SERVER_URL, _oauth_state.uri_encode()]
 	_oauth_http.request(url)

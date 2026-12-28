@@ -209,6 +209,19 @@ test('Google login hands the polling game a usable token once', async () => {
   assert.equal((await status('state-456')).status, 'error');
 });
 
+test('the web build trades a Google token for a session directly', async () => {
+  const trade = async (body) => {
+    const res = await fetch(`${base}/api/auth/google/token`, { method: 'POST', body });
+    return { status: res.status, ...(await res.json()) };
+  };
+  const ok = await trade(JSON.stringify({ access_token: 'good' }));
+  assert.equal(readToken(ok.user.token, SECRET), '1234567890');
+  for (const bad of ['{"access_token":"stolen"}', '{}', '{"access_token":5}', 'null', 'x']) {
+    const r = await trade(bad);
+    assert.deepEqual([r.status, r.user], [400, undefined], bad);
+  }
+});
+
 const as = (uid) => ({ Authorization: `Bearer ${makeToken(uid, SECRET)}` });
 async function api(path, { uid, body, method = body ? 'POST' : 'GET' } = {}) {
   const res = await fetch(base + path, { method, headers: uid ? as(uid) : {}, body: body && JSON.stringify(body) });

@@ -1,6 +1,7 @@
 class_name GoogleLogin
 extends Node
 ## Nhận kết quả đăng nhập Google ngay trên máy người chơi (http://127.0.0.1:PORT/), rồi chuyển cho máy chủ xác thực.
+## Bản web không mở được cổng: cửa sổ của Google trả token thẳng cho game qua `deskmatesLogin` trong web/shell.html.
 ## Trình duyệt không mở trang nào của máy chủ: Safe Browsing từng gắn cờ trang nhận token ở đó là nguy hiểm.
 
 signal finished(user: Dictionary, error: String)
@@ -23,6 +24,7 @@ var _server := TCPServer.new()
 var _conns: Array = [] # [StreamPeerTCP, PackedByteArray]
 var _http := HTTPRequest.new()
 var _state := ""
+var _js_done: JavaScriptObject # phải giữ tham chiếu, nếu không trình duyệt gọi vào chỗ trống
 var _done_state := "" # phiên vừa xong, để nút "Mở game" trên trang còn dùng được
 
 
@@ -40,6 +42,38 @@ func start(state: String) -> bool:
 	_state = state
 	set_process(true)
 	return true
+
+
+## Bản web. Phải gọi ngay lúc người dùng bấm nút, nếu không trình duyệt chặn cửa sổ.
+func start_web(state: String) -> void:
+	_state = state
+	_js_done = JavaScriptBridge.create_callback(func(args: Array): _on_web_token(state, str(args[0]), str(args[1])))
+	JavaScriptBridge.get_interface("window").deskmatesLogin(GameData.GOOGLE_CLIENT_ID, _js_done)
+
+
+func _on_web_token(state: String, token: String, error: String) -> void:
+	if _state != state: # đã hủy hoặc bấm lại
+		return
+	if token.is_empty():
+		var why: String = {
+			"popup_closed": "Bạn đã đóng cửa sổ đăng nhập Google.",
+			"access_denied": "Bạn đã hủy đăng nhập Google.",
+			"popup_failed_to_open": "Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi thử lại.",
+		}.get(error, "Chưa mở được đăng nhập Google. Hãy tắt tiện ích chặn quảng cáo rồi thử lại.")
+		_finish_web({}, why)
+		return
+	var res := await _call(GameData.SERVER_URL + "/api/auth/google/token", JSON.stringify({"access_token": token}))
+	if _state != state:
+		return
+	if res.get("user") is Dictionary:
+		_finish_web(res["user"], "")
+	else:
+		_finish_web({}, str(res.get("error", "Chưa kết nối được máy chủ. Hãy thử đăng nhập lại.")))
+
+
+func _finish_web(user: Dictionary, error: String) -> void:
+	_state = ""
+	finished.emit(user, error)
 
 
 func stop() -> void:

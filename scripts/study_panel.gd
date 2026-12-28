@@ -217,7 +217,7 @@ func _render_me() -> void:
 	if not StudyStore.signed_in():
 		var box := _panel(_body)
 		var r := _row(box, 12)
-		var l: Label = ui._lbl("Giờ học chỉ nằm trong trình duyệt này và có thể bị xóa cùng dữ liệu duyệt web. Bản cài đăng nhập được Google để giữ lâu dài."
+		var l: Label = ui._lbl("Giờ học đang chỉ nằm trong trình duyệt này và có thể bị xóa cùng dữ liệu duyệt web. Đăng nhập Google để giữ lâu dài và lên bảng xếp hạng."
 			if GameStore.on_web else "Bạn đang là khách nên giờ học chỉ nằm trên máy này. Đăng nhập Google để giữ khi đổi máy và lên bảng xếp hạng.", 13, ui.COL_TEXT_SUB, true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
@@ -511,7 +511,7 @@ func _render_board() -> void:
 
 	if not StudyStore.signed_in():
 		var r := _row(_panel(_foot), 12)
-		var l: Label = ui._lbl("Tải bản cài và đăng nhập Google để có tên trên bảng." if GameStore.on_web else "Đăng nhập Google để có tên trên bảng.", 13, ui.COL_TEXT_SUB, true)
+		var l: Label = ui._lbl("Đăng nhập Google để có tên trên bảng.", 13, ui.COL_TEXT_SUB, true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
 		_login_button(r)
@@ -635,10 +635,7 @@ func _button(parent: Node, text: String, on_press: Callable) -> void:
 
 
 func _login_button(parent: Node) -> void:
-	if GameStore.on_web:
-		parent.add_child(ui._download_btn())
-	else:
-		_button(parent, "Đăng nhập", func(): close(); GameStore.logout())
+	_button(parent, "Đăng nhập", func(): close(); GameStore.logout())
 
 
 func _tile(parent: Node, label: String, value: String, icon: String = "", note: String = "") -> void:

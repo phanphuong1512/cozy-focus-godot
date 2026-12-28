@@ -47,6 +47,20 @@ a:focus-visible{outline:3px solid #f4c274;outline-offset:3px}
   };
 })();
 </script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+// Gọi done(token, lỗi) đúng một lần. Origin của trang phải có trong Authorized JavaScript origins của OAuth client.
+window.deskmatesLogin = (clientId, done) => {
+  if (!window.google?.accounts?.oauth2) return done('', 'unavailable');
+  google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: 'openid email profile',
+    prompt: 'select_account',
+    callback: (r) => done(r.access_token || '', r.error || ''),
+    error_callback: (e) => done('', e.type || 'unknown'),
+  }).requestAccessToken();
+};
+</script>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>

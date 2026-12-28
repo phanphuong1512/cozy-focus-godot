@@ -7,15 +7,15 @@ Muốn thử Deskmates hiện phải tải và cài. Một đường link mở �
 ## What Changes
 
 - Thêm bản web xuất từ cùng mã nguồn, tự dựng và đăng lên GitHub Pages khi push `main`.
-- Bản web vào thẳng với tư cách khách, dùng được phòng chung, trò chuyện, Pomodoro, giờ học và bảng xếp hạng (chỉ xem), kèm nút tải bản cài.
+- Bản web vào với tư cách khách hoặc bằng tài khoản Google, dùng được phòng chung, trò chuyện, Pomodoro, giờ học và bảng xếp hạng, kèm nút tải bản cài.
 - Tab bị ẩn vẫn giữ kết nối và đồng hồ vẫn chạy.
 - Đồng hồ Pomodoro trên mọi bản tính theo giờ thật thay cho đếm từng nhịp, nên không còn chạy chậm khi máy hoặc trình duyệt giật.
-- Ẩn những nút trình duyệt không làm được: ghim cửa sổ, mini, webcam, cập nhật, đăng nhập Google.
+- Ẩn những nút trình duyệt không làm được: ghim cửa sổ, mini, webcam, cập nhật.
 - Server cho phép trang web chính thức đọc các API công khai.
 
-Giao thức client-server không đổi: event và payload giữ nguyên, server chỉ thêm header CORS. Bản đã cài không bị ảnh hưởng.
+Giao thức client-server không đổi: event và payload giữ nguyên, server chỉ thêm header CORS và một API đổi token Google cho bản web. Bản đã cài không bị ảnh hưởng.
 
-**Ngoài phạm vi**: đăng nhập Google trên web, điện thoại và máy tính bảng, chạy ngoại tuyến (PWA), webcam, tên miền riêng. Bản cài vẫn là bản chính.
+**Ngoài phạm vi**: điện thoại và máy tính bảng, chạy ngoại tuyến (PWA), webcam, tên miền riêng. Bản cài vẫn là bản chính.
 
 ## Capabilities
 
