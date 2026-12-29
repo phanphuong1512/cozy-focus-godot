@@ -29,7 +29,13 @@ Cả phòng dùng chung một đồng hồ: 25 phút học, 5 phút nghỉ, 15 p
 
 <img src="docs/images/library.webp" alt="Phòng chung là một thư viện nhiều tầng, các khu học nối nhau bằng cầu thang giữa những tháp sách">
 
-Phòng chung là một thư viện chín khu ở những độ cao khác nhau, nối bằng cầu thang và cầu. Chọn phòng yên lặng có vách ngăn, bàn dài trong phòng đọc, góc lò sưởi hay vườn treo; bấm vào một chiếc ghế là nhân vật tự đi tới.
+Phòng chung đầu tiên là một thư viện chín khu ở những độ cao khác nhau, nối bằng cầu thang và cầu. Chọn phòng yên lặng có vách ngăn, bàn dài trong phòng đọc, góc lò sưởi hay vườn treo; bấm vào một chiếc ghế là nhân vật tự đi tới.
+
+## Văn phòng startup trên cao
+
+<img src="docs/images/office.webp" alt="Phòng chung thứ hai là văn phòng startup nhiều tầng giữa các tòa nhà sáng đèn, có dãy bàn làm việc, phòng họp, bếp và khu giải trí">
+
+Phòng chung thứ hai có dãy bàn hai màn hình, phòng họp, ô ngồi tập trung, bếp, xưởng ý tưởng, khu giải trí và sân thượng.
 
 ## Căn phòng của bạn
 
@@ -42,6 +48,10 @@ Hơn 50 món đồ từ góc học, phòng khách, bếp đến phòng tắm. L�
 <img src="docs/images/light.webp" alt="Cùng một căn phòng vào ban ngày, hoàng hôn và ban đêm">
 
 Đổi ánh sáng của căn phòng, bật thêm mưa. Trộn âm thanh theo ý bạn: nhạc lo-fi, tiếng mưa, lửa trại, bàn phím cơ và gió đêm, mỗi loại một thanh âm lượng.
+
+<img src="docs/images/music.webp" alt="Máy nghe nhạc: cột đĩa bên trái, danh sách bài ở giữa, đĩa đang phát quay ở thanh dưới">
+
+Bốn đĩa nhạc soạn riêng cho game: lo-fi, piano ngày mưa, nền ngân dài để tập trung sâu và nhịp thành phố. Phát ngẫu nhiên hoặc lặp một bài tùy bạn.
 
 ## Tạo một người giống bạn
 

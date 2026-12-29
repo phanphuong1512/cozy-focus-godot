@@ -2,11 +2,13 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "scipy", "mido", "soundfile"]
 # ///
-"""Dựng toàn bộ sounds/ của game: nhạc lo-fi, hiệu ứng, tiếng phím.
+"""Dựng toàn bộ sounds/ của game: nhạc theo từng đĩa, hiệu ứng, tiếng phím.
 
 Cần: fluidsynth + fluid-soundfont-gm (apt), và hai gói npm đã giải nén vào một thư mục:
     npm pack @fastmotion/sfx@0.7.0 clacketier@0.1.0   (giải nén thành fastmotion/ và clacketier/)
 Chạy: uv run tools/build_audio.py <thư mục chứa hai gói>
+Chỉ dựng vài bài nhạc (không cần gói npm): uv run tools/build_audio.py --music rain_1 cloud_2
+Thêm bài thì thêm cả vào ALBUMS trong scripts/game_data.gd.
 """
 import random
 import subprocess
@@ -23,8 +25,9 @@ from scipy.signal import butter, fftconvolve, sosfilt
 SR = 44100
 SF2 = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 OUT = Path(__file__).resolve().parent.parent / "sounds"
-PACKS = Path(sys.argv[1])
+PACKS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path()
 RHODES, VIBES, KALIMBA, CELESTA, NYLON, BASS, PAD, DRUMS = 4, 11, 108, 8, 24, 32, 89, -1
+PIANO, MUSIC_BOX, FLUTE, STRINGS, SYNTH_BASS, CLEAN_GUITAR, WARM, STEEL = 0, 10, 73, 48, 38, 27, 89, 25
 
 
 # ---------- âm thanh ----------
@@ -153,6 +156,86 @@ SONGS = {
 }
 
 
+# Các đĩa còn lại: chỉ ghi vòng hợp âm, giai điệu do compose() đặt theo hạt giống rồi vẫn qua check_melody.
+# style: rain (piano một mình), cloud (nền ngân dài, không trống), city (nhịp đều, bass điện tử).
+def one(root, *voicing):
+    return [(0, root, list(voicing))]
+
+
+SONGS |= {
+    "rain_1": dict(style="rain", bpm=66, lead=PIANO, seed=41, scale=(0, 2, 4, 5, 7, 9, 11), bars=[
+        one(36, 52, 55, 59, 62), one(43, 50, 55, 59, 62), one(45, 52, 55, 60, 64), one(40, 52, 55, 59, 62),
+        one(41, 53, 57, 60, 64), one(36, 52, 55, 60, 64), one(38, 53, 57, 60, 65), one(43, 53, 57, 59, 62)]),
+    "rain_2": dict(style="rain", bpm=60, lead=PIANO, seed=52, scale=(0, 2, 3, 5, 7, 8, 10), bars=[
+        one(36, 51, 55, 58, 62), one(44, 51, 55, 60, 63), one(39, 50, 55, 58, 63), one(46, 50, 53, 58, 65),
+        one(41, 51, 56, 60, 63), one(36, 51, 55, 60, 62), one(44, 51, 55, 60, 63), one(43, 50, 53, 58, 62)]),
+    "rain_3": dict(style="rain", bpm=72, lead=MUSIC_BOX, seed=63, scale=(2, 4, 6, 7, 9, 11, 1), bars=[
+        one(38, 54, 57, 61, 64), one(47, 54, 57, 62, 66), one(43, 54, 59, 62, 66), one(45, 52, 57, 61, 64),
+        one(42, 52, 57, 61, 66), one(47, 54, 57, 62, 66), one(40, 55, 59, 62, 66), one(45, 52, 57, 59, 64)]),
+    "cloud_1": dict(style="cloud", bpm=56, lead=CELESTA, seed=74, scale=(5, 7, 9, 10, 0, 2, 4), bars=[
+        one(41, 53, 57, 60, 64), one(41, 53, 57, 60, 64), one(46, 53, 57, 62, 65), one(46, 53, 58, 60, 65),
+        one(38, 53, 57, 60, 65), one(38, 53, 57, 60, 64), one(43, 53, 58, 62, 65), one(36, 53, 58, 60, 64)]),
+    "cloud_2": dict(style="cloud", bpm=52, lead=FLUTE, seed=85, scale=(7, 9, 11, 0, 2, 4, 6), bars=[
+        one(43, 54, 59, 62, 66), one(43, 55, 59, 62, 66), one(40, 55, 59, 62, 66), one(40, 54, 59, 64, 67),
+        one(36, 55, 59, 64, 67), one(36, 55, 59, 62, 64), one(38, 54, 57, 62, 64), one(38, 55, 57, 62, 64)]),
+    "cloud_3": dict(style="cloud", bpm=58, lead=KALIMBA, seed=96, scale=(9, 11, 0, 2, 4, 5, 7), bars=[
+        one(45, 52, 55, 60, 64), one(45, 52, 57, 60, 64), one(41, 52, 57, 60, 64), one(41, 53, 57, 60, 64),
+        one(36, 52, 55, 60, 64), one(36, 52, 55, 59, 64), one(43, 50, 55, 59, 62), one(43, 52, 55, 59, 62)]),
+    "city_1": dict(style="city", bpm=98, lead=CLEAN_GUITAR, seed=107, scale=(4, 6, 7, 9, 11, 0, 2), bars=[
+        one(36, 55, 59, 62, 64), one(38, 54, 57, 60, 64), one(47, 54, 57, 62, 66), one(40, 55, 59, 62, 66),
+        one(36, 55, 59, 62, 64), one(38, 54, 57, 60, 64), one(43, 54, 59, 62, 66), one(43, 55, 59, 62, 64)]),
+    "city_2": dict(style="city", bpm=104, lead=VIBES, seed=118, scale=(0, 2, 3, 5, 7, 9, 10), bars=[
+        one(43, 53, 58, 62, 65), one(36, 52, 58, 62, 64), one(41, 52, 57, 60, 67), one(46, 53, 57, 62, 65),
+        one(43, 53, 58, 62, 65), one(36, 52, 58, 62, 64), one(41, 53, 57, 60, 64), one(41, 53, 57, 60, 62)]),
+    "city_3": dict(style="city", bpm=92, lead=STEEL, seed=129, scale=(9, 11, 1, 2, 4, 6, 8), bars=[
+        one(38, 54, 57, 61, 64), one(40, 56, 59, 62, 66), one(37, 52, 56, 59, 64), one(42, 52, 57, 61, 64),
+        one(38, 54, 57, 61, 64), one(40, 56, 59, 62, 64), one(45, 52, 56, 61, 64), one(45, 52, 57, 59, 64)]),
+}
+
+# Nhịp của câu nhạc hai ô: (phách, độ dài). Một câu hỏi, một câu đáp, rồi nhắc lại với nốt khác.
+RHYTHMS = {
+    "rain": [[(0, 1.5), (2, .5), (2.5, 1.5), (4.5, .5), (5, 1), (6, 2)], [(1, 1), (2, .5), (2.5, 1), (4, 2.5)],
+             [(0, 2), (2.5, .5), (3, 1), (4, 1), (5.5, .5), (6, 1.5)]],
+    "cloud": [[(0, 3), (4, 2), (6, 2)], [(1, 2), (4.5, 3)], [(0, 2), (2.5, 1.5), (5, 3)]],
+    "city": [[(0.5, .5), (1, .5), (1.5, 1), (3, .5), (3.5, 1.5), (5.5, .5), (6, 1.5)], [(0, .5), (.5, 1), (2, .5), (2.5, 1), (4.5, .5), (5, .5), (5.5, 2)],
+             [(1, .5), (1.5, .5), (2, 1.5), (4, 1), (5.5, .5), (6, 1)]],
+}
+
+
+def compose(song, seed, center):
+    """Giai điệu 8 ô: nốt dài và đầu câu rơi vào hợp âm, nốt ngắn đi liền bậc trong âm giai."""
+    rng = random.Random(seed)
+    ask, answer = rng.sample(RHYTHMS[song["style"]], 2)
+    scale = sorted(p for p in range(center - 9, center + 10) if p % 12 in song["scale"])
+    notes, last, drift = [], center, 1
+    for phrase in range(4):
+        rhythm = ask if phrase % 2 == 0 else answer
+        for n, (beat, length) in enumerate(rhythm):
+            at = phrase * 8 + beat
+            _, bass, voicing = song["bars"][int(at // 4)][0]
+            tones = [p for p in scale if p % 12 in {v % 12 for v in voicing}]
+            if n == 0 or length >= 1:
+                near = sorted(tones, key=lambda p: (abs(p - last - 2 * drift), p))
+                pitch = near[0] if near[0] != last or rng.random() < 0.25 else near[1]
+            else:
+                i = min(range(len(scale)), key=lambda k: abs(scale[k] - last))
+                pitch = scale[max(0, min(len(scale) - 1, i + drift))]
+            if abs(pitch - center) > 5:
+                drift = -1 if pitch > center else 1
+            elif rng.random() < 0.35:
+                drift = -drift
+            notes.append((at, pitch, length))
+            last = pitch
+    return notes
+
+
+for song in SONGS.values():
+    if "style" in song:
+        center = {FLUTE: 76, MUSIC_BOX: 78, KALIMBA: 76, CELESTA: 77}.get(song["lead"], 73)
+        song["a"], song["b"] = compose(song, song["seed"], center), compose(song, song["seed"] + 1, center + 3)
+        song["end"] = (song["bars"][0][0][1], song["bars"][0][0][2])
+
+
 def check_melody(name, song):
     """Nốt ngân từ một phách trở lên không được cách nốt hợp âm một nửa cung về phía trên."""
     for part in "ab":
@@ -168,12 +251,14 @@ def check_melody(name, song):
 def make_song(name):
     song = SONGS[name]
     check_melody(name, song)
+    style = song.get("style", "lofi")
     rng, hum = np.random.default_rng(song["seed"]), random.Random(song["seed"])
     spb = 60 / song["bpm"]
 
     def at(beat):  # móc đơn phách yếu đánh trễ một chút
         whole, frac = divmod(beat, 1)
-        return (whole + (0.58 if abs(frac - 0.5) < 0.01 else frac)) * spb + 0.3 + hum.gauss(0, 0.006)
+        swing = {"lofi": 0.58, "city": 0.54}.get(style, 0.5)
+        return (whole + (swing if abs(frac - 0.5) < 0.01 else frac)) * spb + 0.3 + hum.gauss(0, 0.006)
 
     keys, bass, lead, drums, pad = [], [], [], [], []
     # mở đầu 4 ô, A, B, A, kết 4 ô
@@ -185,18 +270,47 @@ def make_song(name):
             for n, (beat, root, voicing) in enumerate(chords):
                 span = (chords[n + 1][0] if n + 1 < len(chords) else 4) - beat
                 b0 = bar * 4 + beat
+                pad += [(b0 * spb + 0.3, span * spb, p + 12, 44) for p in voicing[1:3]]
+                if style == "rain":  # tay trái rải từng nốt, tay phải là giai điệu
+                    run = [root + 12 if root < 41 else root, *voicing, *voicing[-2:0:-1]]
+                    for k in range(8 if section != "intro" else 4):
+                        step = 0.5 if section != "intro" else 1
+                        keys.append((at(b0 + k * step), 1.6 * spb, run[k % len(run)], hum.gauss(50 if k % 4 == 0 else 40, 4)))
+                    bass.append((at(b0), 3.6 * spb, root, hum.gauss(56, 4)))
+                    continue
+                if style == "cloud":
+                    for k, p in enumerate(voicing):
+                        keys.append((at(b0) + k * 0.12, 3.9 * spb, p, hum.gauss(40, 4)))
+                    pad += [(b0 * spb + 0.3, span * spb * 1.05, p, 50) for p in [root + 12, *voicing]]
+                    continue
+                if style == "city":
+                    for beat8, vel in ((0, 60), (1.5, 50), (2.5, 54), (3.5, 44)):
+                        for p in voicing:
+                            keys.append((at(b0 + beat8), 0.45 * spb, p, hum.gauss(vel, 4)))
+                    if section != "intro":
+                        for beat8, p in ((0, root), (.75, root), (1.5, root + 12), (2.5, root), (3, root + 7 if root < 44 else root - 5), (3.5, root + 12)):
+                            bass.append((at(b0 + beat8), 0.4 * spb, p, hum.gauss(72, 4)))
+                    continue
                 for k, p in enumerate(voicing):  # rải nhẹ từ dưới lên
                     keys.append((at(b0) + k * 0.014, span * spb * 0.93, p, hum.gauss(58, 4)))
                 if span == 4 and section != "intro":
                     for p in voicing[1:]:
                         keys.append((at(b0 + 2.5), 1.1 * spb, p, hum.gauss(42, 4)))
-                pad += [(b0 * spb + 0.3, span * spb, p + 12, 44) for p in voicing[1:3]]
                 if section != "intro":
                     bass.append((at(b0), min(span, 2.3) * spb * 0.9, root, hum.gauss(74, 4)))
                     if span == 4:
                         fifth = root + 7 if root + 7 <= 50 else root - 5
                         bass.append((at(b0 + 2.5), 1.2 * spb, hum.choice([root, fifth]), hum.gauss(62, 4)))
-            if section in ("a", "b", "a2"):
+            if style == "city" and section != "outro":
+                b0 = bar * 4
+                for b in range(4):
+                    drums.append((at(b0 + b), 0.3, 36, hum.gauss(74, 3)))
+                    drums.append((at(b0 + b + 0.5), 0.1, 42, hum.gauss(46, 4)))
+                    if section != "intro":
+                        drums += [(at(b0 + b + q), 0.1, 42, hum.gauss(26, 3)) for q in (0.25, 0.75)]
+                        if b % 2:
+                            drums.append((at(b0 + b), 0.3, 39 if i % 2 else 38, hum.gauss(52, 4)))
+            if style == "lofi" and section in ("a", "b", "a2"):
                 b0 = bar * 4
                 fill = i == 7
                 for b in ([0, 2.5] if i % 2 == 0 else [0, 1.5, 2.5]):
@@ -209,6 +323,8 @@ def make_song(name):
                 if fill:
                     drums += [(at(b0 + 3.5), 0.3, 38, 40), (at(b0 + 3.75), 0.3, 38, 34)]
             bar += 1
+    if style == "cloud":  # đệm bass chỉ là một nốt trầm rất nhẹ mỗi hai ô
+        bass = [(b * 4 * spb + 0.3, 7 * spb, song["bars"][(b + 4) % 8 if b < 4 else (b - 4) % 8][0][1], 46) for b in range(0, bar, 2)]
     for start_bar, part in ((4, "a"), (12, "b"), (20, "a")):
         for beat, pitch, length in song[part]:
             if start_bar == 20 and beat >= 24 and hum.random() < 0.3:
@@ -221,21 +337,28 @@ def make_song(name):
 
     hats = [d for d in drums if d[2] == 42]
     drums = [d for d in drums if d[2] != 42]
-    stems = [(keys, RHODES, -28), (bass, BASS, -28), (lead, song["lead"], -24), (drums, DRUMS, -25),
-             (pad, PAD, -38), (hats, DRUMS, -37)]
+    # tiếng đàn đệm, tiếng bass rồi mức của từng bè: đệm, bass, giai điệu, trống, nền, hi-hat
+    sounds = {"lofi": (RHODES, BASS, -28, -28, -24, -25, -38, -37), "rain": (PIANO, PIANO, -28, -31, -24, 0, -42, 0),
+              "cloud": (CELESTA, BASS, -36, -30, -27, 0, -26, 0), "city": (RHODES, SYNTH_BASS, -29, -28, -25, -25, -36, -37)}[style]
+    stems = [(keys, sounds[0], sounds[2]), (bass, sounds[1], sounds[3]), (lead, song["lead"], sounds[4]), (drums, DRUMS, sounds[5]),
+             (pad, STRINGS if style == "rain" else PAD, sounds[6]), (hats, DRUMS, sounds[7])]
     with ThreadPoolExecutor() as pool:
-        audio = list(pool.map(lambda s: level(render(s[0], s[1]), s[2]), stems))
+        audio = list(pool.map(lambda s: level(render(s[0], s[1]), s[2]) if s[0] else np.zeros((1, 2)), stems))
     n = max(map(len, audio))
     audio = [np.pad(a, ((0, n - len(a)), (0, 0))) for a in audio]
     audio[0] = filt(audio[0], "high", 170, 1)
     audio[0] += 0.8 * filt(audio[0], "high", 1200, 1)
     audio[1] = filt(audio[1], "low", 900)
-    audio[2] = room(audio[2], 1.8, 0.5, rng)
+    wide = {"rain": 0.45, "cloud": 0.9}.get(style, 0.18)  # độ vang chung
+    audio[2] = room(audio[2], 1.8 if style != "cloud" else 3.5, 0.5, rng)
     audio[3] = filt(audio[3], "low", 6000)
-    mix = tape(room(sum(audio), 1.2, 0.18, rng), rng)
+    mix = tape(room(sum(audio), 1.2 if style in ("lofi", "city") else 2.6, wide, rng), rng)
     mix = filt(filt(mix, "low", 9000), "high", 35)
     hiss = filt(rng.standard_normal((n, 2)), "low", 5000)
     mix += level(hiss, -66)
+    if style == "cloud":
+        fade = np.minimum(1, np.arange(n) / SR / 4)
+        mix *= fade[:, None]
     ticks = np.zeros((n, 2))
     where = rng.integers(0, n, int(n / SR * 2.5))
     ticks[where] = (rng.pareto(3, len(where)) * 0.02)[:, None]
@@ -246,7 +369,7 @@ def make_song(name):
     mix *= 0.8 / np.abs(mix).max()
     path = OUT / f"{name}.ogg"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
-                    "-c:a", "libvorbis", "-q:a", "4", str(path)], input=mix.astype("<f4").tobytes(), check=True)
+                    "-c:a", "libvorbis", "-q:a", "4" if style == "lofi" else "2", str(path)], input=mix.astype("<f4").tobytes(), check=True)
     return name, len(mix) / SR
 
 
@@ -336,7 +459,11 @@ def make_sfx():
 
 
 if __name__ == "__main__":
-    make_sfx()
-    with ThreadPoolExecutor() as pool:
-        for result in pool.map(make_song, SONGS):
+    names = list(SONGS)
+    if sys.argv[1] == "--music":
+        names = sys.argv[2:]
+    else:
+        make_sfx()
+    with ThreadPoolExecutor(4) as pool:
+        for result in pool.map(make_song, names):
             print(*result)

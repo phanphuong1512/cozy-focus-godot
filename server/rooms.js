@@ -7,14 +7,15 @@ const KICK_MS = 10 * 60_000;
 const SAVE_MS = 1000;
 const MAX_EVENTS_PER_SEC = 100; // walking plus dragging a preview sends about 35
 
-const SHARED_ROOM = 'GENERAL'; // always the mansion template: never edited, never stored
+/** Always their template: never edited, never stored. Must match SHARED_ROOMS in scripts/game_data.gd. */
+export const SHARED_ROOMS = { GENERAL: 'mansion', 'STARTUP-OFFICE': 'office' };
 
 const isPersonalCode = (code) => /^(ROOM|MY|P)_/.test(code);
 /** Must match on_join_pers in scripts/ui_manager.gd. */
 const personalCodeOf = (uid) => `ROOM_${uid.replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase()}`;
 
 function newLayout(code, key, personal, ownerName) {
-  const layout = structuredClone(personal ? TEMPLATES.personal : code === SHARED_ROOM ? TEMPLATES.mansion : TEMPLATES.default);
+  const layout = structuredClone(TEMPLATES[personal ? 'personal' : Object.hasOwn(SHARED_ROOMS, code) ? SHARED_ROOMS[code] : 'default']);
   layout.roomCode = code;
   layout.roomName = personal ? `Phòng của ${ownerName}` : layout.roomName ?? `Căn Hộ Lo-Fi #${code}`;
   layout.hostId = key;
@@ -35,7 +36,7 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
   const dirty = new Set();
 
   const wrap = (layout, stored) => ({ stored, layout, players: {}, pomodoro: v.newPomodoro(now()), kicked: new Map() });
-  for (const { code, layout } of await store.load()) if (code !== SHARED_ROOM) rooms.set(code, wrap(layout, true));
+  for (const { code, layout } of await store.load()) if (!Object.hasOwn(SHARED_ROOMS, code)) rooms.set(code, wrap(layout, true));
 
   function touch(code) {
     if (rooms.get(code).layout.locked) return;
@@ -134,7 +135,7 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
       Object.assign(player, { activity: 'idle', seatedOnItemUid: undefined, seatSlotId: undefined });
     }
     const tile = layout.floorMap[Math.floor(player.gy)]?.[Math.floor(player.gx)] ?? '.';
-    if (tile === '.') [player.gx, player.gy] = layout.spawn ?? [4.5, 5.5];
+    if (tile === '.' || p.player?.gx === undefined) [player.gx, player.gy] = layout.spawn ?? [4.5, 5.5];
     if (layout.isPersonal) {
       // A signed-in owner claims their room for good, whichever machine or host key they use.
       if (m.uid && !layout.ownerGoogleUid && personalCodeOf(m.uid) === code) {

@@ -30,3 +30,10 @@ Game SHALL đổi nhân vật của bản cũ sang bộ gần giống nhất và
 #### Scenario: Người chơi còn dùng bản cũ
 - **WHEN** nhận trang phục `c1` tới `c12`, hoặc `custom` không có `v` là "2"
 - **THEN** nhân vật được vẽ bằng bộ gần giống nhất
+
+### Requirement: Dáng ngồi khớp với ghế
+Người ngồi SHALL chạm mặt ghế và chân gần chạm sàn ở mọi loại ghế và cả hai chiều lật. Khi học, hai tay SHALL gõ luân phiên còn hông và ghế đứng yên; hình SHALL không bị kéo giãn.
+
+#### Scenario: Ngồi học ở bàn
+- **WHEN** nhân vật ngồi vào ghế bàn
+- **THEN** tay nhấc lên hạ xuống từng bên, thân nhấp nhô nhẹ theo nhịp thở

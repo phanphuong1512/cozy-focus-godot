@@ -35,7 +35,7 @@ Nút trong phòng SHALL nằm ở bốn góc: phòng (trên trái), đồng hồ
 - **THEN** các cụm và bảng đang mở không đè lên nhau
 
 #### Scenario: Mở bảng khi Pomodoro đang mở
-- **WHEN** người chơi mở bảng khung cảnh hoặc âm thanh
+- **WHEN** người chơi mở bảng khung cảnh
 - **THEN** bảng Pomodoro ẩn đi và hiện lại khi đóng bảng kia
 
 ### Requirement: Đặt lại phòng cần xác nhận
@@ -46,8 +46,19 @@ Nút đưa phòng về bài trí mẫu SHALL chỉ hiện với chủ phòng, tr
 - **THEN** đồ trong phòng giữ nguyên và nút hỏi bấm lần nữa
 
 ### Requirement: Tên phòng dễ hiểu
-Giao diện SHALL hiện "Phòng chung", "Phòng của tôi" hoặc "Phòng riêng" thay cho mã nội bộ; mã đầy đủ chỉ nằm trong bảng mời bạn.
+Giao diện SHALL hiện "Thư viện chung", "Văn phòng startup", "Phòng của tôi" hoặc "Phòng riêng" thay cho mã nội bộ; mã đầy đủ chỉ nằm trong bảng mời bạn.
 
 #### Scenario: Ở phòng chung
 - **WHEN** người chơi vào phòng GENERAL
-- **THEN** thanh trên ghi "Phòng chung"
+- **THEN** thanh trên ghi "Thư viện chung"
+
+### Requirement: Máy nghe nhạc
+Nút Âm thanh SHALL mở máy nghe nhạc phủ lên căn phòng đã làm mờ, gồm cột đĩa, danh sách bài của đĩa đang xem, tab tiếng nền và thanh phát. Đĩa đang phát SHALL quay khi có nhạc và đứng lại khi dừng, cả ở thanh phát lẫn trên nút Âm thanh.
+
+#### Scenario: Xem đĩa khác khi đang nghe
+- **WHEN** người chơi bấm vào một đĩa khác trong cột
+- **THEN** danh sách bài đổi theo đĩa đó còn nhạc đang phát không đổi
+
+#### Scenario: Cửa sổ mini
+- **WHEN** cửa sổ là 420x420
+- **THEN** các đĩa xếp thành hàng ngang và vẫn chọn bài, phát, chỉnh âm lượng được

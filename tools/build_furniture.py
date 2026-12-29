@@ -539,6 +539,54 @@ def shelf_wall():
     return wall(art.resize((TILE * 4, 216), Image.BOX))
 
 
+def facade():
+    """Mặt ngoài tòa nhà văn phòng 4 ô × 6 tầng, đã nghiêng theo tường phải; dùng như shelf_wall."""
+    img = Image.new("RGBA", (TILE * 4, 216), (74, 82, 100, 255))
+    d = ImageDraw.Draw(img)
+    for floor in range(6):
+        y = floor * 36
+        d.rectangle((0, y, img.width, y + 7), fill=(98, 106, 124, 255))
+        d.line((0, y + 7, img.width, y + 7), fill=(48, 54, 70, 255))
+        for i in range(16):
+            x, k = i * 12, (i * 7 + floor * 5 + i * floor) % 11
+            glow = [(250, 206, 132), (232, 178, 108)][k % 2] if k < 4 else [(70, 98, 128), (62, 88, 118), (80, 110, 138)][k % 3]
+            d.rectangle((x + 1, y + 9, x + 10, y + 34), fill=glow + (255,))
+            d.line((x + 2, y + 10, x + 2, y + 33), fill=shade(glow, 1.25))
+            if k in (1, 3):  # bóng người, màn hình trong cửa sổ sáng đèn
+                d.rectangle((x + 4, y + 26, x + 8, y + 34), fill=(96, 74, 70, 255))
+            if k in (0, 5):  # rèm kéo nửa chừng
+                d.rectangle((x + 1, y + 9, x + 10, y + 17), fill=shade(glow, 0.8))
+    return wall(img)
+
+
+def city_window():
+    """Một ô tường kính sát sàn nhìn ra thành phố lúc chập tối, cao 156 pixel (bằng WALL_HEIGHT)."""
+    w, h, frame = TILE, 156, (58, 64, 78)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        k = y / h
+        d.line((0, y, w, y), fill=(int(52 + 190 * k ** 1.6), int(62 + 96 * k ** 1.6), int(112 + 8 * k), 255))
+    for x, y in ((9, 14), (30, 22), (17, 34), (38, 9)):  # sao
+        d.point((x, y), fill=(226, 224, 236, 255))
+    for x, top, bw, c in ((0, 78, 13, (98, 92, 134)), (12, 60, 10, (84, 80, 124)), (24, 86, 12, (98, 92, 134)), (37, 68, 11, (84, 80, 124)),
+                          (4, 104, 12, (54, 56, 94)), (18, 94, 13, (48, 50, 86)), (33, 110, 14, (54, 56, 94))):
+        d.rectangle((x, top, x + bw, h), fill=c + (255,))
+        for yy in range(top + 4, h - 14, 6):
+            for xx in range(x + 2, x + bw - 1, 4):
+                d.point((xx, yy), fill=((252, 212, 138) if (xx * 3 + yy) % 5 < 2 else shade(c, 1.18)[:3]) + (255,))
+    for x in (0, 23, 46):
+        d.rectangle((x, 0, x + 1, h), fill=frame + (255,))
+    for y in (0, 40, 146):
+        d.rectangle((0, y, w, y + (3 if y != 146 else 10)), fill=frame + (255,))
+        d.line((0, y, w, y), fill=shade(frame, 1.5))
+    for x in (6, 30):  # vệt nắng trên kính
+        for y in range(48, 140):
+            xx = x + (140 - y) // 7
+            img.putpixel((xx, y), tuple(min(255, v + 16) for v in img.getpixel((xx, y))[:3]) + (255,))
+    return wall(img)
+
+
 def window_wall():
     """Một ô tường gỗ có cửa sổ vòm, cao 156 pixel (bằng WALL_HEIGHT)."""
     w, h, wood = TILE, 156, (104, 66, 44)
@@ -652,6 +700,8 @@ def main():
         save(f"library/{name}", despeckle(shrink(img, k), 20))  # lần hai bỏ mảnh rời ra lúc thu nhỏ
     write("tiles/shelf_wall", shelf_wall())
     write("tiles/window_wall", window_wall())
+    write("tiles/facade", facade())
+    write("tiles/city_window", city_window())
     for name, k in PLAIN.items():
         img = despeckle(load(name))
         if name in ISO:

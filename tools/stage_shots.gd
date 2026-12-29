@@ -96,6 +96,13 @@ func _init():
 		L["lightingMode"]="sunset"; s.layout_changed.emit(); root.size=Vector2i(1200,560)
 		for i2 in 3: await process_frame
 		at.call(1.0,17,12,135,0,-20); await snap("card_shared")
+		s.layout=gd.create_default_room_layout("STARTUP-OFFICE","k"); s.layout["lightingMode"]="sunset"; s.players.clear(); k=0; c=0
+		for it in s.layout["items"]:
+			if not (gd.get_catalog_item(it["catalogId"]).get("seatSlots",[]) as Array).is_empty():
+				if k%2==0: seat(names[c%12]+str(c),"c%d"%(c%12+1),it); c+=1
+				k+=1
+		s.layout_changed.emit(); s.players_changed.emit(); await create_timer(.3).timeout
+		at.call(.8,15,6,90,0,20); await snap("card_office")
 		var pl=gd.create_personal_room_layout("ROOM_X","k","Minh"); s.layout=pl; pl["lightingMode"]="sunset"; pl["wallTheme"]="cream"
 		s.players.clear(); var me=null
 		for it in pl["items"]:

@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { createAuthRoutes, readToken } from './auth.js';
-import { attachRooms } from './rooms.js';
+import { attachRooms, SHARED_ROOMS } from './rooms.js';
 import { createStudyRoutes } from './study.js';
 
 /** The only web page whose scripts may read the API. Desktop apps send no Origin and are not affected. */
@@ -39,7 +39,7 @@ export async function createApp({ store, secret, clientId, getUser, now, webOrig
   const routes = {
     'GET /api/health': (_req, _url, send) => send(200, { ok: true, ...rooms.stats() }),
     // The lobby only needs this number. Never list room codes or players here.
-    'GET /api/room-details': (_req, _url, send) => send(200, { GENERAL: { playerCount: rooms.playerCount('GENERAL') } }),
+    'GET /api/room-details': (_req, _url, send) => send(200, Object.fromEntries(Object.keys(SHARED_ROOMS).map((code) => [code, { playerCount: rooms.playerCount(code) }]))),
     ...createAuthRoutes({ clientId, secret, getUser }),
     ...study.routes,
   };

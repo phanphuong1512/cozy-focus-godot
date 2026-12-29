@@ -1,8 +1,10 @@
 extends Node
 
+## Nhạc tự chuyển sang bài khác; GameStore ghi lại để lần sau mở đúng chỗ.
+signal track_advanced(track: int)
+
 const MIX_RATE: int = 22050
 const LOOP_SECONDS: float = 3.5
-const MUSIC: Array = ["music_1", "music_2", "music_3"]
 const MUSIC_GAP_SECONDS: float = 2.5
 const FADE_SECONDS: float = 0.6
 
@@ -37,6 +39,11 @@ var state: Dictionary = {
 	"keyboard": 0.0,
 	"wind": 0.15,
 	"sfx": 0.7,
+	"album": "lofi",
+	"track": -1, # -1: chọn ngẫu nhiên lúc bắt đầu
+	"paused": false,
+	"shuffle": false,
+	"repeat_one": false,
 }
 
 var _unlocked: bool = false
@@ -51,7 +58,6 @@ var _wind_player: AudioStreamPlayer
 var _crackle_timer: Timer
 var _keyboard_timer: Timer
 var _music_timer: Timer
-var _music_index: int = -1
 var _word_keys_left: int = 0
 var _words_left: int = 0
 var _fades: Dictionary = {}
@@ -96,13 +102,67 @@ func _add_player(node_name: String) -> AudioStreamPlayer:
 	return p
 
 
-func _play_next_track() -> void:
-	if _music_index < 0:
-		_music_index = _rng.randi() % MUSIC.size()
-	else:
-		_music_index = (_music_index + 1) % MUSIC.size()
-	_bgm_player.stream = load("res://sounds/%s.ogg" % MUSIC[_music_index])
+func is_music_on() -> bool:
+	return not bool(state["paused"]) and not bool(state["muted"]) and float(state["bgm"]) > 0.001
+
+
+func play_track(album: String, track: int) -> void:
+	state["album"] = album
+	state["track"] = track
+	_start_track()
+	_apply_music()
+
+
+## Số thứ tự bài kế tiếp trong đĩa, quay vòng ở cuối; đang trộn thì lấy bài bất kỳ khác bài này.
+func next_index(step: int) -> int:
+	var n: int = GameData.album_of(str(state["album"]))["tracks"].size()
+	var i := int(state["track"])
+	if bool(state["shuffle"]) and n > 1:
+		return (i + _rng.randi_range(1, n - 1)) % n
+	return posmod(i + step, n)
+
+
+func music_position() -> float:
+	return _bgm_player.get_playback_position()
+
+
+func _start_track() -> void:
+	_music_timer.stop()
+	if int(state["track"]) < 0:
+		state["track"] = _rng.randi() % int(GameData.album_of(str(state["album"]))["tracks"].size())
+		track_advanced.emit(int(state["track"]))
+	if _fades.has(_bgm_player):
+		_fades[_bgm_player].kill()
+	_bgm_player.volume_linear = 0.0
+	_bgm_player.stream = load("res://sounds/%s.ogg" % GameData.track_of(str(state["album"]), int(state["track"]))["file"])
+	_bgm_player.stream_paused = false
 	_bgm_player.play()
+
+
+func _on_music_gap_over() -> void:
+	if not bool(state["repeat_one"]):
+		state["track"] = next_index(1)
+		track_advanced.emit(int(state["track"]))
+	_start_track()
+	_apply_music()
+
+
+## Im thì tạm dừng chứ không dừng hẳn, để phát tiếp đúng chỗ đang nghe.
+func _apply_music() -> void:
+	if not _unlocked:
+		return
+	var vol := float(state["bgm"]) * 0.55 if is_music_on() else 0.0
+	if vol > 0.0:
+		if _bgm_player.stream == null:
+			_start_track()
+		_bgm_player.stream_paused = false
+	if _fades.has(_bgm_player):
+		_fades[_bgm_player].kill()
+	var fade := create_tween()
+	fade.tween_property(_bgm_player, "volume_linear", vol, FADE_SECONDS)
+	if vol <= 0.0:
+		fade.tween_callback(func(): _bgm_player.stream_paused = true)
+	_fades[_bgm_player] = fade
 
 
 func _samples_to_wav(samples: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
@@ -216,7 +276,7 @@ func _setup_timers() -> void:
 
 	_music_timer = Timer.new()
 	_music_timer.one_shot = true
-	_music_timer.timeout.connect(_apply_all_volumes)
+	_music_timer.timeout.connect(_on_music_gap_over)
 	add_child(_music_timer)
 
 
@@ -266,6 +326,12 @@ func set_channel_volume(channel: String, vol: float) -> void:
 	_apply_all_volumes()
 
 
+## Đổi một công tắc của máy nghe nhạc: paused, shuffle, repeat_one.
+func set_music_flag(flag: String, on: bool) -> void:
+	state[flag] = on
+	_apply_music()
+
+
 func set_master_mute(muted: bool) -> void:
 	state["muted"] = muted
 	_apply_all_volumes()
@@ -281,12 +347,7 @@ func _set_loop_player(player: AudioStreamPlayer, linear_vol: float) -> void:
 		return
 	if not player.playing:
 		player.volume_linear = 0.0
-		if player == _bgm_player:
-			if not _music_timer.is_stopped():
-				return
-			_play_next_track()
-		else:
-			player.play()
+		player.play()
 	if _fades.has(player):
 		_fades[player].kill()
 	var fade := create_tween()
@@ -298,7 +359,7 @@ func _set_loop_player(player: AudioStreamPlayer, linear_vol: float) -> void:
 
 func _apply_all_volumes() -> void:
 	var mute_factor := 0.0 if bool(state.get("muted", false)) else 1.0
-	_set_loop_player(_bgm_player, float(state.get("bgm", 0.0)) * 0.55 * mute_factor)
+	_apply_music()
 	_set_loop_player(_rain_player, float(state.get("rain", 0.0)) * 0.55 * mute_factor)
 	_set_loop_player(_fire_player, float(state.get("fire", 0.0)) * 0.70 * mute_factor)
 	_set_loop_player(_wind_player, float(state.get("wind", 0.0)) * 0.35 * mute_factor)

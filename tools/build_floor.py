@@ -90,9 +90,35 @@ def tiles(a, b):
     return hexc("#efe5d5" if p < 2 or q < 2 else "#e2d6c3", k)
 
 
+# --- văn phòng: bê tông mài khe rộng, thảm tấm xếp xen kẽ ---------------------
+
+specks = {(rnd.randrange(SPAN), rnd.randrange(SPAN)): rnd.choice([0.95, 0.97, 1.03]) for _ in range(900)}
+
+
+def concrete(a, b):
+    a, b = a % SPAN, b % SPAN
+    if a % 96 < 1 or b % 96 < 1:
+        return hexc("#a9a8a6")
+    k = 1.03 if a % 96 < 2 or b % 96 < 2 else 1.0
+    return hexc("#cfcdc9", k * specks.get((int(a) // 2 * 2, int(b)), 1.0))
+
+
+def carpet(a, b):
+    a, b = a % SPAN, b % SPAN
+    turn = (int(a // 24) + int(b // 24)) % 2
+    rib = int((a if turn else b) // 2) % 2
+    return hexc("#8d93a6" if rib else "#868ca0", 1.0 if turn else 0.955)
+
+
 # --- thảm --------------------------------------------------------------------
 
-def rug(mask):
+RED = ("#5f2f24", "#8f4a37", "#e6cba0", "#c98a63", "#a95c43", "#a35740")
+TEAL = ("#22384a", "#2f5266", "#e8d9b4", "#6fa8a6", "#3f7480", "#3b6e7a")
+
+
+def rug(mask, palette=RED):
+    line, band, trim, motif, even, odd = palette
+
     def edge(a, b):
         gaps = [d for bit, d in ((1, a), (2, b), (4, TILE - a), (8, TILE - b)) if mask & bit]
         return min(gaps, default=99)
@@ -100,19 +126,19 @@ def rug(mask):
     def color(a, b):
         d = edge(a, b)
         if d < 3:
-            return hexc("#5f2f24")[:3] + (0,)
+            return hexc(line)[:3] + (0,)
         if d < 4:
-            return hexc("#5f2f24")
+            return hexc(line)
         if d < 8:
-            return hexc("#8f4a37")
+            return hexc(band)
         if d < 10:
-            return hexc("#e6cba0")
+            return hexc(trim)
         if d < 12:
-            return hexc("#8f4a37")
+            return hexc(band)
         m = max(abs(a - TILE / 2), abs(b - TILE / 2))
         if 5 <= m < 6 or m < 2:
-            return hexc("#c98a63")
-        return hexc("#a95c43" if int(b // 2) % 2 else "#a35740")
+            return hexc(motif)
+        return hexc(even if int(b // 2) % 2 else odd)
 
     return cell(color, lambda a, b: edge(a, b) >= 3)
 
@@ -120,3 +146,6 @@ def rug(mask):
 sheet("wood", lambda i, j: cell(lambda a, b: wood(a + i * TILE, b + j * TILE)))
 sheet("tiles", lambda i, j: cell(lambda a, b: tiles(a + i * TILE, b + j * TILE)))
 sheet("rug", lambda i, j: rug(j * N + i))
+sheet("rug_office", lambda i, j: rug(j * N + i, TEAL))
+sheet("concrete", lambda i, j: cell(lambda a, b: concrete(a + i * TILE, b + j * TILE)))
+sheet("carpet", lambda i, j: cell(lambda a, b: carpet(a + i * TILE, b + j * TILE)))

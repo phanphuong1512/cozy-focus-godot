@@ -6,6 +6,18 @@ signal hover_hint_changed(hint: String)
 const BODY_R: float = 0.28 # nửa bề ngang người, tính theo ô
 const DOOR_BASE_PX: float = 32.5 # DOOR_BASE trong tools/build_furniture.py x 1.25
 const FLOOR_CELL: Vector2 = Vector2(400, 208) # khớp tools/build_floor.py
+const LIBRARY_LOOK: Dictionary = {
+	"face": "res://sprites/tiles/shelf_wall.png", "rug": "rug", "glass": false,
+	"wood": Color("#8a5a3c"), "line": Color("#2a1c17"), "metal": Color("#d6a24e"), "roof": Color("#6b4a3a"),
+	"runner": Color("#3f5a45"), "post": Color("#3b2820"), "handrail": Color("#c9974a"),
+	"void": Color("#17100e"), "haze": Color(1.0, 0.86, 0.74),
+}
+const OFFICE_LOOK: Dictionary = {
+	"face": "res://sprites/tiles/facade.png", "rug": "rug_office", "glass": true,
+	"wood": Color("#8b91a0"), "line": Color("#262a36"), "metal": Color("#e8ebee"), "roof": Color("#8a90a0"),
+	"runner": Color("#3d7f82"), "post": Color("#4b5162"), "handrail": Color("#dfe4e8"),
+	"void": Color("#121827"), "haze": Color(1.9, 2.0, 2.3),
+}
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
 var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
@@ -481,6 +493,11 @@ func _index_layout() -> void:
 	if key != _nav_key:
 		_nav_key = key
 		_nav = null
+
+
+## Vật liệu của phòng nhiều tầng theo `style` trong layout; không có thì là thư viện gỗ.
+func _look() -> Dictionary:
+	return OFFICE_LOOK if str(GameStore.layout.get("style", "")) == "office" else LIBRARY_LOOK
 
 
 func _zone_index(gx: float, gy: float) -> int:
@@ -1029,6 +1046,7 @@ func _build_zones() -> void:
 		var node := _ZoneDrawer.new()
 		node.room = self
 		node.zone = zone
+		node.look = _look()
 		node.palette = GameData.WALL_PALETTES.get(str(zone.get("theme", "cream")), GameData.WALL_PALETTES["cream"])
 		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		node.set_meta("depth", i * RANK - 1000.0)
@@ -1036,6 +1054,7 @@ func _build_zones() -> void:
 		if str(zone["floor"]) != ".":
 			var rail := _RailDrawer.new()
 			rail.segments = node.rails(true)
+			rail.look = _look()
 			rail.set_meta("depth", i * RANK + 8500.0)
 			_sort_layer.add_child(rail)
 
@@ -1067,6 +1086,8 @@ func _rebuild_static_and_furniture() -> void:
 
 	_index_layout()
 	_far_library.visible = not _zones.is_empty()
+	_far_library.look = _look()
+	_far_library.queue_redraw()
 	# phòng nhiều tầng tự vẽ tường và sàn theo từng khu
 	var floor_map: Array = layout.get("floorMap", []) if _zones.is_empty() else []
 	var h_rows := floor_map.size()
@@ -1266,8 +1287,9 @@ func _compute_layout_signature() -> String:
 				str(item.get("flipped", false)),
 				str(item.get("toggled", false)),
 			])
-	return "%s|%d|%s|%s|%s|%d|%s|%s" % [
+	return "%s|%s|%d|%s|%s|%s|%d|%s|%s" % [
 		str(layout.get("roomCode", "")),
+		str(layout.get("style", "")),
 		hash(layout.get("zones")),
 		str(layout.get("wallTheme", "")),
 		JSON.stringify(layout.get("floorMap", [])),
@@ -1302,7 +1324,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if GameStore.current_screen != "game":
 		return
-	if GameStore.show_room_modal or GameStore.show_profile_modal or StudyStore.panel_open:
+	if GameStore.show_room_modal or GameStore.show_profile_modal or GameStore.show_audio_mixer or StudyStore.panel_open:
 		return
 
 	if event is InputEventKey:
@@ -1592,7 +1614,7 @@ func _process(delta: float) -> void:
 
 
 func _process_local_movement(dt: float) -> void:
-	if _is_text_input_focused() or GameStore.show_room_modal or GameStore.show_profile_modal or StudyStore.panel_open:
+	if _is_text_input_focused() or GameStore.show_room_modal or GameStore.show_profile_modal or GameStore.show_audio_mixer or StudyStore.panel_open:
 		return
 
 	var dx := 0.0
@@ -2145,9 +2167,9 @@ class _BackdropDrawer extends _WallPainter:
 
 ## Một khu của phòng nhiều tầng: tường sau, mặt sàn hoặc bậc thang, và vách kệ sách phía trước.
 class _ZoneDrawer extends _WallPainter:
-	const WOOD: Color = Color("#8a5a3c")
 	const VOID_DROP: float = 315.0 # vách trông ra khoảng không thì tối dần rồi mất
 	var room: Node2D
+	var look: Dictionary = {}
 	var zone: Dictionary = {}
 	var x0: int
 	var y0: int
@@ -2164,7 +2186,7 @@ class _ZoneDrawer extends _WallPainter:
 
 	func _draw() -> void:
 		_setup()
-		var shelf := GameData.get_texture("res://sprites/tiles/shelf_wall.png")
+		var shelf := GameData.get_texture(look["face"])
 		_draw_back_walls(shelf)
 		if zone.has("z2"):
 			_draw_stairs()
@@ -2191,18 +2213,18 @@ class _ZoneDrawer extends _WallPainter:
 		var tint := Color(str(zone.get("tint", "#ffffff")))
 		var floor_map: Array = GameStore.layout.get("floorMap", [])
 		if str(zone["floor"]) == ".":
-			tint = Color("#6b4a3a")
+			tint = look["roof"]
 		var size := FLOOR_CELL * GameData.ITEM_SCALE
 		for pass_rug in [false, true]:
 			for y in range(y0, y0 + h):
 				for x in range(x0, x0 + w):
 					var tile: String = room._floor_at(floor_map, x, y)
 					var cell := Vector2(x % 4, y % 4)
-					var sheet := "tiles" if tile == "B" else "wood"
+					var sheet := "tiles" if tile == "B" else str(zone.get("sheet", "wood"))
 					if pass_rug:
 						if tile != "C":
 							continue
-						sheet = "rug"
+						sheet = str(look["rug"])
 						var mask := 0
 						for k in range(4):
 							var o: Vector2i = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)][k]
@@ -2235,22 +2257,23 @@ class _ZoneDrawer extends _WallPainter:
 		var a := _at(g0, z)
 		var b := _at(g1, z)
 		var drop := z - below
+		var wood: Color = look["wood"]
 		var lit := Color(light, light, light)
 		var dark := lit.darkened(0.55)
 		if is_inf(below):
 			drop = float(zone.get("slab", VOID_DROP))
-			dark = Color(0.10, 0.07, 0.07, 0.0)
+			dark = Color(look["void"], 0.0)
 		if zone.has("slab"):
-			_band(a, b, -minf(drop, 40.0), 0.0, WOOD * lit * 0.62)
+			_band(a, b, -minf(drop, 40.0), 0.0, wood * lit * 0.62)
 		else:
 			_shelf(tex, a, b, col, drop, lit, dark)
 		# mép sàn và nẹp đồng
-		_band(a, b, -9.0, 0.0, WOOD * lit)
-		_band(a, b, -10.5, -9.0, Color("#2a1c17"))
-		_band(a, b, -2.5, 0.0, Color("#d6a24e") * lit)
+		_band(a, b, -9.0, 0.0, wood * lit)
+		_band(a, b, -10.5, -9.0, look["line"])
+		_band(a, b, -2.5, 0.0, look["metal"] * lit)
 
 	func _draw_back_walls(shelf: Texture2D) -> void:
-		var window := GameData.get_texture("res://sprites/tiles/window_wall.png")
+		var wood: Color = look["wood"]
 		for side in ["left", "right"]:
 			var plan := str(zone.get(side, ""))
 			for i in range(plan.length()):
@@ -2265,17 +2288,18 @@ class _ZoneDrawer extends _WallPainter:
 				var lit := Color(light, light, light)
 				if plan[i] == "P":
 					_draw_wall(a, b, side == "left")
-				elif plan[i] == "W":
+				elif plan[i] == "W" or plan[i] == "G":
+					var window := GameData.get_texture("res://sprites/tiles/%s.png" % ("window_wall" if plan[i] == "W" else "city_window"))
 					var uv := PackedVector2Array()
 					for p in [Vector2(0, 0), Vector2(192, 96), Vector2(192, 720), Vector2(0, 624)]:
 						uv.append(p / window.get_size())
 					draw_polygon(PackedVector2Array([a - up, b - up, b, a]), PackedColorArray([lit]), uv, window)
 				else:
 					_shelf(shelf, a - Vector2(0, 180), b - Vector2(0, 180), i, 180.0, lit, lit.darkened(0.12))
-					_band(a, b, 180.0, 195.0, WOOD * lit)
-					_band(a, b, 178.0, 180.0, Color("#2a1c17"))
-					_band(a, b, 192.0, 195.0, Color("#d6a24e") * lit)
-					_band(a, b, 0.0, 5.0, WOOD * lit * 0.6)
+					_band(a, b, 180.0, 195.0, wood * lit)
+					_band(a, b, 178.0, 180.0, look["line"])
+					_band(a, b, 192.0, 195.0, look["metal"] * lit)
+					_band(a, b, 0.0, 5.0, wood * lit * 0.6)
 
 	func _draw_stairs() -> void:
 		var along_x := str(zone["axis"]) == "x"
@@ -2284,8 +2308,8 @@ class _ZoneDrawer extends _WallPainter:
 		var steps := length * 4
 		var low := float(zone["z2"])
 		var rise := (z - low) / float(steps)
-		var wood := WOOD.lightened(0.12)
-		var runner := Color("#3f5a45")
+		var wood: Color = (look["wood"] as Color).lightened(0.12)
+		var runner: Color = look["runner"]
 		var pt := func(l: float, c: float, height: float) -> Vector2:
 			return _at(Vector2(x0 + l, y0 + c) if along_x else Vector2(x0 + c, y0 + l), height)
 		var riser_light := 0.72 if along_x else 0.52
@@ -2295,7 +2319,7 @@ class _ZoneDrawer extends _WallPainter:
 			var top := z - rise * (k + 0.5)
 			var next := maxf(low, top - rise) if k < steps - 1 else low
 			# sườn cầu thang nhìn từ phía trước
-			var side_col: Color = WOOD * (0.42 if along_x else 0.6)
+			var side_col: Color = look["wood"] * (0.42 if along_x else 0.6)
 			side_col.a = 1.0
 			var slope := (z - low) / float(length)
 			draw_colored_polygon(PackedVector2Array([pt.call(l0, width, top), pt.call(l1, width, top), pt.call(l1, width, z - slope * l1 - 26.0), pt.call(l0, width, z - slope * l0 - 26.0)]), side_col)
@@ -2309,7 +2333,7 @@ class _ZoneDrawer extends _WallPainter:
 				draw_colored_polygon(PackedVector2Array([pt.call(l1, c0, top), pt.call(l1, c1, top), pt.call(l1, c1, next), pt.call(l1, c0, next)]), face)
 				draw_line(pt.call(l1, c0, top), pt.call(l1, c1, top), col.lightened(0.28), 1.5)
 		if is_inf(_beyond(Vector2(x0 + w + 0.1, y0 + h * 0.5) if along_x else Vector2(x0 + w * 0.5, y0 + h + 0.1))):
-			_band(pt.call(length, 0, low), pt.call(length, width, low), -26.0, 0.0, Color("#452d1e"))
+			_band(pt.call(length, 0, low), pt.call(length, width, low), -26.0, 0.0, (look["wood"] as Color).darkened(0.5))
 
 	## Lan can ở các mép có thể rơi xuống; `front` là hai mép phía trước, vẽ đè lên người trong khu.
 	func rails(front: bool) -> Array:
@@ -2334,18 +2358,30 @@ class _ZoneDrawer extends _WallPainter:
 		return out
 
 	func _draw_rails(segments: Array) -> void:
-		_RailDrawer.paint(self, segments)
+		_RailDrawer.paint(self, segments, look)
 
 
 class _RailDrawer extends Node2D:
 	var segments: Array = []
+	var look: Dictionary = {}
 
 	func _draw() -> void:
-		paint(self, segments)
+		paint(self, segments, look)
 
-	static func paint(on: CanvasItem, list: Array) -> void:
-		var post := Color("#3b2820")
-		var brass := Color("#c9974a")
+	static func paint(on: CanvasItem, list: Array, style: Dictionary) -> void:
+		var post: Color = style["post"]
+		var brass: Color = style["handrail"]
+		if style["glass"]: # vách kính thấp, tay vịn thép
+			for s in list:
+				var a: Vector2 = s[0]
+				var b: Vector2 = s[1]
+				on.draw_colored_polygon(PackedVector2Array([a - Vector2(0, 3), b - Vector2(0, 3), b - Vector2(0, 31), a - Vector2(0, 31)]), Color("#bfe3ec", 0.26))
+				on.draw_line(a.lerp(b, 0.22) - Vector2(0, 7), a.lerp(b, 0.42) - Vector2(0, 27), Color("#ffffff", 0.3), 2.0)
+				for p in [a, b]:
+					on.draw_line(p, p - Vector2(0, 32), post, 2.5)
+				on.draw_line(a - Vector2(0, 32), b - Vector2(0, 32), post, 4.5)
+				on.draw_line(a - Vector2(0, 33.2), b - Vector2(0, 33.2), brass, 2.0)
+			return
 		for s in list:
 			var a: Vector2 = s[0]
 			var b: Vector2 = s[1]
@@ -2357,11 +2393,15 @@ class _RailDrawer extends Node2D:
 			on.draw_line(a - Vector2(0, 33), b - Vector2(0, 33), brass, 2.5)
 
 
-## Các tháp sách ở rất xa, mờ trong bóng tối, sau phòng nhiều tầng.
+## Các tháp sách (hoặc tòa nhà) ở rất xa, mờ trong bóng tối, sau phòng nhiều tầng.
 class _FarLibraryDrawer extends Node2D:
+	var look: Dictionary = LIBRARY_LOOK
+
 	func _draw() -> void:
-		draw_rect(Rect2(-6000, -4000, 12000, 8000), Color("#17100e"))
-		var tex := GameData.get_texture("res://sprites/tiles/shelf_wall.png")
+		var night: Color = look["void"]
+		var haze: Color = look["haze"]
+		draw_rect(Rect2(-6000, -4000, 12000, 8000), night)
+		var tex := GameData.get_texture(look["face"])
 		var size := tex.get_size()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
@@ -2381,10 +2421,10 @@ class _FarLibraryDrawer extends Node2D:
 						var far := near + step
 						# ảnh thấp dần sang phải: cạnh xa là mép trái của ảnh
 						for part in range(5):
-							var c0: Color = Color(1.0, 0.86, 0.74) * shade * face[2] * (1.0 - part / 5.0)
-							var c1: Color = Color(1.0, 0.86, 0.74) * shade * face[2] * (1.0 - (part + 1) / 5.0)
-							c0 = Color("#17100e") + c0
-							c1 = Color("#17100e") + c1
+							var c0: Color = haze * shade * face[2] * (1.0 - part / 5.0)
+							var c1: Color = haze * shade * face[2] * (1.0 - (part + 1) / 5.0)
+							c0 = night + c0
+							c1 = night + c1
 							c0.a = 1.0
 							c1.a = 1.0
 							var dy := Vector2(0, 270.0 * k)
@@ -2392,7 +2432,7 @@ class _FarLibraryDrawer extends Node2D:
 							var uv := PackedVector2Array([Vector2(u, u * 0.5) / size, Vector2(u + 192.0, u * 0.5 + 96.0) / size, Vector2(u + 192.0, u * 0.5 + 960.0) / size, Vector2(u, u * 0.5 + 864.0) / size])
 							draw_polygon(PackedVector2Array([far + dy * part, near + dy * part, near + dy * (part + 1), far + dy * (part + 1)]), PackedColorArray([c0, c0, c1, c1]), uv, tex)
 				var top := PackedVector2Array([base, base + Vector2(60, -30) * k * rw, base + Vector2(60, -30) * k * rw + Vector2(-60, -30) * k * lw, base + Vector2(-60, -30) * k * lw])
-				draw_colored_polygon(top, Color("#17100e") + Color(0.045, 0.03, 0.02) * (0.5 + depth * 0.25))
+				draw_colored_polygon(top, night + Color(0.045, 0.03, 0.02) * (0.5 + depth * 0.25))
 		for i in range(60):
 			var p := Vector2(rng.randf_range(-2600, 2600), rng.randf_range(-1400, 1400))
 			draw_circle(p, rng.randf_range(1.0, 2.4), Color(1.0, 0.78, 0.45, rng.randf_range(0.10, 0.4)))

@@ -36,6 +36,12 @@ class Room:
             self.add("study_chair" if facing in ("se", "sw") else "study_chair_back", gx, gy, facing in ("se", "ne"))
 
 
+    def swivels(self, *cells):
+        """Như `chairs`, bằng ghế văn phòng."""
+        for gx, gy, facing in cells:
+            self.add("chair_back" if facing in ("se", "sw") else "chair_front", gx, gy, facing in ("sw", "ne"))
+
+
 def perimeter(floor):
     has = lambda x, y: 0 <= y < len(floor) and 0 <= x < len(floor[y]) and floor[y][x] != "."
     walls = []
@@ -94,6 +100,23 @@ def personal_room():
     return layout(r, floor, "cream", walls=perimeter(floor), isPersonal=True, maxItems=30, maxFloorTiles=50, maxWallTiles=50)
 
 
+def lay_zones(zones):
+    """(bảng ô sàn, danh sách tường) của một phòng nhiều tầng."""
+    w, h = max(z["x"] + z["w"] for z in zones), max(z["y"] + z["h"] for z in zones)
+    grid = [["."] * w for _ in range(h)]
+    used = set()
+    walls = []
+    for z in zones:
+        for y in range(z["y"], z["y"] + z["h"]):
+            for x in range(z["x"], z["x"] + z["w"]):
+                assert (x, y) not in used, f"{z['name']} chồng lên khu khác ở {x},{y}"
+                used.add((x, y))
+                grid[y][x] = z["floor"]
+        walls += [f"L:{z['x']},{z['y'] + i}" for i, c in enumerate(z.get("left", "")) if c != "-"]
+        walls += [f"R:{z['x'] + i},{z['y']}" for i, c in enumerate(z.get("right", "")) if c != "-"]
+    return grid, walls
+
+
 def mansion():
     zones, r = [], Room("m_")
 
@@ -124,18 +147,7 @@ def mansion():
                           (21, 28, 2, 1, -2), (22, 15, 1, 1, 1)):
         zone("Tháp sách", x, y, w, h, z, floor=".")
 
-    w, h = max(z["x"] + z["w"] for z in zones), max(z["y"] + z["h"] for z in zones)
-    grid = [["."] * w for _ in range(h)]
-    used = set()
-    walls = []
-    for z in zones:
-        for y in range(z["y"], z["y"] + z["h"]):
-            for x in range(z["x"], z["x"] + z["w"]):
-                assert (x, y) not in used, f"{z['name']} chồng lên khu khác ở {x},{y}"
-                used.add((x, y))
-                grid[y][x] = z["floor"]
-        walls += [f"L:{z['x']},{z['y'] + i}" for i, c in enumerate(z.get("left", "")) if c != "-"]
-        walls += [f"R:{z['x'] + i},{z['y']}" for i, c in enumerate(z.get("right", "")) if c != "-"]
+    grid, walls = lay_zones(zones)
 
     def rug(x, y, w, h):
         for j in range(y, y + h):
@@ -257,6 +269,152 @@ def mansion():
                   zones=back_to_front(zones), roomName="Phòng chung")
 
 
+def office():
+    """Phòng chung thứ hai: văn phòng startup nhiều tầng giữa thành phố."""
+    zones, r = [], Room("o_")
+
+    def zone(name, x, y, w, h, z, floor="W", **extra):
+        z2 = {"z2": extra.pop("z2") * LEVEL} if "z2" in extra else {}
+        zones.append({"name": name, "x": x, "y": y, "w": w, "h": h, "z": z * LEVEL, **z2, "floor": floor, **extra})
+
+    # G là tường kính nhìn ra thành phố; `sheet` là loại sàn
+    zone("Phòng họp", 0, 0, 8, 6, 3, sheet="carpet", left="PPPPPP", right="PPPPGGGG", theme="teal")
+    zone("Khu kỹ sư", 10, 0, 12, 9, 2, sheet="concrete", left="------GGG", right="GGPPPPGGGGGG", theme="loft")
+    zone("Khu tập trung", 0, 8, 7, 7, 2, sheet="carpet", left="GGGGGGG", tint="#e6dcf0")
+    zone("Xưởng ý tưởng", 24, 1, 7, 7, 1, tint="#f0dcc0", right="PPPPGGG", theme="loft")
+    zone("Bếp chung", 0, 17, 9, 7, 1, floor="B", left="PPPGGGG", theme="teal")
+    zone("Sảnh lễ tân", 12, 12, 10, 8, 0, sheet="concrete", left="GGPPP---", right="GG---PPPPP", theme="loft")
+    zone("Khu giải trí", 24, 12, 8, 8, -1, tint="#e2c3a2", right="GG--PPPP", theme="brick")
+    zone("Sân thượng", 12, 22, 9, 6, -1, floor="B", tint="#d4dccb")
+    zone("Thang phòng họp", 8, 2, 2, 2, 3, z2=2, axis="x")
+    zone("Thang khu tập trung", 2, 6, 2, 2, 3, z2=2, axis="y")
+    zone("Thang lớn", 14, 9, 3, 3, 2, z2=0, axis="y")
+    zone("Thang xưởng", 22, 3, 2, 2, 2, z2=1, axis="x")
+    zone("Thang giải trí", 26, 8, 2, 4, 1, z2=-1, axis="y")
+    zone("Thang bếp", 2, 15, 2, 2, 2, z2=1, axis="y")
+    zone("Bậc bếp", 9, 18, 3, 2, 1, z2=0, axis="x")
+    zone("Bậc giải trí", 22, 15, 2, 2, 0, z2=-1, axis="x")
+    zone("Thang sân thượng", 15, 20, 3, 2, 0, z2=-1, axis="y")
+    for x, y, w, h, z in ((8, 10, 2, 2, 0), (30, 9, 2, 2, -2), (4, 26, 3, 2, -2), (24, 23, 2, 3, -3), (9, 24, 1, 2, -3)):  # nóc nhà lân cận
+        zone("Tòa nhà", x, y, w, h, z, floor=".", sheet="concrete")
+    grid, walls = lay_zones(zones)
+
+    def rug(x, y, w, h):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                grid[j][i] = "C"
+
+    # Sảnh lễ tân
+    rug(17, 15, 4, 3)
+    r.add("main_door_t", 12, 15)
+    r.add("reception", 18, 13)
+    r.wall("neon", 18, 12, False, 100)
+    r.swivels((19, 12, "sw"))
+    r.add("fig_tree", 21, 12)
+    r.add("sofa_iso", 18, 15)
+    r.add("round_table", 18, 17)
+    r.add("beanbag", 20, 16, True)
+    r.add("monstera", 12, 12)
+    r.add("planter", 19, 19)
+    r.add("monstera", 12, 17)
+
+    # Khu kỹ sư
+    for x in (11, 14, 17):
+        for n, y in enumerate((1, 3, 5)):
+            d = r.add("office_desk", x, y)
+            r.on(d, "monitors" if (x + y) % 3 == 0 else "monitor", 0.32, 0.55)
+            r.on(d, "mouse_keyboards", 0.68, 0.5)
+            if n == 1:
+                r.on(d, "laptops", 0.5, 1.45)
+            else:
+                r.on(d, "monitor", 0.32, 1.5)
+                r.on(d, ("coffee_mug", "desk_plant", "pen_holder")[(x + n) % 3], 0.65, 1.8)
+            r.swivels((x + 1, y, "nw"), (x + 1, y + 1, "nw"))
+    r.wall("kanban", 12, 0, False, 72)
+    r.wall("whiteboard", 14, 0, False, 72)
+    r.add("server_rack", 20, 0, True)
+    r.add("server_rack", 21, 0, True)
+    r.add("printer", 20, 6)
+    r.add("fig_tree", 10, 0)
+    r.add("monstera", 21, 8)
+    r.add("planter", 11, 8)
+
+    # Phòng họp
+    rug(2, 1, 4, 4)
+    t = r.add("meeting_table", 3, 1)
+    r.on(t, "laptops", 0.5, 0.6)
+    r.on(t, "coffee_mug", 1.5, 1.0)
+    r.on(t, "open_book", 1.4, 2.2)
+    r.swivels((2, 1, "se"), (2, 2, "se"), (2, 3, "se"), (5, 1, "nw"), (5, 2, "nw"), (5, 3, "nw"), (3.5, 4, "ne"))
+    r.wall("tv_chart", 2, 0, False, 72)
+    r.wall("whiteboard", 0, 2, True, 72)
+    r.add("fig_tree", 0, 0)
+    r.add("monstera", 7, 0)
+    r.add("planter", 5, 5)
+
+    # Khu tập trung
+    for x in (1, 3, 5):
+        for y in (9, 12):
+            r.add("study_booth", x, y)
+            r.chairs((x, y + 1, "ne"))
+    r.add("fig_tree", 0, 8)
+    r.add("monstera", 6, 14)
+
+    # Bếp chung
+    r.add("fridge", 0, 17)
+    r.add("stove_counter", 0, 18)
+    r.add("coffee_bar", 5, 17)
+    r.add("water_cooler", 7, 17, True)
+    r.add("vending_machine", 8, 17, True)
+    for x, y in ((2, 21), (6, 21)):
+        r.add("round_table", x, y)
+        r.chairs((x - 1, y, "se"), (x + 1, y, "nw"), (x, y - 1, "sw"), (x, y + 1, "ne"))
+    r.add("monstera", 0, 23)
+    r.add("trash_bin", 4, 17)
+    r.add("fig_tree", 8, 23)
+
+    # Xưởng ý tưởng
+    rug(26, 3, 4, 3)
+    r.wall("whiteboard", 24, 1, False, 72)
+    r.wall("kanban", 26, 1, False, 72)
+    r.add("beanbag", 27, 3)
+    r.add("beanbag", 28, 3)
+    r.add("round_table", 27, 4)
+    r.add("beanbag", 26, 4, True)
+    r.add("pouf", 29, 5)
+    d = r.add("office_desk", 29, 1, True)
+    r.on(d, "drawing_tablet", 0.6, 0.65)
+    r.on(d, "monitor", 1.4, 0.32, True)
+    r.swivels((29, 2, "ne"), (30, 2, "ne"))
+    r.add("fig_tree", 30, 7)
+    r.add("planter", 28, 7)
+
+    # Khu giải trí
+    r.add("ping_pong", 28, 15)
+    r.add("arcade", 28, 12, True)
+    r.add("arcade", 29, 12, True)
+    r.add("vending_machine", 31, 12, True)
+    r.add("beanbag", 24, 18, True)
+    r.add("beanbag", 25, 18)
+    r.add("round_table", 25, 19)
+    r.add("monstera", 24, 13)
+    r.add("fig_tree", 31, 19)
+
+    # Sân thượng
+    r.add("planter", 12, 22)
+    r.add("fig_tree", 14, 22)
+    r.add("loveseat", 18, 23)
+    r.add("round_table", 18, 24)
+    r.add("beanbag", 17, 25, True)
+    r.add("watermelon_mat", 14, 25)
+    r.add("planter", 12, 27)
+    r.add("planter", 18, 27)
+    r.add("monstera", 20, 22)
+
+    return layout(r, ["".join(row) for row in grid], "cream", walls=walls, locked=True, spawn=[15.5, 14.5],
+                  zones=back_to_front(zones), roomName="Văn phòng startup", style="office")
+
+
 def back_to_front(zones):
     """Khu ở sau (gx, gy nhỏ hơn) đứng trước trong danh sách. Hai khu nằm ngang nhau thì không che nhau."""
     def behind(a, b):
@@ -274,7 +432,7 @@ def back_to_front(zones):
 
 
 def main():
-    data = {"default": default_room(), "personal": personal_room(), "mansion": mansion()}
+    data = {"default": default_room(), "personal": personal_room(), "mansion": mansion(), "office": office()}
     text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     for path in ("server/layouts.json", "data/layouts.json"):
         (ROOT / path).parent.mkdir(exist_ok=True)

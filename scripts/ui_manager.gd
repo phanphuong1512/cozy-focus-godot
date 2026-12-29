@@ -83,15 +83,6 @@ const PREVIEW_TABS: Array = [
 
 const PREVIEW_FACINGS: Array = ["se", "sw", "nw", "ne"]
 
-const AUDIO_CHANNELS: Array = [
-	{"id": "bgm", "label": "Nhạc lo-fi", "icon": "music", "color": "#f4c274"},
-	{"id": "rain", "label": "Mưa", "icon": "rain", "color": "#8ec5e8"},
-	{"id": "fire", "label": "Lửa trại", "icon": "fire", "color": "#e88856"},
-	{"id": "keyboard", "label": "Bàn phím cơ", "icon": "keyboard", "color": "#cfb89e"},
-	{"id": "wind", "label": "Gió đêm", "icon": "wind", "color": "#94cfa0"},
-	{"id": "sfx", "label": "Hiệu ứng", "icon": "volume_on", "color": "#d9b3e0"},
-]
-
 const RESET_LABEL: String = "Về phòng mẫu"
 const MIN_UI_SCALE: float = 0.85
 
@@ -128,8 +119,7 @@ var _show_guest_input: bool = false
 var _lobby_user_name: Label
 var _lobby_user_sub: Label
 var _lobby_user_avatar: TextureRect
-var _lobby_online_dot: Panel
-var _lobby_general_badge: Label
+var _shared_badges: Dictionary = {} # mã phòng chung → [chấm, chữ]
 var _lobby_custom_room_input: LineEdit
 
 # TopBar refs
@@ -204,11 +194,9 @@ var _build_wall_budget_label: Label
 var _build_wall_theme_btns: Dictionary = {}
 var _build_reset_btn: Button
 
-# AudioMixer refs
-var _audio_modal: PanelContainer
-var _audio_mute_btn: Button
-var _audio_sliders: Dictionary = {}
-var _audio_pct_labels: Dictionary = {}
+# Máy nghe nhạc
+var _music: MusicPanel
+var _dock_disc: MusicPanel.Disc # thay icon của nút Âm thanh, quay theo nhạc
 
 # ChatBar refs
 var _chat_pill: PanelContainer
@@ -296,6 +284,9 @@ func _ready() -> void:
 	_build_lobby_screen()
 	_build_game_hud()
 	_build_room_modal()
+	_music = MusicPanel.new()
+	_root.add_child(_music)
+	_music.setup(self)
 	_study = StudyPanel.new()
 	_root.add_child(_study)
 	_study.setup(self)
@@ -325,7 +316,7 @@ func _ready() -> void:
 	GameStore.toast_shown.connect(_refresh_toast)
 	GameStore.screen_changed.connect(func(_s): _refresh_all())
 	GameStore.auth_changed.connect(_refresh_all)
-	GameStore.lobby_stats_updated.connect(func(_c): _refresh_lobby())
+	GameStore.lobby_stats_updated.connect(_refresh_lobby)
 	GameStore.update_state_changed.connect(_refresh_update_banner)
 	StudyStore.study_changed.connect(_refresh_study)
 	get_viewport().size_changed.connect(_fit_ui_scale)
@@ -346,8 +337,8 @@ func _process(delta: float) -> void:
 	elif _lobby_root != null and _lobby_root.visible:
 		if _lobby_backdrop != null:
 			_lobby_backdrop.step(delta)
-		if _lobby_online_dot != null:
-			_lobby_online_dot.modulate.a = pulse_alpha
+		for code in _shared_badges:
+			_shared_badges[code][0].modulate.a = pulse_alpha
 	elif _game_hud != null and _game_hud.visible:
 		if _top_status_dot != null and _top_status_dot.visible:
 			_top_status_dot.modulate.a = pulse_alpha
@@ -869,10 +860,6 @@ func _build_lobby_screen() -> void:
 	_focusable(logout_btn)
 	h_row.add_child(logout_btn)
 
-	var on_join_gen := func():
-		GameStore.set_screen("game")
-		GameStore.join_room("GENERAL")
-
 	var on_join_pers := func():
 		var uid := str(GameStore.user.get("uid", "MYROOM"))
 		var regex := RegEx.new()
@@ -886,28 +873,13 @@ func _build_lobby_screen() -> void:
 		GameStore.set_screen("game")
 		GameStore.join_room("ROOM_%s" % clean_uid, true)
 
-	# Hai căn phòng: phòng chung là lựa chọn chính nên rộng hơn và giữ nút màu hổ phách
+	# Hai phòng chung rồi tới phòng riêng; thư viện là lựa chọn chính nên giữ nút màu hổ phách
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 20)
 	main_v.add_child(cards)
 
-	var gen_v := _lobby_room_card(cards, 1.35, "res://sprites/menu/card_shared.webp", on_join_gen)
-	var gen_top := HBoxContainer.new()
-	gen_top.add_theme_constant_override("separation", 8)
-	gen_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gen_v.add_child(gen_top)
-	var gen_title := _title("Phòng chung", 23)
-	gen_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gen_top.add_child(gen_title)
-	_lobby_online_dot = _make_status_dot(9)
-	gen_top.add_child(_lobby_online_dot)
-	_lobby_general_badge = _lbl("", 13, COL_TEXT_SUB)
-	gen_top.add_child(_lobby_general_badge)
-	_lobby_card_text(gen_v, "Ngồi học cùng mọi người, chung một đồng hồ Pomodoro.")
-	var btn_gen := _btn("Vào phòng chung", COL_AMBER, COL_AMBER_HOVER, 5, Color.TRANSPARENT, 0, 16, 11, 15, COL_INK)
-	btn_gen.pressed.connect(on_join_gen)
-	_focusable(btn_gen)
-	gen_v.add_child(btn_gen)
+	_shared_card(cards, "GENERAL", "card_shared", "Ngồi học cùng mọi người giữa những kệ sách nhiều tầng.", "Vào thư viện", true)
+	_shared_card(cards, "STARTUP-OFFICE", "card_office", "Làm việc cùng mọi người ở văn phòng trên cao, có bếp và góc chơi.", "Vào văn phòng", false)
 
 	var pers_v := _lobby_room_card(cards, 1.0, "res://sprites/menu/card_personal.webp", on_join_pers)
 	pers_v.add_child(_title("Phòng của tôi", 23))
@@ -936,6 +908,30 @@ func _build_lobby_screen() -> void:
 	j_row.add_child(foot)
 	if GameStore.on_web:
 		j_row.add_child(_download_btn())
+
+
+## Thẻ của một phòng chung, có số người đang ở trong.
+func _shared_card(cards: Container, code: String, art: String, text: String, action: String, primary: bool) -> void:
+	var on_join := func():
+		GameStore.set_screen("game")
+		GameStore.join_room(code)
+	var v := _lobby_room_card(cards, 1.0, "res://sprites/menu/%s.webp" % art, on_join)
+	v.add_child(_title(GameStore.room_name(code), 23))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.custom_minimum_size = Vector2(0, 20)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(row)
+	var dot := _make_status_dot(9)
+	row.add_child(dot)
+	var badge := _lbl("", 13, COL_TEXT_SUB)
+	row.add_child(badge)
+	_shared_badges[code] = [dot, badge]
+	_lobby_card_text(v, text)
+	var b := _btn(action, COL_AMBER if primary else COL_BTN_WARM_HOV, COL_AMBER_HOVER if primary else Color("#64493a"), 5, Color.TRANSPARENT, 0, 16, 11, 15, COL_INK if primary else COL_TEXT)
+	b.pressed.connect(on_join)
+	_focusable(b)
+	v.add_child(b)
 
 
 ## Thẻ phòng: tranh tràn viền ở trên, chữ ở dưới. Bấm đâu trên thẻ cũng vào phòng. Trả về cột chứa chữ.
@@ -1018,7 +1014,6 @@ func _build_game_hud() -> void:
 	_build_zoom_pill()
 	_build_chat()
 	_build_scene_panel()
-	_build_audio_mixer()
 	_build_dock_tiles()
 	_build_hover_hint()
 
@@ -1657,44 +1652,6 @@ func _build_scene_panel() -> void:
 	_add_zoom_controls(zoom_row)
 
 
-func _build_audio_mixer() -> void:
-	var pop := _popover("headphones", "Âm thanh")
-	_audio_modal = pop[0]
-	var v: VBoxContainer = pop[1]
-	var hdr: HBoxContainer = pop[2]
-	_audio_mute_btn = _icon_btn(PixelIcons.get_icon("volume_on", COL_TEXT), "Tắt hoặc bật toàn bộ", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 28, 15)
-	_audio_mute_btn.pressed.connect(func(): GameStore.toggle_master_mute())
-	hdr.add_child(_audio_mute_btn)
-	hdr.move_child(_audio_mute_btn, 2)
-
-	for ch in AUDIO_CHANNELS:
-		var cid := str(ch["id"])
-		var ch_col := Color(str(ch["color"]))
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 8)
-		v.add_child(r)
-		r.add_child(_make_icon(PixelIcons.get_icon(str(ch["icon"]), ch_col), 18))
-		var name_l := _lbl(str(ch["label"]), 13, COL_TEXT)
-		name_l.custom_minimum_size.x = 92
-		r.add_child(name_l)
-		var sl := HSlider.new()
-		sl.min_value = 0.0
-		sl.max_value = 1.0
-		sl.step = 0.02
-		sl.focus_mode = Control.FOCUS_NONE
-		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sl.custom_minimum_size.y = 24
-		sl.value_changed.connect(func(val: float): GameStore.set_channel_volume(cid, val))
-		r.add_child(sl)
-		_audio_sliders[cid] = sl
-		var pct := _num_lbl("0%", 12, COL_TEXT_SUB)
-		pct.custom_minimum_size.x = 40
-		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		r.add_child(pct)
-		_audio_pct_labels[cid] = pct
-
-
 func _build_dock_tiles() -> void:
 	_dock_tiles = _hud_group(_bottom_right, HUD_DOCK_HEIGHT)
 	(_dock_tiles.get_parent() as Control).custom_minimum_size.x = HUD_SIDE_WIDTH
@@ -1706,6 +1663,15 @@ func _build_dock_tiles() -> void:
 	_dock_tiles.add_child(_scene_btn)
 	_top_audio_btn = _tile("Âm thanh", null, "Nhạc và tiếng nền", func(): _set_popover(false, not GameStore.show_audio_mixer))
 	_dock_tiles.add_child(_top_audio_btn)
+	_dock_disc = MusicPanel.Disc.new()
+	_dock_disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_disc.spinning = true
+	_top_audio_btn.add_child(_dock_disc)
+	_dock_disc.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_dock_disc.offset_left = -15
+	_dock_disc.offset_right = 15
+	_dock_disc.offset_top = -1
+	_dock_disc.offset_bottom = 29
 	_top_decor_btn = _tile("Trang trí", null, "Bày biện căn phòng (B)", func(): GameStore.toggle_build_mode())
 	_dock_tiles.add_child(_top_decor_btn)
 
@@ -2260,7 +2226,8 @@ func _refresh_all() -> void:
 	var scr := GameStore.current_screen
 	_login_root.visible = (scr == "login")
 	_lobby_root.visible = (scr == "lobby")
-	_game_hud.visible = (scr == "game")
+	_music.visible = scr == "game" and GameStore.show_audio_mixer and not GameStore.build_mode
+	_game_hud.visible = scr == "game" and not _music.visible # máy nghe nhạc phủ cả màn hình
 
 	if scr == "login":
 		_refresh_login()
@@ -2316,7 +2283,7 @@ func _dock_banner(banner: Control) -> void:
 func _refresh_server_banner() -> void:
 	var wait := GameStore.server_wait_sec()
 	var in_game := GameStore.current_screen == "game"
-	_server_banner.visible = wait >= GameStore.SERVER_WAIT_NOTICE_SEC and not (in_game and (GameStore.build_mode or (GameStore.mini_mode and GameStore.show_audio_mixer)))
+	_server_banner.visible = wait >= GameStore.SERVER_WAIT_NOTICE_SEC and not (in_game and (GameStore.build_mode or GameStore.show_audio_mixer))
 	if not _server_banner.visible:
 		return
 	_dock_banner(_server_banner)
@@ -2355,9 +2322,10 @@ func _refresh_lobby() -> void:
 
 	_lobby_user_avatar.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(GameStore.local_player), "avatar")
 
-	var n := GameStore.general_players_count
-	_lobby_online_dot.visible = n > 0
-	_lobby_general_badge.text = "" if n < 0 else ("Đang trống" if n == 0 else "%d người đang học" % n)
+	for code in _shared_badges:
+		var n := int(GameStore.shared_counts.get(code, -1))
+		_shared_badges[code][0].visible = n > 0
+		_shared_badges[code][1].text = "" if n < 0 else ("Đang trống" if n == 0 else "%d người đang học" % n)
 
 
 func _on_copy_flash_timeout() -> void:
@@ -2405,7 +2373,9 @@ func _refresh_game_hud() -> void:
 	_top_decor_btn.visible = not bool(GameStore.layout.get("locked", false))
 	_top_decor_btn.tooltip_text = "Bày biện căn phòng (B)" if can_dec else "Chỉ chủ phòng mới được trang trí"
 	_set_tile(_scene_btn, "scene", _show_scene)
-	_set_tile(_top_audio_btn, "headphones", GameStore.show_audio_mixer)
+	_set_tile(_top_audio_btn, "", false)
+	_top_audio_btn.icon = PixelIcons.get_icon("headphones", Color.TRANSPARENT) # giữ chỗ cho đĩa
+	_dock_disc.set_album(str(GameStore.audio_mixer.get("album", "lofi")))
 	_style_toggle(_top_todo_btn, GameStore.show_focus_panel, COL_TEXT_GOLD if GameStore.show_focus_panel else COL_TEXT_SUB)
 
 	_style_toggle(_top_pin_btn, GameStore.always_on_top)
@@ -2418,21 +2388,20 @@ func _refresh_game_hud() -> void:
 
 	_build_dock.visible = GameStore.build_mode
 	var idle := not GameStore.build_mode and not is_mini
-	_audio_modal.visible = GameStore.show_audio_mixer and not GameStore.build_mode
 	_scene_panel.visible = _show_scene and idle
 	# cùng nằm bên phải nên nhường chỗ cho bảng đang mở, đóng bảng đó là hiện lại
-	_focus_panel.visible = GameStore.show_focus_panel and idle and not _show_scene and not GameStore.show_audio_mixer
+	_focus_panel.visible = GameStore.show_focus_panel and idle and not _show_scene
 	(_dock_tiles.get_parent() as Control).visible = idle
 	_chat_pill.visible = idle
 	_chat_log_panel.visible = _show_chat_log and idle
 	if not idle:
 		_react_strip.visible = false
-	_zoom_pill.visible = GameStore.build_mode or (is_mini and not GameStore.show_audio_mixer) # cửa sổ mini không đủ chỗ cho cả hai
+	_zoom_pill.visible = GameStore.build_mode or is_mini
 
 	_refresh_pomodoro()
 	_refresh_todos()
 	_refresh_build_dock()
-	_refresh_audio_mixer()
+	_music.refresh()
 	_refresh_chat_controls()
 
 
@@ -2718,18 +2687,6 @@ func _rebuild_catalog_cards() -> void:
 		var blbl := _lbl(badge_txt, 10, badge_col)
 		blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(blbl)
-
-
-func _refresh_audio_mixer() -> void:
-	var muted := bool(GameStore.audio_mixer.get("muted", false))
-	_audio_mute_btn.icon = PixelIcons.get_icon("volume_off" if muted else "volume_on", Color("#ffb6ad") if muted else COL_TEXT)
-	_style_btn(_audio_mute_btn, Color("#4a201d") if muted else COL_BTN_WARM, Color("#632925") if muted else COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 4, 4)
-	for cid in _audio_sliders.keys():
-		var sl: HSlider = _audio_sliders[cid]
-		var pct: Label = _audio_pct_labels[cid]
-		var val := float(GameStore.audio_mixer.get(cid, 0.0))
-		sl.set_value_no_signal(val)
-		pct.text = "%d%%" % roundi(val * 100.0)
 
 
 func _refresh_chat_controls() -> void:

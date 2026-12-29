@@ -8,7 +8,7 @@ signal pomodoro_updated
 signal toast_shown(msg: String)
 signal screen_changed(screen: String)
 signal auth_changed
-signal lobby_stats_updated(general_count: int)
+signal lobby_stats_updated()
 signal update_state_changed
 
 const POMODORO_DURATIONS: Dictionary = {
@@ -37,7 +37,7 @@ var user: Dictionary = {}
 var current_screen: String = "login"
 var auth_error: String = ""
 var is_waiting_google: bool = false
-var general_players_count: int = -1
+var shared_counts: Dictionary = {} # mã phòng chung → số người, trống khi chưa hỏi được server
 
 # Connection & Room
 var connected: bool = false
@@ -212,11 +212,21 @@ func _init_persistent_state() -> void:
 		"keyboard": 0.0,
 		"wind": 0.15,
 		"sfx": 0.7,
+		"album": "lofi",
+		"track": -1,
+		"paused": false,
+		"shuffle": false,
+		"repeat_one": false,
 	}
 	var loaded_mixer: Variant = _load_json(MIXER_FILE, default_mixer)
 	audio_mixer = loaded_mixer if loaded_mixer is Dictionary else default_mixer
 	audio_mixer.merge(default_mixer) # file cũ chưa có kênh mới
 	SoundEngine.apply_mixer_state(audio_mixer)
+	SoundEngine.track_advanced.connect(func(track: int):
+		audio_mixer["track"] = track
+		_save_json(MIXER_FILE, audio_mixer)
+		state_changed.emit()
+	)
 
 	var loaded_zoom: Variant = _load_json(ZOOM_PREFS_FILE, {})
 	room_zoom_prefs = loaded_zoom if loaded_zoom is Dictionary else {}
@@ -576,10 +586,11 @@ func _on_lobby_poll_completed(result: int, response_code: int, _headers: PackedS
 	server_awake = true
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if parsed is Dictionary and parsed.has("GENERAL"):
-		var gen: Variant = parsed["GENERAL"]
-		if gen is Dictionary and gen.has("playerCount"):
-			general_players_count = int(gen["playerCount"])
-			lobby_stats_updated.emit(general_players_count)
+		for code in GameData.SHARED_ROOMS:
+			var stats: Variant = parsed.get(code)
+			if stats is Dictionary and stats.has("playerCount"):
+				shared_counts[code] = int(stats["playerCount"])
+		lobby_stats_updated.emit()
 
 
 # ===================================================================
@@ -792,10 +803,10 @@ func _is_personal_code(code: String) -> bool:
 	return code.begins_with("ROOM_") or code.begins_with("MY_") or code.begins_with("P_")
 
 
-## Tên phòng để hiện cho người chơi, không lộ mã nội bộ GENERAL và ROOM_….
+## Tên phòng để hiện cho người chơi, không lộ mã nội bộ của phòng chung và ROOM_….
 func room_name(code: String) -> String:
-	if code == "GENERAL":
-		return "Phòng chung"
+	if GameData.SHARED_ROOMS.has(code):
+		return str(GameData.SHARED_ROOMS[code]["name"])
 	if _is_personal_code(code):
 		return "Phòng của tôi" if code == room_code and is_host else "Phòng riêng"
 	return "Phòng " + code
@@ -1694,6 +1705,56 @@ func set_channel_volume(channel: String, vol: float) -> void:
 	var clamped := clampf(vol, 0.0, 1.0)
 	audio_mixer[channel] = clamped
 	SoundEngine.set_channel_volume(channel, clamped)
+	_save_json(MIXER_FILE, audio_mixer)
+	state_changed.emit()
+
+
+func play_track(album: String, track: int) -> void:
+	audio_mixer["album"] = album
+	audio_mixer["track"] = track
+	audio_mixer["paused"] = false
+	_make_music_audible()
+	SoundEngine.apply_mixer_state(audio_mixer) # trước khi mở khóa, nếu không nó tự chọn một bài
+	SoundEngine.unlock_audio()
+	SoundEngine.play_track(album, track)
+	_save_json(MIXER_FILE, audio_mixer)
+	state_changed.emit()
+
+
+## Lùi khi bài đã chạy được vài giây thì phát lại từ đầu bài.
+func step_track(step: int) -> void:
+	var same := step < 0 and SoundEngine.music_position() > 4.0
+	play_track(str(audio_mixer["album"]), int(audio_mixer["track"]) if same else SoundEngine.next_index(step))
+
+
+func toggle_music() -> void:
+	audio_mixer["paused"] = SoundEngine.is_music_on()
+	if not audio_mixer["paused"]:
+		_make_music_audible()
+	SoundEngine.apply_mixer_state(audio_mixer)
+	SoundEngine.unlock_audio()
+	_save_json(MIXER_FILE, audio_mixer)
+	state_changed.emit()
+
+
+## Bấm phát thì phải nghe thấy, kể cả khi đang tắt tiếng hoặc âm lượng đang ở 0.
+func _make_music_audible() -> void:
+	audio_mixer["muted"] = false
+	if float(audio_mixer.get("bgm", 0.0)) < 0.02:
+		audio_mixer["bgm"] = 0.45
+
+
+func toggle_shuffle() -> void:
+	_toggle_music_flag("shuffle")
+
+
+func toggle_repeat_one() -> void:
+	_toggle_music_flag("repeat_one")
+
+
+func _toggle_music_flag(flag: String) -> void:
+	audio_mixer[flag] = not bool(audio_mixer.get(flag, false))
+	SoundEngine.set_music_flag(flag, audio_mixer[flag])
 	_save_json(MIXER_FILE, audio_mixer)
 	state_changed.emit()
 

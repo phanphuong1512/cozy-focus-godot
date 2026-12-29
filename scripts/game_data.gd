@@ -32,7 +32,19 @@ const WALL_PALETTES: Dictionary = {
 		"trim": Color("#b36c64"),
 		"base": Color("#4a2522"),
 	},
-	# hai màu dưới chỉ dùng trong phòng chung
+	# các màu dưới chỉ dùng trong hai phòng chung
+	"loft": {
+		"left": Color("#dcdad5"),
+		"right": Color("#c4c2be"),
+		"trim": Color("#f2f0ea"),
+		"base": Color("#6d7384"),
+	},
+	"teal": {
+		"left": Color("#4f8788"),
+		"right": Color("#417173"),
+		"trim": Color("#d9d3c0"),
+		"base": Color("#38444f"),
+	},
 	"forest": {
 		"left": Color("#4a6350"),
 		"right": Color("#3c5243"),
@@ -46,6 +58,36 @@ const WALL_PALETTES: Dictionary = {
 		"base": Color("#4b3024"),
 	},
 }
+
+# Các phòng chung bày sẵn, phải khớp SHARED_ROOMS trong server/rooms.js
+const SHARED_ROOMS: Dictionary = {
+	"GENERAL": {"template": "mansion", "name": "Thư viện chung"},
+	"STARTUP-OFFICE": {"template": "office", "name": "Văn phòng startup"},
+}
+
+# Các đĩa nhạc. `file` là tên trong sounds/ (dựng bằng tools/build_audio.py), tranh ở sprites/music/ theo `id`.
+const ALBUMS: Array = [
+	{"id": "lofi", "name": "Quán quen lúc khuya", "about": "Lo-fi chậm với đàn điện và trống nhẹ", "tracks": [
+		{"file": "music_1", "name": "Cà phê còn ấm", "by": "Rhodes, vibraphone"},
+		{"file": "music_2", "name": "Bàn cạnh cửa sổ", "by": "Rhodes, guitar dây nylon"},
+		{"file": "music_3", "name": "Trang vở mới", "by": "Rhodes, kalimba"},
+	]},
+	{"id": "rain", "name": "Phố mưa", "about": "Piano một mình, không có trống", "tracks": [
+		{"file": "rain_1", "name": "Mái hiên", "by": "Piano"},
+		{"file": "rain_2", "name": "Chuyến xe cuối", "by": "Piano"},
+		{"file": "rain_3", "name": "Hộp nhạc cũ", "by": "Piano, hộp nhạc"},
+	]},
+	{"id": "cloud", "name": "Trên mây", "about": "Nền ngân dài, gần như không có nhịp, hợp lúc cần tập trung sâu", "tracks": [
+		{"file": "cloud_1", "name": "Trôi", "by": "Synth pad, celesta"},
+		{"file": "cloud_2", "name": "Khinh khí cầu", "by": "Synth pad, sáo"},
+		{"file": "cloud_3", "name": "Trăng non", "by": "Synth pad, kalimba"},
+	]},
+	{"id": "city", "name": "Đèn thành phố", "about": "Nhịp đều và nhanh hơn, cho lúc cần tỉnh táo", "tracks": [
+		{"file": "city_1", "name": "Tàu trên cao", "by": "Guitar điện, synth bass"},
+		{"file": "city_2", "name": "Tầng hai mươi", "by": "Vibraphone, synth bass"},
+		{"file": "city_3", "name": "Tan làm", "by": "Guitar dây thép, synth bass"},
+	]},
+]
 
 const DEFAULT_AVATAR: Dictionary = {
 	"skinTone": "#f6cdb2", "hair": "messy", "hairColor": "#2f2a33", "eyes": "round", "eyeColor": "#3a2a2a",
@@ -1501,9 +1543,21 @@ func _template(kind: String, room_code: String, host_id: String) -> Dictionary:
 	return layout
 
 
+func album_of(id: String) -> Dictionary:
+	for album in ALBUMS:
+		if album["id"] == id:
+			return album
+	return ALBUMS[0]
+
+
+func track_of(album_id: String, index: int) -> Dictionary:
+	var tracks: Array = album_of(album_id)["tracks"]
+	return tracks[clampi(index, 0, tracks.size() - 1)]
+
+
 func create_default_room_layout(room_code: String = "GENERAL", host_id: String = "host-local") -> Dictionary:
-	if room_code == "GENERAL":
-		return _template("mansion", room_code, host_id)
+	if SHARED_ROOMS.has(room_code):
+		return _template(str(SHARED_ROOMS[room_code]["template"]), room_code, host_id)
 	var layout := _template("default", room_code, host_id)
 	layout["roomName"] = "Căn Hộ Lo-Fi #%s" % room_code
 	return layout
