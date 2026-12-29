@@ -879,7 +879,7 @@ func _build_lobby_screen() -> void:
 	main_v.add_child(cards)
 
 	_shared_card(cards, "GENERAL", "card_shared", "Ngồi học cùng mọi người giữa những kệ sách nhiều tầng.", "Vào thư viện", true)
-	_shared_card(cards, "STARTUP-OFFICE", "card_office", "Làm việc cùng mọi người ở văn phòng trên cao, có bếp và góc chơi.", "Vào văn phòng", false)
+	_shared_card(cards, "STARTUP-OFFICE", "card_office", "Làm việc cùng mọi người ở văn phòng có phòng họp, bếp và góc chơi.", "Vào văn phòng", false)
 
 	var pers_v := _lobby_room_card(cards, 1.0, "res://sprites/menu/card_personal.webp", on_join_pers)
 	pers_v.add_child(_title("Phòng của tôi", 23))

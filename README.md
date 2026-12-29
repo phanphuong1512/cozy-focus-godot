@@ -31,11 +31,11 @@ Cả phòng dùng chung một đồng hồ: 25 phút học, 5 phút nghỉ, 15 p
 
 Phòng chung đầu tiên là một thư viện chín khu ở những độ cao khác nhau, nối bằng cầu thang và cầu. Chọn phòng yên lặng có vách ngăn, bàn dài trong phòng đọc, góc lò sưởi hay vườn treo; bấm vào một chiếc ghế là nhân vật tự đi tới.
 
-## Văn phòng startup trên cao
+## Văn phòng startup
 
-<img src="docs/images/office.webp" alt="Phòng chung thứ hai là văn phòng startup nhiều tầng giữa các tòa nhà sáng đèn, có dãy bàn làm việc, phòng họp, bếp và khu giải trí">
+<img src="docs/images/office.webp" alt="Phòng chung thứ hai là văn phòng startup trên một mặt sàn, tường sơn và vách kính ngăn dãy bàn làm việc, phòng họp, bếp và khu giải trí">
 
-Phòng chung thứ hai có dãy bàn hai màn hình, phòng họp, ô ngồi tập trung, bếp, xưởng ý tưởng, khu giải trí và sân thượng.
+Phòng chung thứ hai có dãy bàn hai màn hình, phòng họp, ô ngồi tập trung, bếp, xưởng ý tưởng, khu giải trí và vườn trong nhà, ngăn nhau bằng tường và vách kính. Đi ra sau bức tường nào thì chỗ tường che bạn mờ đi, đi khỏi thì hiện lại.
 
 ## Căn phòng của bạn
 
