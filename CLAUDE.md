@@ -46,6 +46,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Giờ học chỉ ghi qua `StudyStore.tick/finish/close/follow`; chỗ nào đổi `pomodoro` trong `game_store.gd` phải gọi hàm tương ứng. `STREAK_SEC` ở `study_store.gd` và `server/store.js` phải bằng nhau. Mã Google (`uid`), môn học và lịch từng ngày không bao giờ ra khỏi server cho người khác: chỉ gửi qua `publicCard()` trong `server/study.js`.
 - Người chơi phải tự chọn nhân vật trước khi vào phòng: `has_customized_character` chỉ đúng khi `has_look()`. Lúc đăng nhập đừng gọi `update_local_profile`, vì nó gửi nhân vật ở máy này lên đè nhân vật của tài khoản.
 - Phiên không có hoặc sai `token` thì server coi là khách, kéo theo hai nhân vật cùng tài khoản và không đồng bộ. Client phải bắt đăng nhập lại (`expire_session`), không chạy tiếp như đã đăng nhập.
+- Nhân vật và tên đi theo tài khoản: mỗi lần `StudyStore.refresh()` (về sảnh, cửa sổ được chọn) lấy bản trên server, trừ khi máy này còn sửa đổi chưa gửi (`_profile_dirty`).
 - Webcam không bắt buộc và mọi lỗi webcam đều phải tính giờ như bình thường. Ảnh chỉ ở trong bộ nhớ. Godot 4.7.2 chưa đọc được webcam trên Windows (`FaceCam.supported()`).
 - Sửa layout phải đủ các bước như `place_or_update_item`: kiểm `can_build()`, lưu file, `emit_socket`, `layout_changed`, `state_changed`.
 - Phòng chỉ dựng lại khi `_compute_layout_signature()` đổi. Thêm thuộc tính ảnh hưởng hình vẽ thì phải thêm vào đó.

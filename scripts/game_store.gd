@@ -472,6 +472,7 @@ func set_screen(screen: String) -> void:
 	current_screen = screen
 	if screen == "lobby":
 		_on_lobby_poll_tick()
+		StudyStore.refresh()
 	screen_changed.emit(screen)
 	state_changed.emit()
 

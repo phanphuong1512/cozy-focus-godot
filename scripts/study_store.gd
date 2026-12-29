@@ -52,6 +52,8 @@ var _open: Dictionary = {}
 var _pending_away: int = 0
 var _goal_day: String = ""
 var _profile_dirty: bool = false
+const REFRESH_MS := 5000
+var _refreshed_ms: int = -REFRESH_MS
 var _fresh: bool = false # tài khoản lần đầu vào máy này: nhân vật trên server được ưu tiên
 var _edited: Array = [] # bio, goal, public vừa sửa trên máy này; phần còn lại theo server
 var _pulled: bool = false
@@ -353,6 +355,20 @@ func set_use_cam(v: bool) -> void:
 	save()
 	_drive_cam()
 	study_changed.emit()
+
+
+## Hỏi lại server xem máy khác có vừa đổi nhân vật hay học thêm không.
+func refresh() -> void:
+	if not signed_in() or key == guest_key or sync_state == "login" or Time.get_ticks_msec() - _refreshed_ms < REFRESH_MS:
+		return
+	_refreshed_ms = Time.get_ticks_msec()
+	_pulled = false
+	sync()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN: # vừa chuyển từ máy hay tab khác sang
+		refresh()
 
 
 ## Đang chờ xem tài khoản đã có nhân vật chưa.
@@ -699,13 +715,17 @@ func _take_history(res: Dictionary) -> void:
 			goal_min = int(data.get("goal", goal_min))
 		if not _edited.has("public"):
 			is_public = bool(p.get("public", false))
-		if (_fresh or not GameStore.has_customized_character) and GameStore.has_look(data):
+		# nhân vật đi theo tài khoản: lấy bản trên server, trừ khi máy này vừa sửa mà chưa gửi
+		if (not _profile_dirty or _fresh or not GameStore.has_customized_character) and GameStore.has_look(data):
+			var first := not GameStore.has_customized_character
 			var look := {}
 			for f in ["name", "outfit", "tintColor", "customAvatar"]:
-				if data.has(f):
+				if data.has(f) and data[f] != GameStore.local_player.get(f):
 					look[f] = data[f]
-			GameStore.update_local_profile(look)
-			GameStore.set_show_profile_modal(false)
+			if not look.is_empty():
+				GameStore.update_local_profile(look)
+			if first: # đang bị hỏi chọn nhân vật; còn người tự mở bảng thì để yên
+				GameStore.set_show_profile_modal(false)
 			_profile_dirty = false
 	if _fresh and GameStore.has_customized_character: # tài khoản chưa có nhân vật: gửi nhân vật ở máy này
 		_profile_dirty = true

@@ -213,6 +213,17 @@ func look_checks(uid: String) -> void:
 	ok("máy mới lấy lại nhân vật, không hỏi lại", [gs.show_profile_modal, hair.call()], [false, "long"])
 	new_device(uid, {"outfit": "custom", "customAvatar": {"v": "2", "hair": "bob"}}); await enter(uid)
 	ok("nhân vật lúc làm khách không đè tài khoản", [hair.call(), (await st._call("/api/me"))["profile"]["data"]["customAvatar"]["hair"]], ["long", "long"])
+	var elsewhere := func(h: String, n: String): await st._call("/api/me/profile", HTTPClient.METHOD_POST, {"name": n, "outfit": "custom", "tintColor": "#e8a856", "customAvatar": {"v": "2", "hair": h}, "bio": "", "goal": 100, "public": false})
+	var again := func():
+		st._refreshed_ms = -st.REFRESH_MS; st.refresh()
+		while st.sync_state == "syncing" or st._needs_sync(): await process_frame
+	await elsewhere.call("part", "An 2"); gs.show_profile_modal = true; await again.call()
+	ok("máy khác đổi nhân vật thì máy này theo", [hair.call(), gs.local_player["name"], gs.show_profile_modal, st._profile_dirty], ["part", "An 2", true, false])
+	var url = st.server_url; st.server_url = "http://127.0.0.1:9"
+	gs.update_local_profile({"customAvatar": {"v": "2", "hair": "bob"}})
+	while st.sync_state == "syncing": await process_frame
+	st.server_url = url; await again.call()
+	ok("sửa lúc mất mạng không bị bản cũ đè", [hair.call(), (await st._call("/api/me"))["profile"]["data"]["customAvatar"]["hair"]], ["bob", "bob"])
 	var other := uid + "b"
 	new_device(other, {"outfit": "custom", "customAvatar": {"v": "2", "hair": "bob"}}); await enter(other)
 	ok("tài khoản chưa có thì nhận nhân vật ở máy", (await st._call("/api/me"))["profile"]["data"]["customAvatar"]["hair"], "bob")
