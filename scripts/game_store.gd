@@ -106,6 +106,7 @@ var _server_wait_ms: int = Time.get_ticks_msec()
 var _pomodoro_started_offline: bool = false
 var _reconnect_timer: float = 0.0
 var _should_connect: bool = false
+var _in_room: String = "" # phòng server đã nhận; còn khác rỗng khi nối lại sau lúc rớt mạng
 var _last_position_emit_ms: int = 0
 var _toast_timer: Timer
 var _clock_ms: int = 0 # giờ hệ thống mà đồng hồ Pomodoro đã đếm tới; 0 là đang dừng
@@ -632,6 +633,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 				return
 			var payload: Dictionary = data
 			room_code = str(payload.get("roomCode", room_code))
+			_in_room = room_code
 			my_player_id = str(payload.get("myId", my_player_id))
 			is_host = bool(payload.get("isHost", false))
 			if payload.get("layout") is Dictionary:
@@ -833,6 +835,7 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 	selected_catalog_id = ""
 	moving_item_uid = ""
 	room_code = clean
+	_in_room = ""
 
 	var is_personal := is_personal_opt or _is_personal_code(clean)
 	var fallback_layout := (
@@ -869,6 +872,7 @@ func _emit_join(is_personal: bool = false) -> void:
 		"token": str(user.get("token", "")),
 		"player": local_player,
 		"isPersonal": is_personal or _is_personal_code(room_code),
+		"rejoin": _in_room == room_code, # tự nối lại thì không giành chỗ của máy đang dùng
 	})
 
 
@@ -902,6 +906,7 @@ func set_room_zoom(room_id: String, ratio: float) -> void:
 
 
 func leave_room_to_lobby() -> void:
+	_in_room = ""
 	emit_socket("room:leave")
 	build_mode = false
 	selected_catalog_id = ""

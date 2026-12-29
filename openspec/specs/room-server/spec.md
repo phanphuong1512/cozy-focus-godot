@@ -38,6 +38,17 @@ Server SHALL chỉ cho chủ phòng mời người khác ra, và SHALL chặn ng
 - **WHEN** người vừa bị mời ra gửi yêu cầu vào lại
 - **THEN** server từ chối
 
+### Requirement: Một tài khoản một nhân vật
+Server SHALL chỉ giữ một nhân vật cho mỗi tài khoản trên mọi phòng (khách tính theo máy). Lần vào mới nhất SHALL thay lần cũ, và nơi cũ về sảnh kèm lý do. Client tự nối lại sau khi rớt mạng SHALL không giành chỗ của máy khác đang dùng.
+
+#### Scenario: Mở thêm bản web
+- **WHEN** người đang ở trong phòng trên máy tính vào phòng bằng bản web cùng tài khoản
+- **THEN** chỉ còn nhân vật ở bản web, và bản trên máy tính về sảnh
+
+#### Scenario: Máy cũ ngủ dậy
+- **WHEN** máy cũ tự nối lại trong lúc tài khoản đang ở trong phòng trên máy khác
+- **THEN** máy cũ về sảnh, máy đang dùng không bị ảnh hưởng
+
 ### Requirement: Dữ liệu không hợp lệ
 Server SHALL bỏ qua dữ liệu sai kiểu hoặc vượt giới hạn mà không dừng tiến trình.
 

@@ -116,6 +116,40 @@ test('kick: only the host, and the player cannot come straight back', async () =
   assert.equal(guest.count('room:init'), inits + 1);
 });
 
+test('one account has one character: the newest place wins, a machine waking up does not', async () => {
+  const token = makeToken('555000111', SECRET);
+  const pc = await client('ONE', 'pc', { token });
+  const friend = await client('ONE', 'friend');
+  await act(pc, 'pomodoro:sync', { pomodoro: { mode: 'focus', isRunning: true, remainingSec: 1500, totalSec: 1500 } });
+  const web = await client('ONE', 'web', { token });
+  assert.equal(pc.count('room:kicked'), 1);
+  assert.equal(friend.last('player:left').playerId, pc.id);
+  assert.deepEqual(Object.keys(web.last('room:init').players).sort(), [friend.id, web.id].sort());
+  assert.equal(web.last('room:init').isHost, true); // still the host
+  await act(pc, 'player:chat', { text: 'ma' });
+  assert.equal(friend.count('player:chatted'), 0);
+
+  const inits = pc.count('room:init');
+  await act(pc, 'room:join', { roomCode: 'ONE', hostKey: 'pc', token, rejoin: true });
+  assert.deepEqual([pc.count('room:init'), pc.count('room:kicked'), web.count('room:kicked')], [inits, 2, 0]);
+  await act(pc, 'room:join', { roomCode: 'OTHER1', hostKey: 'pc', token }); // chosen by hand, another room
+  assert.deepEqual([pc.count('room:init'), web.count('room:kicked')], [inits + 1, 1]);
+  assert.equal(friend.last('player:left').playerId, web.id);
+});
+
+test('reconnecting before the old socket times out replaces it and keeps the room', async () => {
+  const token = makeToken('555000222', SECRET);
+  const a = await client('BLIP', 'k', { token });
+  await act(a, 'pomodoro:sync', { pomodoro: { mode: 'focus', isRunning: true, remainingSec: 1500, totalSec: 1500 } });
+  const b = await client('BLIP', 'k', { token, rejoin: true });
+  assert.deepEqual([b.last('room:init').isHost, b.last('room:init').pomodoro.isRunning, Object.keys(b.last('room:init').players)], [true, true, [b.id]]);
+  const guest = await client('BLIP', 'g1');
+  const again = await client('BLIP', 'g1'); // second window on one machine
+  assert.deepEqual([guest.count('room:kicked'), Object.keys(again.last('room:init').players).length], [1, 2]);
+  const others = [await client('BLIP', 'g2'), await client('BLIP', 'x', { token: 'forged.sig' })];
+  assert.deepEqual([b.count('room:kicked'), others[0].count('room:kicked'), Object.keys(others[1].last('room:init').players).length], [0, 0, 4]);
+});
+
 test('placing, moving and removing a table carries what is on it', async () => {
   const s = await client('ITEMS', 'h');
   await act(s, 'room:reset_default');

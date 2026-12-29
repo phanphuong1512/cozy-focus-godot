@@ -100,6 +100,9 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
     if (!rest.length && !room.stored) rooms.delete(m.code);
   }
 
+  /** One character per account; guests count per machine. */
+  const personOf = (m) => m.uid || m.key;
+
   function join(socket, p) {
     leave(socket);
     const code = v.roomCode(p.roomCode);
@@ -110,6 +113,13 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
       ...v.playerPatch(p.player), id: socket.id, isMoving: false, isRunning: false,
       profileId: publicIdOf(m.uid), // set only for players who joined the leaderboard
     };
+
+    const [oldId, old] = [...members].find(([, o]) => personOf(o) === personOf(m)) ?? [];
+    // A machine waking from sleep rejoins by itself: it must not throw out the one in use now.
+    if (old && p.rejoin === true && old.key !== m.key) {
+      socket.emit('room:kicked', { reason: 'Tài khoản của bạn đang ở trong phòng trên một máy khác.' });
+      return;
+    }
 
     let room = rooms.get(code);
     if (!room) {
@@ -131,6 +141,8 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
         layout.ownerGoogleUid = m.uid;
         touch(code);
       }
+    } else if (old?.code === code && old.key === layout.hostId) {
+      layout.hostId = m.key; // same host, other machine
     } else if (!membersOf(code).some(([, r]) => r.key === layout.hostId)) {
       layout.hostId = m.key;
     }
@@ -140,7 +152,13 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
       return;
     }
 
-    members.set(socket.id, m);
+    members.set(socket.id, m); // before the old one leaves, so an unsaved room and its clock survive
+    if (old) {
+      const oldSocket = io.sockets.sockets.get(oldId);
+      leave(oldSocket);
+      // Stay connected, as in room:kick_player. After a network drop this socket is dead and hears nothing.
+      oldSocket.emit('room:kicked', { reason: 'Bạn vừa vào phòng ở nơi khác nên nhân vật ở đây đã rời phòng.' });
+    }
     room.players[socket.id] = player;
     socket.join(code);
     room.pomodoro = v.livePomodoro(room.pomodoro, now());
