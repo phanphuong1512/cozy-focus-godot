@@ -593,6 +593,8 @@ func _set_sync(s: String) -> void:
 	if s != sync_state:
 		sync_state = s
 		study_changed.emit()
+		if s == "login" and GameStore.current_screen == "lobby": # đang trong phòng thì đợi về sảnh
+			GameStore.expire_session.call_deferred()
 
 
 ## Gửi phiên chưa gửi và hồ sơ vừa sửa; lần đầu sau khi đăng nhập thì lấy lịch sử về.

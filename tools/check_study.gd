@@ -178,7 +178,7 @@ func sync_checks() -> void:
 	st.merge_guest()
 	while st.sync_state == "syncing": await process_frame
 	ok("gộp vào tài khoản", [st.total_sec(), st.guest_sec(), st._unsent().size()], [3100, 0, 0])
-	gs.user["token"] = "x.y"; st._pulled = false; await st.sync()
+	gs.current_screen = "game"; gs.user["token"] = "x.y"; st._pulled = false; await st.sync()
 	ok("token hỏng thì mời đăng nhập lại", st.sync_state, "login")
 	login(uid); st.sync_state = ""; await st.delete_all()
 	ok("xóa hết", [st.sessions.size(), (await st._call("/api/me"))["sessions"].size(), (await st.fetch_card(card["id"])).is_empty()], [0, 0, true])

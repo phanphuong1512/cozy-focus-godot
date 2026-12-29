@@ -45,6 +45,10 @@ Server SHALL chỉ giữ một nhân vật cho mỗi tài khoản trên mọi ph
 - **WHEN** người đang ở trong phòng trên máy tính vào phòng bằng bản web cùng tài khoản
 - **THEN** chỉ còn nhân vật ở bản web, và bản trên máy tính về sảnh
 
+#### Scenario: Phiên đăng nhập cũ
+- **WHEN** app mở với phiên không có mã xác thực, hoặc server từ chối mã đó khi app ở sảnh
+- **THEN** app về màn đăng nhập và mời đăng nhập lại, giờ học trên máy vẫn còn
+
 #### Scenario: Máy cũ ngủ dậy
 - **WHEN** máy cũ tự nối lại trong lúc tài khoản đang ở trong phòng trên máy khác
 - **THEN** máy cũ về sảnh, máy đang dùng không bị ảnh hưởng

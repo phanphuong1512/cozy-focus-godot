@@ -25,6 +25,7 @@ const MIXER_FILE: String = "user://cozy_audio_mixer.json"
 const ZOOM_PREFS_FILE: String = "user://cozy_room_zoom_prefs.json"
 const GITHUB_REPO: String = "phanphuong1512/cozy-focus-godot"
 const LATEST_MANIFEST_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest/download/latest.json"
+const SESSION_EXPIRED: String = "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để giữ đúng tài khoản của bạn."
 const MAX_GAP_SEC: int = 60
 const GITHUB_RELEASE_PAGE_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest"
 
@@ -169,6 +170,11 @@ func _init_persistent_state() -> void:
 	if stored_user is Dictionary and not (stored_user as Dictionary).is_empty():
 		user = stored_user
 		current_screen = "lobby"
+		if not bool(user.get("isGuest", true)) and str(user.get("token", "")).is_empty():
+			# phiên của bản cũ chưa có mã xác thực: server coi là khách, thành hai nhân vật cùng tài khoản
+			user = {}
+			current_screen = "login"
+			auth_error = SESSION_EXPIRED
 	else:
 		user = {}
 		current_screen = "login"
@@ -452,7 +458,17 @@ func logout() -> void:
 	auth_changed.emit()
 
 
+## Server không nhận phiên này nữa. Giờ học lưu theo tài khoản nên đăng nhập lại là thấy.
+func expire_session() -> void:
+	logout()
+	auth_error = SESSION_EXPIRED
+	auth_changed.emit()
+
+
 func set_screen(screen: String) -> void:
+	if screen == "lobby" and StudyStore.signed_in() and StudyStore.sync_state == "login":
+		expire_session()
+		return
 	current_screen = screen
 	if screen == "lobby":
 		_on_lobby_poll_tick()
