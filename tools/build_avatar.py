@@ -277,7 +277,9 @@ ART = ROOT / "tools/avatar_art"
 STEPS = 8
 WALK = [f"walk_{d}_{i}" for d in ("se", "nw") for i in range(STEPS)]
 SIT = {"sit_typing_se": (4, -9), "sit_typing_nw": (6, 8), "sit_chill_se": (4, -9), "sit_floor_se": (4, 16)}  # đầu lệch so với lúc đứng
-OUT_FRAMES = ["idle_se", "idle_nw", *WALK, *SIT]
+TAPS = {f"{f}_{i}": (f, i - 1) for f in ("sit_typing_se", "sit_typing_nw") for i in (1, 2)}  # khung gõ phím: (dáng gốc, bàn tay nhấc lên)
+TAP_UP = 4
+OUT_FRAMES = ["idle_se", "idle_nw", *WALK, *SIT, *TAPS]
 BOB = [2, 3, 0, -1] * 2  # nhún của cả người
 LEAN = [1, 1, 0, 0] * 2  # người ngả về phía trước
 SOLE = [[234, 234, 233, 232, 231, 231, 230, 230], [231, 232, 233, 234, 231, 230, 230, 231]]  # hàng đế giày
@@ -499,6 +501,27 @@ def sit_bottom(a, m, top, tops):
     return tidy(out)
 
 
+def lift_hand(top, which):
+    """Khung gõ phím: nhấc một bàn tay lên TAP_UP điểm, phần áo và thân đứng yên."""
+    spots, n = nd.label((top[..., 3] == 254 - SKIN) & (YY > 135))
+    hands = sorted((k for k in range(1, n + 1) if (spots == k).sum() > 60), key=lambda k: XX[spots == k].mean())
+    out = top.copy()
+    if which >= len(hands):
+        return out
+    hand = nd.binary_dilation(spots == hands[which], disk(2)) & (top[..., 3] >= 254) & ((spots == hands[which]) | (top[..., 3] == 255))
+    out[hand] = 0
+    up = np.roll(hand, -TAP_UP, 0)
+    out[up] = top[np.roll(up, TAP_UP, 0)]
+    # khe hở giữa bàn tay và ống tay áo: nối dài vải áo, mép ngoài kẻ viền
+    solid = out[..., 3] > 0
+    gap = nd.binary_closing(np.pad(solid, 9), disk(4))[9:-9, 9:-9] & ~solid & nd.binary_dilation(hand, disk(1))
+    _, at = nd.distance_transform_edt(out[..., 3] != 254 - TOP, return_indices=True)
+    out[gap] = out[at[0], at[1]][gap]
+    rim = gap & nd.binary_dilation(~(solid | gap), disk(1))
+    out[rim, :3], out[rim, 3] = INK, 255
+    return tidy(out)
+
+
 def art_cells():
     """{(món, tên khung): lớp} cho mọi dáng."""
     made, seated = {}, {}
@@ -522,6 +545,10 @@ def art_cells():
         # chân lúc cầm sách, cầm cốc y như lúc gõ phím, mà không bị che
         pose = "sit_typing_se" if frame == "sit_chill_se" else frame
         made[bottom, frame] = sit_bottom(*seated[name, pose], made[top, pose], [made[s.split("_")[0], frame] for s in SETS])
+    for name in SETS:
+        top, bottom = name.split("_")
+        for frame, (pose, which) in TAPS.items():
+            made[top, frame], made[bottom, frame] = lift_hand(made[top, pose], which), made[bottom, pose]
     return made
 
 
@@ -558,7 +585,7 @@ def main():
     for name, n in MOUTHS.items():
         write(f"head/mouth_{name}", mouth_cells(chars[n]))
     write("head/glasses_round", glasses_cells(chars[8]))
-    heads = [[LEAN[int(f[-1])] * (-1 if "nw" in f else 1), BOB[int(f[-1])]] if f in WALK else list(SIT.get(f, (0, 0))) for f in OUT_FRAMES]
+    heads = [[LEAN[int(f[-1])] * (-1 if "nw" in f else 1), BOB[int(f[-1])]] if f in WALK else list(SIT.get(TAPS.get(f, (f,))[0], (0, 0))) for f in OUT_FRAMES]
     rig = {"frames": OUT_FRAMES, "parts": PARTS, "head": heads, "lum": lums}
     (OUT / "rig.json").write_text(json.dumps(rig, indent=1) + "\n")
 

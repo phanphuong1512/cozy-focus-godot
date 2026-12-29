@@ -1940,33 +1940,28 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			if pid == GameStore.my_player_id and int(vis["walk_phase"]) / 4 != before: # cứ 4 khung một chân chạm đất
 				SoundEngine.play_sfx("step")
 		else:
-			vis["walk_phase"] = float(vis["walk_phase"]) + dt * 3.2
+			vis["walk_phase"] = float(vis["walk_phase"]) + dt
 		vis["walking"] = is_moving
 
-		var resolved := GameData.resolve_character_frame(
-			str(player.get("facing", "se")),
-			activity,
-			is_moving,
-			int(floor(float(vis["walk_phase"])))
-		)
+		var phase := float(vis["walk_phase"])
+		var resolved := GameData.resolve_character_frame(str(player.get("facing", "se")), activity, is_moving, int(phase))
+		var frame := str(resolved["frame"])
+		var breath := 0
+		if not is_moving:
+			var own := phase + float(absi(pid.hash()) % 64) * 0.37 # mỗi người một nhịp, không gõ và thở đều răm rắp
+			breath = roundi(1.0 - cos(own * 1.9))
+			# gõ một tràng rồi ngừng tay nghĩ; từng bàn tay nhấc lên, người không co giãn theo
+			if activity == "focus_desk" and fmod(own, 5.2) < 3.7:
+				frame += ["_1", "", "_2", "", "_1", "_2", "", "_2"][int(own * 9.0) % 8]
 		var spr: Sprite2D = vis["sprite"]
-		var tex := AvatarRenderer.get_texture(AvatarRenderer.config_of(player), str(resolved["frame"]))
+		var tex := AvatarRenderer.get_texture(AvatarRenderer.config_of(player), frame, breath)
 		spr.texture = tex
 		if tex != null:
 			var tsz := tex.get_size()
 			spr.offset = Vector2(-tsz.x * 0.5, -tsz.y * 0.938)
 		spr.flip_h = bool(resolved["flipX"])
 
-		var base_scale := 0.48
-		if is_moving:
-			spr.scale = Vector2(base_scale, base_scale) # nhún người đã vẽ sẵn trong từng khung
-		else:
-			var breath := (
-				1.0 + sin(float(vis["walk_phase"]) * 1.6) * 0.02
-				if activity == "focus_desk"
-				else 1.0 + sin(float(vis["walk_phase"])) * 0.015
-			)
-			spr.scale = Vector2(base_scale, base_scale * breath)
+		spr.scale = Vector2(0.48, 0.48) # nhún, thở, gõ phím đều nằm trong khung hình
 
 		var focus_ring: Node2D = vis["focus_ring"]
 		focus_ring.visible = activity == "focus_desk" and seat_uid.is_empty()

@@ -35,6 +35,7 @@ const COL_BTN_GHOST_HOV: Color = Color("#f7ebd9", 0.12)
 const TABS: Array = [
 	{"id": "floor", "label": "Sàn, tường", "icon": "floor"},
 	{"id": "workspace", "label": "Góc học", "icon": "desk"},
+	{"id": "office", "label": "Văn phòng", "icon": "users"},
 	{"id": "living_room", "label": "Phòng khách", "icon": "sofa"},
 	{"id": "decor", "label": "Đồ để bàn", "icon": "lamp"},
 	{"id": "kitchen", "label": "Bếp", "icon": "kitchen"},

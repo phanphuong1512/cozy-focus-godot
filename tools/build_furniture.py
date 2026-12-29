@@ -10,10 +10,13 @@ Hệ tọa độ khi vẽ khối: a dọc theo gx, b dọc theo gy, z hướng l
 """
 import io
 import subprocess
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+import furniture_models as models
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "a86449f"  # bản cuối còn ảnh gốc
@@ -165,10 +168,8 @@ def save(name, img, crop=True):
     if name in FRONT:
         mask = Image.new("L", img.size)
         ImageDraw.Draw(mask).polygon([(x * img.width, y * img.height) for x, y in FRONT[name]], fill=255)
-        front = np.array(Image.composite(img, Image.new("RGBA", img.size), mask))
-        if name == "library/study_chair_back":  # đệm xanh nằm dưới người ngồi, chỉ giữ phần gỗ
-            front[front[..., 1] >= front[..., 0]] = 0
-        write(name + "_front", despeckle(Image.fromarray(front), 6))
+        front = Image.composite(img, Image.new("RGBA", img.size), mask)
+        write(name + "_front", despeckle(front, 6))
 
 
 def write(name, img):
@@ -409,23 +410,18 @@ def tint(img, color, lo=30):
 
 # phần ghế nằm trước người ngồi (lưng ghế quay ra ngoài, tay vịn gần), tọa độ theo ảnh gốc 0..1
 FRONT = {
-    "workspace/chair_front": [(0.46, 0), (1, 0), (1, 0.70), (0.55, 0.70), (0.47, 0.64), (0.44, 0.35)],
-    "workspace/chair_side": [(0.54, 0), (0, 0), (0, 0.70), (0.45, 0.70), (0.53, 0.64), (0.56, 0.35)],
-    "workspace/chair_back": [(0, 0.48), (0.18, 0.49), (0.46, 0.55), (0.46, 0.585), (0.27, 0.60), (0.27, 0.72), (0, 0.72)],
     "living_room/sofa_iso": [(0.685, 0.62), (0.96, 0.44), (1, 0.44), (1, 1), (0.685, 1)],
 }
 FRONT["library/armchair"] = [(0.47, 0.53), (0.52, 0.495), (0.95, 0.335), (1, 0.335), (1, 1), (0.47, 1)]
 FRONT["library/loveseat"] = [(0.585, 0.55), (0.62, 0.53), (0.96, 0.365), (1, 0.365), (1, 1), (0.585, 1)]
-FRONT["library/study_chair_back"] = [(0.39, 0), (1, 0), (1, 0.2), (0.93, 0.42), (0.84, 0.42), (0.86, 0.22), (0.56, 0.30),
-                             (0.54, 0.56), (0.45, 0.56), (0.47, 0.305), (0.39, 0.305)]
 FRONT["living_room/sofa_straight"] = FRONT["living_room/sofa_iso"]
 
 
 # tên: số đơn vị phòng trên một pixel ảnh gốc
 PLAIN = {
-    "living_room/metal_shelf": 0.72, "living_room/watermelon_mat": 0.75,
-    "workspace/double_desk": 0.52, "workspace/chair_front": 0.34, "workspace/chair_side": 0.34,
-    "workspace/chair_back": 0.34, "workspace/laptops": 0.38,
+    "living_room/watermelon_mat": 0.75,
+    
+    "workspace/laptops": 0.38,
     "workspace/mouse_keyboards": 0.32, "workspace/drawing_tablet": 0.34,
     "workspace/coffee_mug": 0.30, "workspace/pen_holder": 0.32, "workspace/desk_plant": 0.38,
     "workspace/book_stack": 0.34, "workspace/open_book": 0.36, "workspace/sticky_notes": 0.34,
@@ -438,9 +434,9 @@ PLAIN = {
 # tên: (bảng vẽ, khung cắt, đơn vị phòng trên một pixel)
 LIBRARY = {
     "bookcase": ("library", (30, 20, 440, 490), 0.40), "armchair": ("library", (560, 110, 910, 440), 0.32),
-    "reading_table": ("library", (990, 110, 1520, 470), 0.36), "study_chair": ("library", (40, 570, 310, 920), 0.29),
-    "coffee_bar": ("library", (505, 560, 990, 960), 0.39), "round_table": ("library", (1130, 660, 1430, 880), 0.32),
-    "study_chair_back": ("library2", (80, 100, 350, 440), 0.28), "study_booth": ("library2", (550, 40, 900, 470), 0.33),
+    "reading_table": ("library", (990, 110, 1520, 470), 0.36), 
+    "coffee_bar": ("library", (505, 560, 990, 960), 0.39), 
+    
     "loveseat": ("library2", (1010, 100, 1500, 490), 0.34), "ladder": ("library2", (70, 500, 340, 940), 0.30),
     "planter": ("library2", (500, 540, 960, 940), 0.35), "fireplace": ("library2", (1060, 520, 1470, 970), 0.38),
     "fig_tree": ("decor", (60, 30, 290, 440), 0.40), "monstera": ("decor", (430, 90, 720, 430), 0.32),
@@ -448,11 +444,6 @@ LIBRARY = {
     "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36), "pouf": ("decor", (440, 650, 700, 840), 0.30),
     "book_pile": ("decor", (810, 600, 1130, 880), 0.25), "telescope": ("decor", (1220, 580, 1470, 930), 0.30),
 }
-# tên: (đơn vị phòng trên một pixel theo bề ngang, theo bề dọc); mặt tròn phải là elip 2:1
-GLASS = {"living_room/table_glass_round_1": (0.65, 0.76), "living_room/table_glass_round_2": (0.7, 0.8),
-         "bathroom/glass_partition": (0.5, 0.5)}
-
-
 DOOR_W, DOOR_H, DOOR_BASE = 124, 142, 26  # khung ảnh chung của cửa đóng và mở; DOOR_BASE: từ giữa cạnh ô xuống đáy ảnh
 
 
@@ -591,10 +582,9 @@ def window_wall():
 # độ dốc (xuống phải, lên phải) đo trên tranh gốc của các món vẽ thoải hoặc dốc hơn 2:1
 ISO = {
     "armchair": (0.415, 0.425), "reading_table": (0.465, 0.42), "coffee_bar": (0.415, 0.46),
-    "study_chair": (0.435, 0.465), "study_chair_back": (0.43, 0.39), "study_booth": (0.385, 0.39),
     "loveseat": (0.41, 0.40), "planter": (0.435, 0.445), "fireplace": (0.415, 0.485), "ladder": (0.465, 0.43),
     "book_pile": (0.50, 0.445),
-    "living_room/sofa_iso": (0.425, 0.42), "workspace/double_desk": (0.48, 0.415),
+    "living_room/sofa_iso": (0.425, 0.42),
     "workspace/laptops": (0.56, 0.49), "workspace/drawing_tablet": (0.60, 0.52),
     "workspace/open_book": (0.55, 0.525), "character/prop_gift_box": (0.40, 0.46),
 }
@@ -611,18 +601,6 @@ def slant(img, box, slope, pivot):
     for x in range(x0, x1):
         out.alpha_composite(img.crop((x, y0, x + 1, y1)), (x, pad + y0 - round((x - pivot) * slope)))
     return trim(out)
-
-
-def monitors():
-    """Tranh gốc có tấm phải nhìn thẳng mặt: xiên cả hai tấm cho nằm dọc theo cạnh bàn."""
-    img = trim(load("workspace/monitors"))
-    a = np.array(img)
-    ys, xs = np.mgrid[:a.shape[0], :a.shape[1]]
-    a[(ys >= 64) & (ys < 101) & (xs >= 94)] = 0  # tay đỡ và mảng trắng kẹt giữa hai tay
-    a[(xs < 77) & (ys < 101) & (ys > 97 - xs * 0.42)] = 0
-    img = slant(Image.fromarray(a), (0, 0, 77, 96), 0.095, 85)
-    pad = img.height - a.shape[0]
-    return despeckle(slant(img, (86, 0, img.width, pad + 64), 0.5, 86))
 
 
 def desk_lamp():
@@ -643,6 +621,25 @@ def desk_lamp():
     return trim(out)
 
 
+def build_models():
+    """Món dựng bằng khối 3D (furniture_models.py): giữ nguyên bề ngang khung ô, chỉ bỏ phần trống phía trên."""
+    (ROOT / "sprites/office").mkdir(exist_ok=True)
+    with ProcessPoolExecutor() as pool:
+        for name, (img, front) in zip(models.FLOOR, pool.map(models.floor_item, models.FLOOR)):
+            top = img.getbbox()[1]
+            box = (0, top, img.width, img.height)
+            save(name, img.crop(box), crop=False)
+            if front:
+                write(name + "_front", outline(front.crop(box)))
+    for i in (1, 2):
+        img = models.glass(i == 1)
+        save(f"living_room/table_glass_round_{i}", img.crop((0, img.getbbox()[1], img.width, img.height)), crop=False)
+    for name, make in models.SURFACE.items():
+        save(name, make().render())
+    for name, make in models.WALL.items():
+        save(name, wall(make()))
+
+
 def main():
     (ROOT / "sprites/library").mkdir(exist_ok=True)
     for name, (sheet, box, k) in LIBRARY.items():
@@ -660,14 +657,12 @@ def main():
         if name in ISO:
             img = iso(trim(img), *ISO[name])
         save(name, shrink(img, k))
-    save("workspace/monitors", shrink(monitors(), 0.42))
     save("workspace/desk_lamp", shrink(desk_lamp(), 0.40))
-    for name, k in GLASS.items():
-        save(name, shrink(load(name), *k, glass=True))
+    save("bathroom/glass_partition", shrink(load("bathroom/glass_partition"), 0.5, glass=True))
+    build_models()
 
     # đồ treo tường vốn vẽ thẳng mặt
     save("living_room/window_curtains", wall(shrink(load("living_room/window_curtains"), 0.62)))
-    save("living_room/sunburst_clock", wall(shrink(drop_backdrop(load("living_room/sunburst_clock")), 0.5)))
     for n in ("closed", "half_open"):
         img = load(f"kitchen/window_{n}").resize((163, 153), Image.LANCZOS)
         back = Image.new("RGBA", img.size, (74, 82, 96, 255))
@@ -701,7 +696,6 @@ def main():
     sofa = shrink(iso(trim(mend(despeckle(load("living_room/sofa_iso")), 6)), *ISO["living_room/sofa_iso"]), 0.72)
     save("living_room/sofa_iso", sofa)
     save("living_room/sofa_straight", tint(sofa, (92, 104, 84)))
-    save("living_room/sneakers", shrink(load("living_room/sneakers").crop((0, 60, 70, 105)), 0.5))
     toilet = load("bathroom/toilet_open").transpose(Image.FLIP_LEFT_RIGHT)  # cùng hướng với bản đóng nắp
     save("bathroom/toilet_open", shrink(toilet, 0.5))
     save("kitchen/fridge_closed", shrink(despeckle(fridge_top(load("kitchen/fridge_closed"), (62, 60), 57, 76, True)), 0.62))
