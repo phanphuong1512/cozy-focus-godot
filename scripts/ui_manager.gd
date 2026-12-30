@@ -135,7 +135,7 @@ var _clock_wrap: HBoxContainer # Pomodoro, góc trên phải
 var _top_copy_btn: Button
 const HUD_DOCK_HEIGHT: int = 60
 const HUD_SIDE_WIDTH: int = 372
-const FOCUS_WIDTH: int = 300
+const FOCUS_WIDTH: int = 264
 const HUD_SIDE_MIN: int = 298 # vừa bốn ô bấm
 var _bottom_right: VBoxContainer
 var _dock_tiles: HBoxContainer
@@ -170,12 +170,16 @@ var _top_full_btn: Button
 var _embedded_banner_btn: Button
 
 # FocusPanel refs
-var _focus_panel: PanelContainer
+var _focus_panel: PanelContainer # một khung duy nhất: hàng đồng hồ, bấm thì phình ra thân bên dưới
+var _focus_clip: Control
+var _focus_body: VBoxContainer
+var _focus_open: bool = false
+var _focus_t: float = 0.0 # 0 là thu gọn, 1 là mở hết
+var _focus_tween: Tween
+var _focus_reset_btn: Button
 var _focus_pomo_count: Label
 var _focus_pomo_box: HBoxContainer
 var _focus_mode_btns: Dictionary = {}
-var _focus_time_label: Label
-var _focus_play_btn: Button
 var _focus_sync_btn: Button
 var _todo_count_label: Label
 var _todo_input: LineEdit
@@ -331,6 +335,7 @@ func _ready() -> void:
 	_fit_ui_scale()
 
 	_refresh_all()
+	_refresh_chat_log()
 
 
 func _process(delta: float) -> void:
@@ -1178,7 +1183,16 @@ func _build_topbar() -> void:
 	_clock_wrap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_clock_wrap.resized.connect(_place_topbar)
 	_game_hud.add_child(_clock_wrap)
-	var clock := _hud_group(_clock_wrap)
+	_focus_panel = PanelContainer.new()
+	_focus_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 6, 4, 5))
+	_clock_wrap.add_child(_focus_panel)
+	var focus_v := VBoxContainer.new()
+	focus_v.add_theme_constant_override("separation", 0)
+	_focus_panel.add_child(focus_v)
+	var clock := HBoxContainer.new()
+	clock.custom_minimum_size.y = HUD_HEIGHT - 8
+	clock.add_theme_constant_override("separation", 4)
+	focus_v.add_child(clock)
 
 	var lobby_btn := _icon_btn(PixelIcons.get_icon("home", COL_AMBER_GLOW), "Rời phòng, về sảnh", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 32, 18)
 	lobby_btn.pressed.connect(func(): GameStore.leave_room_to_lobby())
@@ -1232,9 +1246,10 @@ func _build_topbar() -> void:
 	time_v.alignment = BoxContainer.ALIGNMENT_CENTER
 	time_v.add_theme_constant_override("separation", 0)
 	time_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	time_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clock.add_child(time_v)
 	var toggle_focus := func():
-		var open := not _focus_panel.visible
+		var open := not _focus_open
 		_set_popover(false, false)
 		GameStore.set_show_focus_panel(open)
 	_top_focus_btn = _btn("25:00", Color.TRANSPARENT, COL_BTN_GHOST_HOV, 4, Color.TRANSPARENT, 0, 8, 0, 17, Color("#fff3dc"))
@@ -1427,54 +1442,23 @@ func _build_mini_topbar() -> void:
 
 
 func _build_focus_panel() -> void:
-	_focus_panel = PanelContainer.new()
-	_focus_panel.anchor_left = 1.0
-	_focus_panel.anchor_right = 1.0
-	_focus_panel.anchor_top = 0.0
-	_focus_panel.anchor_bottom = 0.0
-	_focus_panel.offset_left = -HUD_MARGIN - FOCUS_WIDTH
-	_focus_panel.offset_right = -HUD_MARGIN
-	_focus_panel.offset_top = HUD_MARGIN + HUD_HEIGHT + 8
-	_focus_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_focus_panel.custom_minimum_size = Vector2(FOCUS_WIDTH, 0)
-	_focus_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 12, 10, 6))
-	_game_hud.add_child(_focus_panel)
-	# bung ra từ phía nút mở để thấy hộp này thuộc về nút đó
-	_focus_panel.visibility_changed.connect(func():
-		if _focus_panel.visible:
-			_focus_panel.pivot_offset = Vector2(_focus_panel.size.x * 0.5, 0)
-			_focus_panel.scale = Vector2(1, 0.85)
-			_focus_panel.modulate.a = 0.0
-			var tw := _focus_panel.create_tween().set_parallel()
-			tw.tween_property(_focus_panel, "scale", Vector2.ONE, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-			tw.tween_property(_focus_panel, "modulate:a", 1.0, 0.1)
-	)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_focus_panel.add_child(v)
-
-	# Header
-	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 6)
-	v.add_child(hdr)
-	hdr.add_child(_make_icon(PixelIcons.get_icon("timer", COL_AMBER_GLOW), 16))
-	hdr.add_child(_title("Pomodoro", 13))
-
-	_focus_pomo_box = HBoxContainer.new()
-	_focus_pomo_box.add_theme_constant_override("separation", 4)
-	_focus_pomo_box.tooltip_text = "Số phiên đã xong hôm nay"
-	hdr.add_child(_focus_pomo_box)
-	_focus_pomo_box.add_child(_make_icon(PixelIcons.get_colored_icon("tomato"), 16))
-	_focus_pomo_count = _num_lbl("0", 12, COL_TEXT_GOLD)
-	_focus_pomo_box.add_child(_focus_pomo_count)
-
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(sp)
-	var close_b := _icon_btn(PixelIcons.get_icon("close", COL_TEXT), "Thu gọn", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 28, 14)
-	close_b.pressed.connect(func(): GameStore.set_show_focus_panel(false))
-	hdr.add_child(close_b)
+	# thân bị cắt theo _focus_t nên khung phình ra, co lại chứ không mọc thêm hộp
+	_focus_clip = Control.new()
+	_focus_clip.clip_contents = true
+	_focus_clip.visible = false
+	_focus_panel.get_child(0).add_child(_focus_clip)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 4)
+	pad.add_theme_constant_override("margin_left", 4)
+	pad.add_theme_constant_override("margin_right", 4)
+	pad.custom_minimum_size.x = FOCUS_WIDTH - 12
+	_focus_clip.add_child(pad)
+	pad.minimum_size_changed.connect(_fit_focus)
+	_focus_body = VBoxContainer.new()
+	_focus_body.add_theme_constant_override("separation", 8)
+	pad.add_child(_focus_body)
+	var v := _focus_body
 
 	var mode_row := _segments(v)
 	for m in POMODORO_MODES:
@@ -1483,26 +1467,17 @@ func _build_focus_panel() -> void:
 		mode_row.add_child(mb)
 		_focus_mode_btns[mid] = mb
 
-	var clock_row := HBoxContainer.new()
-	clock_row.add_theme_constant_override("separation", 6)
-	v.add_child(clock_row)
-	_focus_time_label = _title("25:00", 30)
-	_focus_time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clock_row.add_child(_focus_time_label)
-	_focus_play_btn = _btn("Bắt đầu", COL_AMBER, COL_AMBER_HOVER, 4, Color.TRANSPARENT, 0, 14, 8, 14, COL_INK)
-	_focus_play_btn.custom_minimum_size = Vector2(98, 34)
-	_focus_play_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_focus_play_btn.pressed.connect(_toggle_pomodoro)
-	clock_row.add_child(_focus_play_btn)
-	var rst_btn := _icon_btn(PixelIcons.get_icon("reset", COL_TEXT), "Đặt lại đồng hồ", COL_BTN_WARM, COL_BTN_WARM_HOV, Color.TRANSPARENT, 34, 16)
-	rst_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rst_btn.pressed.connect(func(): GameStore.reset_pomodoro())
-	clock_row.add_child(rst_btn)
-
-	_focus_sync_btn = _icon_btn(PixelIcons.get_icon("users", COL_TEXT_SUB), "", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
-	_focus_sync_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 6)
+	v.add_child(act_row)
+	_focus_reset_btn = _btn("Đặt lại", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 8, 5, 12, COL_TEXT, PixelIcons.get_icon("reset", COL_TEXT), 15)
+	_focus_reset_btn.tooltip_text = "Đặt lại đồng hồ"
+	_focus_reset_btn.pressed.connect(func(): GameStore.reset_pomodoro())
+	_focus_sync_btn = _btn("Chạy chung", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 8, 5, 12, COL_TEXT, PixelIcons.get_icon("users", COL_TEXT_SUB), 16)
 	_focus_sync_btn.pressed.connect(func(): GameStore.toggle_pomodoro_room_sync())
-	clock_row.add_child(_focus_sync_btn)
+	for b in [_focus_reset_btn, _focus_sync_btn]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		act_row.add_child(b)
 
 	# Hôm nay và môn đang học
 	var day_row := HBoxContainer.new()
@@ -1516,8 +1491,16 @@ func _build_focus_panel() -> void:
 	_cam_icon.tooltip_text = "Webcam đang mở"
 	_cam_icon.mouse_filter = Control.MOUSE_FILTER_STOP
 	day_row.add_child(_cam_icon)
+	_focus_pomo_box = HBoxContainer.new()
+	_focus_pomo_box.add_theme_constant_override("separation", 4)
+	_focus_pomo_box.tooltip_text = "Số phiên đã xong hôm nay"
+	day_row.add_child(_focus_pomo_box)
+	_focus_pomo_box.add_child(_make_icon(PixelIcons.get_colored_icon("tomato"), 16))
+	_focus_pomo_count = _num_lbl("0", 12, COL_TEXT_GOLD)
+	_focus_pomo_box.add_child(_focus_pomo_count)
 	day_row.add_child(_make_icon(PixelIcons.get_icon("fire", COL_AMBER_GLOW), 14))
 	_streak_label = _num_lbl("", 12, COL_TEXT_GOLD)
+	_streak_label.mouse_filter = Control.MOUSE_FILTER_STOP
 	day_row.add_child(_streak_label)
 	_today_bar = ProgressBar.new()
 	_today_bar.custom_minimum_size = Vector2(0, 6)
@@ -1581,6 +1564,31 @@ func _build_focus_panel() -> void:
 	_todo_scroll.add_child(_todo_list_vbox)
 	# cao vừa đủ danh sách, tối đa bốn việc rồi mới cuộn
 	_todo_list_vbox.minimum_size_changed.connect(_fit_todo_scroll)
+
+
+## Mở hoặc thu hộp Pomodoro.
+func _set_focus_open(open: bool) -> void:
+	if open == _focus_open:
+		return
+	_focus_open = open
+	_focus_toggle_btn.text = "Thu gọn" if open else "Mở ra"
+	_focus_toggle_btn.icon = PixelIcons.get_icon("up" if open else "down", COL_AMBER_GLOW)
+	_focus_toggle_btn.tooltip_text = "Thu gọn hộp Pomodoro" if open else "Mở hộp Pomodoro và việc cần làm"
+	if _focus_tween != null:
+		_focus_tween.kill()
+	_focus_tween = create_tween()
+	_focus_tween.tween_method(func(t: float):
+		_focus_t = t
+		_fit_focus()
+	, _focus_t, 1.0 if open else 0.0, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+
+func _fit_focus() -> void:
+	var pad := _focus_clip.get_child(0) as Control
+	var full := pad.get_combined_minimum_size()
+	_focus_clip.visible = _focus_t > 0.0
+	_focus_clip.custom_minimum_size = Vector2(full.x if _focus_t >= 1.0 else lerpf((_focus_clip.get_parent().get_child(0) as Control).get_combined_minimum_size().x, full.x, _focus_t), full.y * _focus_t)
+	pad.size = full
 
 
 func _toggle_row(text: String, tooltip: String) -> CheckButton:
@@ -2585,10 +2593,7 @@ func _refresh_game_hud() -> void:
 	var idle := not GameStore.build_mode and not is_mini
 	_scene_panel.visible = _show_scene and idle
 	# cùng nằm bên phải nên nhường chỗ cho bảng đang mở, đóng bảng đó là hiện lại
-	_focus_panel.visible = GameStore.show_focus_panel and idle and not _show_scene
-	_focus_toggle_btn.text = "Thu gọn" if _focus_panel.visible else "Mở ra"
-	_focus_toggle_btn.icon = PixelIcons.get_icon("up" if _focus_panel.visible else "down", COL_AMBER_GLOW)
-	_focus_toggle_btn.tooltip_text = "Thu gọn hộp Pomodoro" if _focus_panel.visible else "Mở hộp Pomodoro và việc cần làm"
+	_set_focus_open(GameStore.show_focus_panel and idle and not _show_scene)
 	_focus_toggle_btn.visible = idle
 	(_dock_tiles.get_parent() as Control).visible = idle
 	_chat_pill.visible = idle
@@ -2611,7 +2616,8 @@ func _refresh_study() -> void:
 	var st := StudyStore.streak()
 	_lobby_streak.text = "Streak %d ngày" % st["now"]
 	_lobby_streak.visible = int(st["now"]) > 0
-	_streak_label.text = "%d ngày" % st["now"]
+	_streak_label.text = str(int(st["now"]))
+	_streak_label.tooltip_text = "Streak %d ngày" % st["now"]
 	if not _subject_input.has_focus():
 		_subject_input.text = StudyStore.subject
 	_refresh_today()
@@ -2631,7 +2637,6 @@ func _refresh_pomodoro() -> void:
 	var mins := "%02d" % int(floor(float(rem) / 60.0))
 	var secs := "%02d" % (rem % 60)
 	var time_str := "%s:%s" % [mins, secs]
-	_focus_time_label.text = time_str
 	_top_focus_btn.text = time_str
 	_mini_timer_label.text = time_str
 	_top_progress.value = clampf(float(total - rem) / float(total) * 100.0, 0.0, 100.0)
@@ -2644,11 +2649,11 @@ func _refresh_pomodoro() -> void:
 		_set_segment(b, str(mid) == pmode)
 
 	var running := bool(GameStore.pomodoro.get("isRunning", false))
-	_focus_play_btn.text = "Tạm dừng" if running else "Bắt đầu"
+	_top_play_btn.tooltip_text = "Tạm dừng" if running else "Bắt đầu"
 	_top_play_btn.icon = PixelIcons.get_icon("pause" if running else "play", COL_INK)
-	_top_play_btn.tooltip_text = _focus_play_btn.text
 	var synced := bool(GameStore.pomodoro.get("syncedWithRoom", true))
-	_style_toggle(_focus_sync_btn, synced)
+	_focus_sync_btn.text = "Chạy chung" if synced else "Chạy riêng"
+	_style_btn(_focus_sync_btn, COL_ON if synced else COL_BTN_WARM, COL_ON_HOV if synced else COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 8, 5, COL_TEXT_GOLD if synced else COL_TEXT)
 	_focus_sync_btn.icon = PixelIcons.get_icon("users", COL_TEXT_GOLD if synced else COL_TEXT_SUB)
 	_focus_sync_btn.tooltip_text = "Đang chạy chung với phòng. Bấm để chạy riêng." if synced else "Đang chạy riêng. Bấm để chạy chung với phòng."
 
@@ -2659,10 +2664,9 @@ func _fit_todo_scroll() -> void:
 	for i in range(mini(rows.size(), 4)):
 		h += (rows[i] as Control).get_combined_minimum_size().y + (6.0 if i > 0 else 0.0)
 	# màn hình thấp thì cuộn sớm hơn để bảng không đè lên thanh công cụ
-	var rest := _focus_panel.get_combined_minimum_size().y - _todo_scroll.custom_minimum_size.y
-	var room_left := _root.size.y - _focus_panel.offset_top - HUD_DOCK_HEIGHT - HUD_MARGIN - 8.0 - rest
+	var rest := _focus_body.get_combined_minimum_size().y - _todo_scroll.custom_minimum_size.y
+	var room_left := _root.size.y - 2.0 * HUD_MARGIN - HUD_HEIGHT - HUD_DOCK_HEIGHT - 28.0 - rest
 	_todo_scroll.custom_minimum_size.y = minf(h, maxf(room_left, 70.0))
-	_focus_panel.reset_size.call_deferred()
 
 
 func _refresh_todos() -> void:

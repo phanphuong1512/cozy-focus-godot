@@ -5,3 +5,4 @@
 - [x] 1.3 Bấm thử từng nút và chụp ở 1920, 1280, 960, 800, mini và lúc trang trí
 - [x] 1.4 Hộp Pomodoro gọn, nút "Mở ra" và "Thu gọn"
 - [x] 1.5 Thanh giữa cạnh trên, Pomodoro ở góc phải; hàng dưới mỏng hơn, tâm đĩa trùng tâm thanh
+- [x] 1.6 Gộp đồng hồ và hộp Pomodoro thành một khung phình ra, co lại

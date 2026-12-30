@@ -19,11 +19,11 @@ Khi ô chat hiện, lịch sử chat của phòng SHALL hiện sẵn ngay phía 
 - **THEN** khung lịch sử không còn tin của thư viện
 
 ### Requirement: Mở và thu hộp Pomodoro
-Cạnh đồng hồ ở thanh trên SHALL có một nút ghi "Thu gọn" khi hộp Pomodoro đang mở và "Mở ra" khi đang đóng, kèm mũi tên chỉ hướng. Bấm vào số giờ cũng SHALL mở hoặc thu hộp.
+Pomodoro SHALL là một khung duy nhất: hàng đồng hồ phình ra thành hộp đầy đủ và co lại tại chỗ, không mở thêm hộp khác. Cạnh số giờ SHALL có một nút ghi "Thu gọn" khi hộp Pomodoro đang mở và "Mở ra" khi đang đóng, kèm mũi tên chỉ hướng. Bấm vào số giờ cũng SHALL mở hoặc thu hộp.
 
 #### Scenario: Thu rồi mở lại
 - **WHEN** người chơi bấm "Thu gọn" rồi bấm "Mở ra"
-- **THEN** hộp Pomodoro ẩn đi rồi hiện lại, nút vẫn nằm nguyên chỗ
+- **THEN** khung co lại còn hàng đồng hồ rồi phình ra lại, nút vẫn nằm nguyên chỗ
 
 ## MODIFIED Requirements
 
@@ -40,7 +40,7 @@ Nút trong phòng SHALL gom thành: một thanh ở giữa cạnh trên (về s�
 
 #### Scenario: Mở bảng khi Pomodoro đang mở
 - **WHEN** người chơi mở bảng khung cảnh
-- **THEN** bảng Pomodoro ẩn đi và hiện lại khi đóng bảng kia
+- **THEN** Pomodoro co lại còn hàng đồng hồ và phình ra lại khi đóng bảng kia
 
 
 ### Requirement: Máy nghe nhạc

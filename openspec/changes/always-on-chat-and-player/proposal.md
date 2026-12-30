@@ -8,7 +8,7 @@ Tin nhắn cũ nằm sau một icon nên ít ai biết là xem lại được, c
 - Thanh phát của máy nghe nhạc (đĩa lớn nhô ra ngoài mép, cùng tâm với thanh, mép dưới cửa sổ cắt mất một phần nhỏ) luôn nằm ở giữa cạnh dưới căn phòng, dùng chung `MusicPanel.Bar`. Bấm đĩa thì mở máy nghe nhạc đầy đủ, nên bỏ nút Âm thanh trên thanh công cụ.
 - Hàng công cụ dưới cùng mỏng hơn.
 - Về sảnh, tên phòng, số người, chép mã và các nút cửa sổ gộp thành một thanh ở giữa cạnh trên. Pomodoro ở góc trên phải, thẳng mép trên với thanh đó.
-- Hộp Pomodoro hẹp và thấp hơn, bỏ phần lặp với thanh trên. Nút mở và thu có chữ "Mở ra" hoặc "Thu gọn" kèm mũi tên, nằm cạnh đồng hồ.
+- Pomodoro là một khung duy nhất: hàng đồng hồ phình ra thành hộp đầy đủ và co lại tại chỗ, bằng nút "Mở ra" hoặc "Thu gọn" cạnh số giờ. Bỏ đồng hồ và nút bắt đầu bị lặp.
 
 ## Capabilities
 
