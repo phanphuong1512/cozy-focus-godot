@@ -37,6 +37,10 @@ Phòng chung đầu tiên là một thư viện chín khu ở những độ cao 
 
 Phòng chung thứ hai là một căn phòng nhỏ trong nhà gạch: bàn lớn chung với ghế mỗi người một kiểu, góc sofa, góc pha cà phê, máy hát đĩa, xe đạp dựng dưới cửa sổ và một con vịt cao su khổng lồ. Món đồ nào che mất bạn thì mờ đi quanh bạn, đi khỏi thì hiện lại.
 
+## Văn phòng tập đoàn
+
+Phòng chung thứ ba là cả một tầng tháp kính nhìn ra thành phố: dãy bàn kỹ sư, phòng họp, khu tập trung có vách ngăn, bếp chung, khu giải trí và vườn trong nhà.
+
 ## Căn phòng của bạn
 
 <img src="docs/images/build.webp" alt="Chế độ trang trí với kho đồ nội thất mở ở dưới màn hình">

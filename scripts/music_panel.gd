@@ -1,16 +1,19 @@
 class_name MusicPanel
 extends Control
 
-# Máy nghe nhạc phủ lên phòng: cột đĩa, bìa và danh sách bài, tab tiếng nền, thanh phát có đĩa quay.
+# Máy nghe nhạc phủ lên phòng: cột đĩa, bìa và danh sách bài, tab tiếng nền.
+# Thanh phát là thanh nhạc của căn phòng (`ui._player`), nổi lên trên lớp mờ và đứng yên tại chỗ.
 # Chỉ đọc state ở GameStore và SoundEngine; nút, thẻ và màu dùng lại của ui_manager.gd.
 
 const AMBIENT: Array = [
+	{"id": "bgm", "label": "Nhạc", "icon": "music", "color": "#e8a856"},
 	{"id": "rain", "label": "Mưa", "icon": "rain", "color": "#8ec5e8"},
 	{"id": "fire", "label": "Lửa trại", "icon": "fire", "color": "#e88856"},
 	{"id": "keyboard", "label": "Bàn phím cơ", "icon": "keyboard", "color": "#cfb89e"},
 	{"id": "wind", "label": "Gió đêm", "icon": "wind", "color": "#94cfa0"},
 	{"id": "sfx", "label": "Hiệu ứng trong game", "icon": "volume_on", "color": "#d9b3e0"},
 ]
+const BAR_ROOM: int = 106 # chỗ chừa cho thanh nhạc và đĩa ở cạnh dưới
 const BLUR: String = "
 shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear_mipmap;
@@ -48,7 +51,6 @@ var _rows: VBoxContainer
 var _row_refs: Array = []
 var _tab_music: Button
 var _tab_ambient: Button
-var _bar: Bar
 var _sliders: Dictionary = {}
 var _pcts: Dictionary = {}
 
@@ -99,7 +101,6 @@ func setup(p_ui) -> void:
 	for b in [_tab_music, _tab_ambient]:
 		b.custom_minimum_size = Vector2(128, 32)
 		seg.add_child(b)
-	_build_bar(v)
 	resized.connect(_fit)
 	visibility_changed.connect(func():
 		if visible:
@@ -267,16 +268,6 @@ func _slider(channel: String) -> HSlider:
 	return sl
 
 
-func _build_bar(v: Container) -> void:
-	var wrap := HBoxContainer.new()
-	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(wrap)
-	_bar = Bar.new()
-	wrap.add_child(_bar)
-	_bar.setup(ui, func(): _show_tab(not _ambient))
-
-
 ## Cửa sổ nhỏ hoặc mini: đĩa xếp hàng ngang phía trên, bỏ dòng đang phát và bớt nút.
 func _fit() -> void:
 	if not visible:
@@ -289,12 +280,11 @@ func _fit() -> void:
 	for side in ["left", "right"]:
 		_margin.add_theme_constant_override("margin_" + side, 10 if _compact else 40)
 	_margin.add_theme_constant_override("margin_top", 10 if _compact else 22)
-	_margin.add_theme_constant_override("margin_bottom", 22 if _compact else 48)
+	_margin.add_theme_constant_override("margin_bottom", BAR_ROOM)
 	_cover.custom_minimum_size.y = 58.0 if _compact else clampf(size.y * 0.2, 110.0, 180.0)
 	_card.custom_minimum_size = Vector2.ZERO if _compact else Vector2(clampf(size.x * 0.54, 520.0, 820.0), minf(size.y - 280.0, _cover.custom_minimum_size.y + 262.0))
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL if _compact else Control.SIZE_SHRINK_CENTER
 	_sub.visible = not _compact
-	_bar.fit(84.0 if _compact else 124.0, 70.0 if _compact else 150.0, not _compact)
 	_shown = ""
 	refresh()
 
@@ -346,7 +336,7 @@ func refresh() -> void:
 		for l in [r[3], r[4]]:
 			l.add_theme_color_override("font_color", ui.COL_TEXT_GOLD if on else (ui.COL_TEXT if l == r[3] else ui.COL_TEXT_SUB))
 
-	_bar.refresh(_ambient)
+	ui._refresh_player()
 	for id in _sliders:
 		var val := float(mix.get(id, 0.0))
 		_sliders[id].set_value_no_signal(val)
@@ -410,7 +400,7 @@ func _cells(parent: Container, num: Label, name_l: Label, inst: Label) -> HBoxCo
 	return lead
 
 
-## Thanh phát với đĩa lớn nhô ra ngoài mép; dùng ở máy nghe nhạc và ở cạnh dưới căn phòng.
+## Thanh phát với đĩa lớn nhô ra ngoài mép; luôn ở cạnh dưới căn phòng, máy nghe nhạc dùng chung.
 class Bar extends PanelContainer:
 	var disc: Disc
 	var _ui

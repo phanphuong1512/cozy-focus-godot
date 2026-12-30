@@ -32,6 +32,13 @@ const OFFICE_LOOK: Dictionary = {
 	"runner": Color("#3d7f82"), "post": Color("#5a4a42"), "handrail": Color("#e6d8c0"),
 	"void": Color("#211a20"), "haze": Color(1.5, 1.35, 1.35),
 }
+const CORP_LOOK: Dictionary = {
+	"face": "res://sprites/tiles/tower.png", "window": "city_window", "rug": "rug_office", "glass": true,
+	"wood": Color("#8b91a0"), "line": Color("#262a36"), "metal": Color("#e8ebee"), "roof": Color("#8a90a0"),
+	"runner": Color("#3d7f82"), "post": Color("#4b5162"), "handrail": Color("#dfe4e8"),
+	"void": Color("#121827"), "haze": Color(1.9, 2.0, 2.3),
+}
+const LOOKS: Dictionary = {"office": OFFICE_LOOK, "corp": CORP_LOOK} # theo `style` của layout
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
 var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
@@ -522,7 +529,7 @@ func _index_layout() -> void:
 
 ## Vật liệu của phòng có `zones` theo `style` trong layout; không có thì là thư viện gỗ.
 func _look() -> Dictionary:
-	return OFFICE_LOOK if str(GameStore.layout.get("style", "")) == "office" else LIBRARY_LOOK
+	return LOOKS.get(str(GameStore.layout.get("style", "")), LIBRARY_LOOK)
 
 
 func _zone_index(gx: float, gy: float) -> int:
@@ -2416,7 +2423,7 @@ class _ZoneDrawer extends _WallPainter:
 				if plan[i] == "P":
 					_draw_wall(a, b, side == "left")
 				elif plan[i] == "W" or plan[i] == "G":
-					var window := GameData.get_texture("res://sprites/tiles/%s.png" % ("window_wall" if plan[i] == "W" else "loft_window"))
+					var window := GameData.get_texture("res://sprites/tiles/%s.png" % ("window_wall" if plan[i] == "W" else look.get("window", "loft_window")))
 					var uv := PackedVector2Array()
 					for p in [Vector2(0, 0), Vector2(192, 96), Vector2(192, 720), Vector2(0, 624)]:
 						uv.append(p / window.get_size())

@@ -70,6 +70,7 @@ const WALL_PALETTES: Dictionary = {
 const SHARED_ROOMS: Dictionary = {
 	"GENERAL": {"template": "mansion", "name": "Thư viện chung", "art": "card_shared", "about": "Ngồi học giữa những kệ sách nhiều tầng."},
 	"STARTUP-OFFICE": {"template": "office", "name": "Văn phòng startup", "art": "card_office", "about": "Xưởng nhỏ bừa bộn, cả nhóm quanh một bàn lớn."},
+	"BIG-CORP": {"template": "corp", "name": "Văn phòng tập đoàn", "art": "card_corp", "about": "Cả một tầng tháp kính, đủ phòng họp, bếp và khu giải trí."},
 }
 
 # Các đĩa nhạc. `file` là tên trong sounds/ (dựng bằng tools/build_audio.py), tranh ở sprites/music/ theo `id`.

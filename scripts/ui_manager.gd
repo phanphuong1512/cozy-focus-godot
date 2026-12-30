@@ -1166,6 +1166,7 @@ func _build_game_hud() -> void:
 	_build_hover_hint()
 	_game_hud.resized.connect(_layout_bottom)
 	_game_hud.resized.connect(_place_topbar)
+	_game_hud.resized.connect(_update_focus_open)
 
 
 func _build_topbar() -> void:
@@ -1453,6 +1454,7 @@ func _build_focus_panel() -> void:
 	pad.custom_minimum_size.x = HUD_SIDE_WIDTH - 12
 	_focus_clip.add_child(pad)
 	pad.minimum_size_changed.connect(_fit_focus)
+	pad.minimum_size_changed.connect(_update_focus_open)
 	_focus_body = VBoxContainer.new()
 	_focus_body.add_theme_constant_override("separation", 8)
 	pad.add_child(_focus_body)
@@ -1565,6 +1567,17 @@ func _build_focus_panel() -> void:
 
 
 ## Mở hoặc thu hộp Pomodoro.
+## Bảng Khung cảnh cũng ở bên phải: chỉ khi nó thật sự đè lên thì Pomodoro mới co lại, đóng bảng là phình ra.
+func _update_focus_open() -> void:
+	var idle := not GameStore.build_mode and not GameStore.mini_mode
+	var open: bool = GameStore.show_focus_panel and idle
+	if open and _show_scene:
+		var scene_h: float = _scene_panel.get_combined_minimum_size().y + _bottom_right.get_theme_constant("separation")
+		var free := _game_hud.size.y - 2.0 * HUD_MARGIN - HUD_DOCK_HEIGHT - scene_h - 4.0
+		open = HUD_HEIGHT + (_focus_clip.get_child(0) as Control).get_combined_minimum_size().y <= free
+	_set_focus_open(open)
+
+
 func _set_focus_open(open: bool) -> void:
 	if open == _focus_open:
 		return
@@ -1752,8 +1765,8 @@ func _layout_bottom() -> void:
 	# cửa sổ mini không đủ ngang nên cụm zoom nằm trên thanh nhạc
 	_bottom_left.offset_bottom = -(above_player if GameStore.mini_mode else base)
 	# chỗ trống giữa hai bên, chừa mỗi phía một khe
-	var small := GameStore.build_mode or GameStore.mini_mode
-	var free := 0.0 if small else _game_hud.size.x - 2.0 * (HUD_MARGIN + HUD_SIDE_WIDTH + 12)
+	var side := HUD_MARGIN + (0 if GameStore.mini_mode else HUD_SIDE_WIDTH + 12)
+	var free := 0.0 if GameStore.build_mode else _game_hud.size.x - 2.0 * side
 	if free >= 505.0:
 		_player.fit(112.0, floorf(minf(free - 445.0, 150.0)), true)
 	else:
@@ -1853,21 +1866,22 @@ func _build_player() -> void:
 	_player = MusicPanel.Bar.new()
 	_player_wrap.add_child(_player)
 	_player.setup(self, func():
+		var ambient := not (_music.visible and _music._ambient)
 		_set_popover(false, true)
-		_music._show_tab(true)
+		_music._show_tab(ambient)
 	)
 	_player.disc.mouse_filter = Control.MOUSE_FILTER_STOP
 	_player.disc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_player.disc.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
-			_set_popover(false, true)
+			_set_popover(false, not GameStore.show_audio_mixer)
 	)
 
 
 func _refresh_player() -> void:
-	_player.refresh()
+	_player.refresh(_music.visible and _music._ambient)
 	var mix := GameStore.audio_mixer
-	_player.disc.tooltip_text = "%s\nBấm để mở máy nghe nhạc" % GameData.track_of(str(mix.get("album", "lofi")), int(mix.get("track", 0)))["name"]
+	_player.disc.tooltip_text = ("%s\nBấm để đóng máy nghe nhạc" if _music.visible else "%s\nBấm để mở máy nghe nhạc") % GameData.track_of(str(mix.get("album", "lofi")), int(mix.get("track", 0)))["name"]
 
 
 func _build_chat() -> void:
@@ -2417,6 +2431,11 @@ func _refresh_all() -> void:
 	_login_root.visible = (scr == "login")
 	_lobby_root.visible = (scr == "lobby")
 	_music.visible = scr == "game" and GameStore.show_audio_mixer and not GameStore.build_mode
+	# mở máy nghe nhạc thì vẫn là thanh nhạc này, chỉ nổi lên trên lớp mờ, không đổi chỗ
+	if _music.visible != (_player_wrap.get_parent() == _music):
+		_player_wrap.reparent(_music if _music.visible else _game_hud, false)
+		if not _music.visible:
+			_game_hud.move_child(_player_wrap, _hover_hint_wrap.get_index())
 	_game_hud.visible = scr == "game" and not _music.visible # máy nghe nhạc phủ cả màn hình
 
 	if scr == "login":
@@ -2596,8 +2615,7 @@ func _refresh_game_hud() -> void:
 	_build_dock.visible = GameStore.build_mode
 	var idle := not GameStore.build_mode and not is_mini
 	_scene_panel.visible = _show_scene and idle
-	# cùng nằm bên phải nên nhường chỗ cho bảng đang mở, đóng bảng đó là hiện lại
-	_set_focus_open(GameStore.show_focus_panel and idle and not _show_scene)
+	_update_focus_open()
 	_focus_toggle_btn.visible = idle
 	(_dock_tiles.get_parent() as Control).visible = idle
 	_chat_pill.visible = idle

@@ -200,6 +200,16 @@ test('the startup office is a second shared room, locked and apart from the firs
   assert.equal(saved['STARTUP-OFFICE'], undefined);
 });
 
+test('the corporate office is a third shared room, separate from the startup one', async () => {
+  const s = await client('BIG-CORP', 'h');
+  const { layout, players } = s.last('room:init');
+  assert.ok(layout.locked && layout.style === 'corp' && layout.zones.length > 5);
+  assert.deepEqual([players[s.id].gx, players[s.id].gy], layout.spawn);
+  const startup = await client('STARTUP-OFFICE', 'h2');
+  assert.equal(startup.last('room:init').layout.style, 'office');
+  assert.equal(startup.last('room:init').players[s.id], undefined);
+});
+
 test('floor limit is enforced and the sender gets the real layout back', async () => {
   const s = await client('P_FLOOR', 'h');
   await act(s, 'room:update_floor', { floorMap: Array(14).fill('W'.repeat(14)) });
@@ -238,7 +248,7 @@ test('late joiners see the time actually left', async () => {
 
 test('public HTTP exposes no players and cannot kick', async () => {
   const s = await client('GENERAL', 'someone');
-  assert.deepEqual(await (await fetch(`${base}/api/room-details`)).json(), { GENERAL: { playerCount: 1 }, 'STARTUP-OFFICE': { playerCount: 0 } });
+  assert.deepEqual(await (await fetch(`${base}/api/room-details`)).json(), { GENERAL: { playerCount: 1 }, 'STARTUP-OFFICE': { playerCount: 0 }, 'BIG-CORP': { playerCount: 0 } });
   assert.equal((await fetch(`${base}/api/kick-player?id=${s.id}`)).status, 404);
   assert.equal(s.connected, true);
 });

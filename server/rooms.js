@@ -8,7 +8,7 @@ const SAVE_MS = 1000;
 const MAX_EVENTS_PER_SEC = 100; // walking plus dragging a preview sends about 35
 
 /** Always their template: never edited, never stored. Must match SHARED_ROOMS in scripts/game_data.gd. */
-export const SHARED_ROOMS = { GENERAL: 'mansion', 'STARTUP-OFFICE': 'office' };
+export const SHARED_ROOMS = { GENERAL: 'mansion', 'STARTUP-OFFICE': 'office', 'BIG-CORP': 'corp' };
 
 const isPersonalCode = (code) => /^(ROOM|MY|P)_/.test(code);
 /** Must match on_join_pers in scripts/ui_manager.gd. */
