@@ -2374,10 +2374,10 @@ func _refresh_all() -> void:
 		_refresh_login()
 	elif scr == "lobby":
 		_refresh_lobby()
-	if scr != "lobby":
-		_shared_sorted = false
 	elif scr == "game":
 		_refresh_game_hud()
+	if scr != "lobby":
+		_shared_sorted = false # về sảnh thì xếp lại theo số người
 
 	_refresh_room_modal()
 	_refresh_profile_modal()
