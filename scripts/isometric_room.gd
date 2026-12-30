@@ -39,6 +39,8 @@ const CORP_LOOK: Dictionary = {
 	"void": Color("#121827"), "haze": Color(1.9, 2.0, 2.3),
 }
 const LOOKS: Dictionary = {"office": OFFICE_LOOK, "corp": CORP_LOOK} # theo `style` của layout
+const AHEAD: Dictionary = {"se": Vector2(1, 0), "sw": Vector2(0, 1), "nw": Vector2(-1, 0), "ne": Vector2(0, -1)}
+const HANDS_AT: float = 0.42 # từ người tới máy bao nhiêu ô thì hai bàn tay nằm trên bàn phím
 const HELD_BOOK: Vector2 = Vector2(-22, -38) # chỗ hai bàn tay của dáng ngồi nhìn từ sau
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
@@ -60,7 +62,8 @@ var _blocked: Dictionary = {} # nửa ô bị đồ chiếm, Vector2i theo bư�
 var _solid_walls: Dictionary = {} # "L:x,y", "R:x,y" của tường ngăn mà người không đi xuyên được
 var _see_through: Dictionary = {} # vật đang che nhân vật -> độ mờ 0..1
 var _see_shader: Shader
-var _typing_seats: Dictionary = {} # "uid:slot" -> trước ghế có máy để gõ không; xóa mỗi lần dựng lại phòng
+var _chair_pull: Dictionary = {} # uid ghế -> đang được kéo về phía bàn bao nhiêu (điểm màn hình)
+var _typing_seats: Dictionary = {} # "uid:slot" -> khoảng cách tới máy để gõ (_device_distance); xóa mỗi lần dựng lại phòng
 var _nav: AStarGrid2D
 var _nav_key: int = 0
 var _is_panning: bool = false
@@ -1305,6 +1308,8 @@ func _rebuild_static_and_furniture() -> void:
 			spr.set_meta("item_path", sprite_path)
 			spr.set_meta("item_uid", str(item.get("uid", "")))
 		_sort_layer.add_child(spr)
+		spr.set_meta("home", spr.position)
+		var nodes: Array = [spr]
 		if cat.has("frontSprite"):
 			# lưng ghế và tay vịn gần: vẽ đè lên người ngồi, người ngồi nằm giữa hai lớp
 			var front: Sprite2D = spr.duplicate()
@@ -1313,9 +1318,11 @@ func _rebuild_static_and_furniture() -> void:
 			front.set_meta("item_path", str(cat["frontSprite"]))
 			front.set_meta("item_uid", str(item.get("uid", "")))
 			_sort_layer.add_child(front)
+			nodes.append(front)
 		_rendered_items.append({
 			"uid": str(item.get("uid", "")),
 			"sprite": spr,
+			"nodes": nodes,
 			"path": sprite_path,
 			"item": item,
 			"depth": z_base,
@@ -1955,6 +1962,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			_avatar_visuals.erase(id)
 
 	var ui_draw_list: Array = []
+	var pulled: Dictionary = {}
 
 	for player_val in all_players.values():
 		if not (player_val is Dictionary):
@@ -2013,6 +2021,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		elif activity == "sit_floor":
 			seat_offset_y = 2.0
 
+		# ngồi vào chỗ có máy thì ghế và người trượt vào cho tới khi tay chạm bàn phím; chỉ là hình vẽ, ô ngồi không đổi
+		var reach := _device_distance(player) if activity == "focus_desk" else INF
+		var typing := reach < INF
+		if typing:
+			var step: Vector2 = AHEAD.get(str(player.get("facing", "se")), Vector2(1, 0)) * clampf(reach - HANDS_AT, 0.0, 0.6)
+			var pull_uid := str(player["seatedOnItemUid"])
+			pulled[pull_uid] = GameData.grid_to_screen(step.x, step.y)
+			screen_pos += _chair_pull.get(pull_uid, Vector2.ZERO)
 		var container: Node2D = vis["container"]
 		container.position = Vector2(screen_pos.x, screen_pos.y + seat_offset_y)
 		var depth := (float(vis["gx"]) + float(vis["gy"])) * 100.0 + 26.0
@@ -2040,7 +2056,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		vis["walking"] = is_moving
 
 		var phase := float(vis["walk_phase"])
-		var resolved := GameData.resolve_character_frame(str(player.get("facing", "se")), activity, is_moving, int(phase), _has_device_ahead(player))
+		var resolved := GameData.resolve_character_frame(str(player.get("facing", "se")), activity, is_moving, int(phase), typing)
 		var frame := str(resolved["frame"])
 		var breath := 0
 		if not is_moving:
@@ -2076,6 +2092,20 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			"now_ms": now_unix_ms,
 		})
 
+	for uid in pulled:
+		if not _chair_pull.has(uid):
+			_chair_pull[uid] = Vector2.ZERO
+	for uid in _chair_pull.keys():
+		_chair_pull[uid] = (_chair_pull[uid] as Vector2).lerp(pulled.get(uid, Vector2.ZERO), minf(1.0, dt * 9.0))
+		if not pulled.has(uid) and (_chair_pull[uid] as Vector2).length() < 0.3:
+			_chair_pull[uid] = Vector2.ZERO
+		for entry in _rendered_items:
+			if entry["uid"] == uid:
+				for node in entry["nodes"]:
+					node.position = (node.get_meta("home") as Vector2) + _chair_pull[uid]
+		if not pulled.has(uid) and _chair_pull[uid] == Vector2.ZERO:
+			_chair_pull.erase(uid)
+
 	# phòng thu nhỏ thì thẻ tên vẫn giữ cỡ đọc được
 	var px_scale := cam_zoom * float(get_window().size.y) / get_viewport_rect().size.y
 	var tag_scale := maxf(1.0, 1.0 / px_scale)
@@ -2086,17 +2116,17 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 	_avatar_ui_layer.queue_redraw()
 
 
-## Ghế của người này có quay vào laptop, bàn phím hay màn hình không. `typing` trong CATALOG_ITEMS là hướng
+## Từ người ngồi tới laptop, bàn phím hay màn hình ngay trước mặt là mấy ô; INF là không có. `typing` trong CATALOG_ITEMS là hướng
 ## nhìn của người dùng được máy đó khi chưa lật, "any" là hướng nào cũng được.
-func _has_device_ahead(player: Dictionary) -> bool:
+func _device_distance(player: Dictionary) -> float:
 	var uid := str(player.get("seatedOnItemUid", ""))
 	if uid.is_empty():
-		return false
+		return INF
 	var key := "%s:%s" % [uid, player.get("seatSlotId", "")]
 	if not _typing_seats.has(key):
-		var ahead: Vector2 = {"se": Vector2(1, 0), "sw": Vector2(0, 1), "nw": Vector2(-1, 0), "ne": Vector2(0, -1)}.get(str(player.get("facing", "se")), Vector2(1, 0))
+		var ahead: Vector2 = AHEAD.get(str(player.get("facing", "se")), Vector2(1, 0))
 		var seat := Vector2(float(player.get("gx", 0.0)), float(player.get("gy", 0.0)))
-		_typing_seats[key] = false
+		_typing_seats[key] = INF
 		for item in GameStore.layout.get("items", []):
 			var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
 			var user := str(cat.get("typing", ""))
@@ -2110,7 +2140,7 @@ func _has_device_ahead(player: Dictionary) -> bool:
 			for spot in spots:
 				var d: Vector2 = spot - seat
 				if d.dot(ahead) > 0.2 and d.dot(ahead) < 1.5 and absf(d.cross(ahead)) < 0.6:
-					_typing_seats[key] = true
+					_typing_seats[key] = minf(_typing_seats[key], d.dot(ahead))
 	return _typing_seats[key]
 
 

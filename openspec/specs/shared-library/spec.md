@@ -65,7 +65,11 @@ Người ngồi SHALL chỉ gõ phím khi ngay trước ghế có máy quay về
 
 #### Scenario: Có laptop trước mặt
 - **WHEN** người chơi ngồi ghế có laptop quay về phía mình
-- **THEN** nhân vật gõ phím trên laptop đó
+- **THEN** ghế trượt sát bàn, hai bàn tay nhân vật nằm trên bàn phím của laptop đó và nhân vật gõ phím
+
+#### Scenario: Đứng dậy
+- **WHEN** người chơi rời ghế đã trượt vào bàn
+- **THEN** ghế trở về chỗ cũ
 
 #### Scenario: Bàn trống
 - **WHEN** người chơi ngồi ghế không có máy trước mặt, hoặc máy quay về người đối diện
