@@ -28,7 +28,7 @@ Pomodoro SHALL là một khung duy nhất: hàng đồng hồ phình ra thành h
 ## MODIFIED Requirements
 
 ### Requirement: Nút trong phòng gom theo cụm
-Nút trong phòng SHALL gom thành: một thanh ở giữa cạnh trên (về sảnh, tên phòng, số người, chép mã phòng, các nút cửa sổ), Pomodoro (trên phải, thẳng mép trên với thanh giữa), trò chuyện (dưới trái), thanh nhạc (giữa cạnh dưới), thanh công cụ có chữ dưới icon (dưới phải). Phần giữa SHALL để trống cho căn phòng, và bảng mở thêm SHALL không đè lên nhau.
+Nút trong phòng SHALL gom thành: một thanh ở giữa cạnh trên (về sảnh, tên phòng, số người, chép mã phòng, các nút cửa sổ), Pomodoro (trên phải, thẳng mép trên với thanh giữa), trò chuyện (dưới trái), thanh nhạc (giữa cạnh dưới), thanh công cụ có chữ dưới icon (dưới phải). Các khung ở hàng dưới SHALL cùng bề dày; ô chat, thanh công cụ và Pomodoro SHALL cùng bề ngang. Phần giữa SHALL để trống cho căn phòng, và bảng mở thêm SHALL không đè lên nhau.
 
 #### Scenario: Cửa sổ hẹp
 - **WHEN** cửa sổ là 960x600

@@ -129,14 +129,12 @@ var _lobby_custom_room_input: LineEdit
 
 # TopBar refs
 const HUD_MARGIN: int = 16
-const HUD_HEIGHT: int = 44
+const HUD_HEIGHT: int = 46
 var _topbar: HBoxContainer # phòng và cửa sổ, ở giữa cạnh trên
 var _clock_wrap: HBoxContainer # Pomodoro, góc trên phải
 var _top_copy_btn: Button
-const HUD_DOCK_HEIGHT: int = 60
-const HUD_SIDE_WIDTH: int = 372
-const FOCUS_WIDTH: int = 264
-const HUD_SIDE_MIN: int = 298 # vừa bốn ô bấm
+const HUD_DOCK_HEIGHT: int = 46 # ô chat, thanh nhạc và thanh nút cùng một bề dày
+const HUD_SIDE_WIDTH: int = 264 # chat, thanh nút và Pomodoro cùng bề ngang, để hai bên cân nhau
 var _bottom_right: VBoxContainer
 var _dock_tiles: HBoxContainer
 var _scene_panel: PanelContainer
@@ -1190,7 +1188,7 @@ func _build_topbar() -> void:
 	focus_v.add_theme_constant_override("separation", 0)
 	_focus_panel.add_child(focus_v)
 	var clock := HBoxContainer.new()
-	clock.custom_minimum_size.y = HUD_HEIGHT - 8
+	clock.custom_minimum_size = Vector2(HUD_SIDE_WIDTH - 12, HUD_HEIGHT - 8)
 	clock.add_theme_constant_override("separation", 4)
 	focus_v.add_child(clock)
 
@@ -1326,7 +1324,7 @@ func _tile(text: String, icon_tex: Texture2D, tooltip: String, on_press: Callabl
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.expand_icon = true # không thì ô tự cao thêm quá mức cần
-	b.custom_minimum_size = Vector2(66, 48)
+	b.custom_minimum_size = Vector2(44, 48)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.tooltip_text = tooltip
 	b.pressed.connect(on_press)
@@ -1452,7 +1450,7 @@ func _build_focus_panel() -> void:
 	pad.add_theme_constant_override("margin_bottom", 4)
 	pad.add_theme_constant_override("margin_left", 4)
 	pad.add_theme_constant_override("margin_right", 4)
-	pad.custom_minimum_size.x = FOCUS_WIDTH - 12
+	pad.custom_minimum_size.x = HUD_SIDE_WIDTH - 12
 	_focus_clip.add_child(pad)
 	pad.minimum_size_changed.connect(_fit_focus)
 	_focus_body = VBoxContainer.new()
@@ -1587,7 +1585,7 @@ func _fit_focus() -> void:
 	var pad := _focus_clip.get_child(0) as Control
 	var full := pad.get_combined_minimum_size()
 	_focus_clip.visible = _focus_t > 0.0
-	_focus_clip.custom_minimum_size = Vector2(full.x if _focus_t >= 1.0 else lerpf((_focus_clip.get_parent().get_child(0) as Control).get_combined_minimum_size().x, full.x, _focus_t), full.y * _focus_t)
+	_focus_clip.custom_minimum_size = Vector2(0, full.y * _focus_t)
 	pad.size = full
 
 
@@ -1753,15 +1751,16 @@ func _layout_bottom() -> void:
 	_hover_hint_wrap.offset_bottom = -above_player
 	# cửa sổ mini không đủ ngang nên cụm zoom nằm trên thanh nhạc
 	_bottom_left.offset_bottom = -(above_player if GameStore.mini_mode else base)
+	# chỗ trống giữa hai bên, chừa mỗi phía một khe
 	var small := GameStore.build_mode or GameStore.mini_mode
-	var free := 0.0 if small else _game_hud.size.x - 2.0 * (HUD_MARGIN + HUD_SIDE_MIN + 14)
-	if free >= 530.0:
-		_player.fit(112.0, 140.0 if free >= 580.0 else 84.0, true)
+	var free := 0.0 if small else _game_hud.size.x - 2.0 * (HUD_MARGIN + HUD_SIDE_WIDTH + 12)
+	if free >= 505.0:
+		_player.fit(112.0, floorf(minf(free - 445.0, 150.0)), true)
 	else:
-		_player.fit(88.0 if GameStore.build_mode else 104.0, 72.0 if free >= 390.0 else 0.0, false)
-	var side := clampf((_game_hud.size.x - _player.get_combined_minimum_size().x) * 0.5 - HUD_MARGIN - 20.0, HUD_SIDE_MIN, HUD_SIDE_WIDTH)
-	for c in [_chat_pill, _chat_log_panel, _scene_panel, _dock_tiles.get_parent()]:
-		c.custom_minimum_size.x = side
+		_player.fit(88.0 if GameStore.build_mode else 104.0, floorf(minf(free - 312.0, 150.0)) if free >= 372.0 else 0.0, false)
+	# đĩa nhô ra bên trái, nên dời thanh sang phải nửa phần nhô cho cả cụm nằm đúng giữa
+	_player_wrap.offset_left = _player.disc.size.x * 0.12
+	_player_wrap.offset_right = 0.0
 
 
 func _make_swatch_icon(col: Color) -> ImageTexture:
@@ -1779,7 +1778,7 @@ func _make_swatch_icon(col: Color) -> ImageTexture:
 func _popover(icon_name: String, title: String) -> Array:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(HUD_SIDE_WIDTH, 0)
-	panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 14, 12, 5))
+	panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 5, 10, 5))
 	panel.visible = false
 	_bottom_right.add_child(panel)
 	var v := VBoxContainer.new()
@@ -1828,6 +1827,7 @@ func _build_scene_panel() -> void:
 func _build_dock_tiles() -> void:
 	_dock_tiles = _hud_group(_bottom_right, HUD_DOCK_HEIGHT)
 	(_dock_tiles.get_parent() as Control).custom_minimum_size.x = HUD_SIDE_WIDTH
+	(_dock_tiles.get_parent() as Control).add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 6, 1, 5))
 	(_dock_tiles.get_parent() as Control).size_flags_horizontal = Control.SIZE_SHRINK_END # bảng phía trên rộng hơn cũng không nở theo mà đè lên thanh nhạc
 	_profile_tile = _tile("Hồ sơ", null, "Giờ học, streak, xếp hạng, đổi nhân vật", func(): _study.open("me"))
 	_dock_tiles.add_child(_profile_tile)
@@ -1837,6 +1837,10 @@ func _build_dock_tiles() -> void:
 	_dock_tiles.add_child(_scene_btn)
 	_top_decor_btn = _tile("Trang trí", null, "Bày biện căn phòng (B)", func(): GameStore.toggle_build_mode())
 	_dock_tiles.add_child(_top_decor_btn)
+	for b in _dock_tiles.get_children():
+		b.custom_minimum_size.y = 0
+		b.add_theme_constant_override("icon_max_width", 20)
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func _build_player() -> void:
@@ -1909,7 +1913,7 @@ func _build_chat() -> void:
 	ch_h.add_child(log_b)
 
 	_chat_input = LineEdit.new()
-	_chat_input.placeholder_text = "Nhấn Enter để trò chuyện"
+	_chat_input.placeholder_text = "Enter để trò chuyện"
 	_chat_input.max_length = 140
 	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chat_input.add_theme_font_size_override("font_size", 14)

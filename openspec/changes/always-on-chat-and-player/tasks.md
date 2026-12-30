@@ -6,3 +6,4 @@
 - [x] 1.4 Hộp Pomodoro gọn, nút "Mở ra" và "Thu gọn"
 - [x] 1.5 Thanh giữa cạnh trên, Pomodoro ở góc phải; hàng dưới mỏng hơn, tâm đĩa trùng tâm thanh
 - [x] 1.6 Gộp đồng hồ và hộp Pomodoro thành một khung phình ra, co lại
+- [x] 1.7 Các khung cùng bề dày, hai bên cùng bề ngang
