@@ -39,6 +39,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 - Backend nằm ở `server/` (Node, Socket.IO, Postgres). App đã cài không cập nhật cùng lúc với server, nên đổi event hay payload phải chạy được với cả bản client trước.
 - Server thật chạy trên Render (`render.yaml`, tự deploy khi push `main`), dữ liệu ở Neon (`server/neon.ts`). `npm run start:neon` nối thẳng vào database thật.
 - `hostId`, `ownerUid`, `ownerGoogleUid` trong layout đã lưu là bí mật. Chỉ gửi layout ra ngoài qua `layoutFor()` trong `server/rooms.js`.
+- App đã cài không vẽ món nó chưa biết. Layout mẫu dùng món mới thì phải thêm món thay thế vào `forOldApp` trong `server/rooms.js` và tăng `CATALOG_REV` ở cả đó lẫn `game_data.gd`, rồi thêm tên món vào test tương ứng trong `server.test.js`.
 - Trường mới do client gửi phải thêm vào `server/validate.js`, nếu không server sẽ bỏ nó.
 - Dữ liệu từ server là JSON: số về dạng float, khóa có thể thiếu, nên đọc bằng `.get()` rồi ép kiểu như code hiện có.
 - Năm layout mẫu (`default`, `personal`, `mansion`, `office`, `corp`) do `tools/build_layouts.py` ghi ra `server/layouts.json` và `data/layouts.json` (hai file giống nhau; bản sau dùng khi ngoại tuyến hoặc lúc reset). Sửa script, đừng sửa JSON.

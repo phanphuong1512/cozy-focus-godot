@@ -185,6 +185,20 @@ test('the common room is always the mansion, cannot be edited and is never store
   assert.equal(small.last('room:init').players[small.id].gx, 4.5); // not outside a small room
 });
 
+test('apps that do not know the new furniture get older pieces on the same tiles', async () => {
+  const unknown = (layout) => layout.items.filter((i) => ['study_table', 'laptop_back'].includes(i.catalogId)).length;
+  for (const code of ['GENERAL', 'STARTUP-OFFICE', 'BIG-CORP', 'OLDMADE']) {
+    const { layout } = (await client(code, `old-${code}`)).last('room:init');
+    assert.equal(unknown(layout), 0, code);
+    const uids = layout.items.map((i) => i.uid);
+    assert.equal(new Set(uids).size, uids.length);
+    assert.ok(layout.items.every((i) => !i.parentSurfaceUid || uids.includes(i.parentSurfaceUid)));
+  }
+  for (const code of ['GENERAL', 'NEWMADE']) {
+    assert.ok(unknown((await client(code, `new-${code}`, { catalogRev: 2 })).last('room:init').layout) > 0, code);
+  }
+});
+
 test('the startup office is a second shared room, locked and apart from the first', async () => {
   const s = await client('STARTUP-OFFICE', 'h');
   const { layout, players } = s.last('room:init');

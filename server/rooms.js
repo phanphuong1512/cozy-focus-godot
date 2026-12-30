@@ -10,6 +10,26 @@ const MAX_EVENTS_PER_SEC = 100; // walking plus dragging a preview sends about 3
 /** Always their template: never edited, never stored. Must match SHARED_ROOMS in scripts/game_data.gd. */
 export const SHARED_ROOMS = { GENERAL: 'mansion', 'STARTUP-OFFICE': 'office', 'BIG-CORP': 'corp' };
 
+/** Same number as CATALOG_REV in scripts/game_data.gd: raise both when a template uses an item released apps do not have. */
+const CATALOG_REV = 2;
+
+/** Released apps draw nothing for an item they do not know, so they get older furniture filling the same tiles. */
+export function forOldApp(layout) {
+  const second = new Map(); // study table -> its other half
+  const items = layout.items.flatMap((item) => {
+    if (item.catalogId === 'laptop_back') return { ...item, catalogId: 'laptops' };
+    if (item.catalogId !== 'study_table') return item;
+    const near = { ...item, uid: `${item.uid}_b`, catalogId: 'reading_table', [item.flipped ? 'gy' : 'gx']: item[item.flipped ? 'gy' : 'gx'] + 1 };
+    second.set(item.uid, near);
+    return [{ ...item, catalogId: 'reading_table' }, near];
+  });
+  return { ...layout, items: items.map((item) => {
+    const near = second.get(item.parentSurfaceUid);
+    const axis = near?.flipped ? 'gy' : 'gx';
+    return near && item[axis] >= near[axis] ? { ...item, parentSurfaceUid: near.uid } : item;
+  }) };
+}
+
 const isPersonalCode = (code) => /^(ROOM|MY|P)_/.test(code);
 /** Must match on_join_pers in scripts/ui_manager.gd. */
 const personalCodeOf = (uid) => `ROOM_${uid.replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase()}`;
@@ -68,7 +88,8 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
 
   function layoutFor(room, m) {
     const { ownerUid, ownerGoogleUid, ...layout } = room.layout;
-    return { ...layout, hostId: isHost(room, m) ? m.key : '' };
+    // Only where nobody can edit: an old app moving a stand-in would save it over the real item.
+    return { ...(m.oldApp && layout.locked ? forOldApp(layout) : layout), hostId: isHost(room, m) ? m.key : '' };
   }
   function layoutChanged(code, room) {
     touch(code);
@@ -107,7 +128,7 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
   function join(socket, p) {
     leave(socket);
     const code = v.roomCode(p.roomCode);
-    const m = { code, key: v.hostKey(p.hostKey) || socket.id, uid: readToken(p.token) };
+    const m = { code, key: v.hostKey(p.hostKey) || socket.id, uid: readToken(p.token), oldApp: !(p.catalogRev >= CATALOG_REV) };
     const player = {
       name: 'Khách', outfit: 'c7', tintColor: '#a78bfa', gx: 4.5, gy: 5.5, facing: 'se',
       activity: 'idle', statusText: 'Đang chill trong phòng',
@@ -125,7 +146,8 @@ export async function attachRooms(io, store, { readToken, publicIdOf = () => und
     let room = rooms.get(code);
     if (!room) {
       const personal = p.isPersonal === true || isPersonalCode(code);
-      room = wrap(newLayout(code, m.key, personal, player.name));
+      const fresh = newLayout(code, m.key, personal, player.name);
+      room = wrap(m.oldApp && !fresh.locked ? forOldApp(fresh) : fresh);
       rooms.set(code, room);
       if (personal) touch(code); // remember who created it
     }

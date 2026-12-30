@@ -936,6 +936,7 @@ func _emit_join(is_personal: bool = false) -> void:
 		"hostKey": host_key,
 		"token": str(user.get("token", "")),
 		"player": local_player,
+		"catalogRev": GameData.CATALOG_REV,
 		"isPersonal": is_personal or _is_personal_code(room_code),
 		"rejoin": _in_room == room_code, # tự nối lại thì không giành chỗ của máy đang dùng
 	})

@@ -143,6 +143,7 @@ const LEGACY_HAIR_LOOKS: Dictionary = {
 const HAIR_TO_LEGACY: Dictionary = {"messy": "c1", "part": "c2", "bob": "c5", "long": "c4"}
 
 # mọi ảnh đồ do tools/build_furniture.py xuất ra ở cùng cỡ pixel
+const CATALOG_REV: int = 2 # tăng cùng CATALOG_REV trong server/rooms.js khi layout mẫu dùng món mà bản đã phát hành chưa có
 const ITEM_SCALE: float = 0.3125
 
 const CATALOG_ITEMS: Array = [
