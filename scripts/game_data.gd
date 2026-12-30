@@ -188,8 +188,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/living_room/sofa_iso_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "sofa_1", "offsetGx": -0.45, "offsetGy": 0.1, "liftPx": 12, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "sofa_2", "offsetGx": 0.3, "offsetGy": 0.1, "liftPx": 12, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_1", "offsetGx": -0.45, "offsetGy": 0.1, "liftPx": 10, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_2", "offsetGx": 0.3, "offsetGy": 0.1, "liftPx": 10, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa 2 người ngồi chill cùng nhau.",
 	},
@@ -203,8 +203,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/living_room/sofa_straight_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "sofa_s1", "offsetGx": -0.45, "offsetGy": 0.1, "liftPx": 12, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "sofa_s2", "offsetGx": 0.3, "offsetGy": 0.1, "liftPx": 12, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_s1", "offsetGx": -0.45, "offsetGy": 0.1, "liftPx": 10, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_s2", "offsetGx": 0.3, "offsetGy": 0.1, "liftPx": 10, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa ngang êm ái cho góc phòng khách.",
 	},
@@ -347,7 +347,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_front_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
+			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.03, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế công thái học quay hướng bàn — bấm vào để vào trạng thái Focus!",
 	},
@@ -361,7 +361,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_side_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "ne"},
+			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.03, "activity": "focus_desk", "facing": "ne"},
 		],
 		"description": "Ghế công thái học góc nghiêng.",
 	},
@@ -375,7 +375,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 3, "activity": "focus_desk", "facing": "se"},
+			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2, "back": 0.13, "activity": "focus_desk", "facing": "se"},
 		],
 		"description": "Ghế công thái học quay mặt về phía camera.",
 	},
@@ -839,7 +839,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/armchair_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "arm_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "arm_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 9, "back": 0.05, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế bành da nâu để đọc sách.",
 	},
@@ -853,8 +853,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/loveseat_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "love_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 11, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "love_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 11, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 9, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 9, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Sofa nhung cho hai người.",
 	},
@@ -873,6 +873,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "study_table",
+		"topInset": 0.25,
 		"name": "Bàn học đôi",
 		"category": "workspace",
 		"placement": "floor",
@@ -893,7 +894,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 3, "activity": "focus_desk", "facing": "sw"},
+			{"id": "study_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -3, "back": 0.13, "activity": "focus_desk", "facing": "sw"},
 		],
 		"description": "Ghế gỗ, bấm để ngồi học.",
 	},
@@ -907,12 +908,13 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/study_chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
+			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.05, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế gỗ quay lưng ra ngoài, bấm để ngồi học.",
 	},
 	{
 		"id": "study_booth",
+		"topInset": 0.06,
 		"name": "Bàn học có vách ngăn",
 		"category": "workspace",
 		"placement": "floor",
@@ -1003,10 +1005,11 @@ const CATALOG_ITEMS: Array = [
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/library/pouf.png",
+		"frontSprite": "res://sprites/library/pouf_front.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -4, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -1, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm tròn thấp, bấm để ngồi.",
 	},
@@ -1089,6 +1092,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "meeting_table",
+		"topInset": 0.25,
 		"name": "Bàn họp lớn",
 		"category": "office",
 		"placement": "floor",
@@ -1119,7 +1123,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "bean_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 0, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "bean_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -4, "back": 0.12, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế lười êm, bấm để ngả lưng.",
 	},
@@ -1395,7 +1399,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "shell_yellow_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 3, "activity": "focus_desk", "facing": "sw"},
+			{"id": "shell_yellow_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -3, "back": 0.13, "activity": "focus_desk", "facing": "sw"},
 		],
 		"description": "Ghế nhựa đúc chân gỗ, bấm để ngồi.",
 	},
@@ -1409,7 +1413,7 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/shell_yellow_back_front.png",
 		"seatSlots": [
-			{"id": "shell_yellow_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
+			{"id": "shell_yellow_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.05, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế nhựa quay lưng ra ngoài, bấm để ngồi.",
 	},
@@ -1422,7 +1426,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "shell_coral_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 3, "activity": "focus_desk", "facing": "sw"},
+			{"id": "shell_coral_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -3, "back": 0.13, "activity": "focus_desk", "facing": "sw"},
 		],
 		"description": "Ghế nhựa đúc chân gỗ, bấm để ngồi.",
 	},
@@ -1436,7 +1440,7 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/shell_coral_back_front.png",
 		"seatSlots": [
-			{"id": "shell_coral_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "focus_desk", "facing": "nw"},
+			{"id": "shell_coral_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.05, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế nhựa quay lưng ra ngoài, bấm để ngồi.",
 	},
@@ -1450,8 +1454,8 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/couch_front.png",
 		"seatSlots": [
-			{"id": "couch_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 11, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "couch_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 11, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "couch_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 9, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "couch_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 9, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Sofa cũ mua lại, ngồi lún cả người.",
 	},
@@ -1465,7 +1469,7 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/lounge_chair_front.png",
 		"seatSlots": [
-			{"id": "lounge_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 10, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "lounge_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.1, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế nệm một người.",
 	},
@@ -1475,10 +1479,11 @@ const CATALOG_ITEMS: Array = [
 		"category": "office",
 		"placement": "floor",
 		"sprite": "res://sprites/office/stool.png",
+		"frontSprite": "res://sprites/office/stool_front.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "stool_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -4, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "stool_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -1, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm đan len, bấm để ngồi.",
 	},

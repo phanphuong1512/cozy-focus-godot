@@ -171,11 +171,11 @@ def laptop_back():
 
 
 def held_book():
-    """Sách mở cầm trên tay, nhìn từ sau lưng người đọc (người quay mặt về -a)."""
+    """Sách mở cầm trên tay, nhìn từ sau lưng người đọc (người quay mặt về -a). Rộng vừa hai bàn tay của dáng ngồi."""
     m = Model()
-    lines = lambda a, b, z: np.where((z % 3 < 0.9) & (z > 2.5) & (np.abs(b - 24) > 2) & (np.abs(b - 24) < 9), 0.78, 1.0)
-    m.slab(26, 12, 0, -5, 24, 13, 1.4, GREEN).slab(27.2, 13, 0.8, -5, 22, 12.4, 1.2, (248, 242, 226), tex=lines)
-    return m.slab(28, 23.4, 0.8, -5, 1.2, 12.4, 0.4, (176, 160, 134))
+    lines = lambda a, b, z: np.where((z % 3 < 1) & (z > 2) & (np.abs(b - 24) > 1.6) & (np.abs(b - 24) < 6.4), 0.78, 1.0)
+    m.slab(26, 16, 0, -4, 16, 11, 1.4, GREEN).slab(27.2, 16.7, 0.7, -4, 14.6, 10.4, 1.2, (248, 242, 226), tex=lines)
+    return m.slab(28, 23.5, 0.7, -4, 1, 10.4, 0.4, (176, 160, 134))
 
 
 def _code(u, v):

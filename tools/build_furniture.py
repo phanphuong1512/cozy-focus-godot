@@ -170,6 +170,34 @@ def save(name, img, crop=True):
         ImageDraw.Draw(mask).polygon([(x * img.width, y * img.height) for x, y in FRONT[name]], fill=255)
         front = Image.composite(img, Image.new("RGBA", img.size), mask)
         write(name + "_front", despeckle(front, 6))
+    if name == "library/pouf":
+        over_shins(name, img)
+
+
+# Người ngồi quay lưng về phía mắt nhìn: cẳng chân buông ở mép ghế bên kia nên mặt ghế và chân ghế phải che nó.
+# (x, y) là điểm dưới gối trái so với tâm ô, tính bằng điểm trong phòng; đường dưới đùi đi 2:1 từ đó tới mông.
+# Đổi tranh chân ở `sit_typing_nw` hay `liftPx`, `back` của ghế thì đo lại.
+SHINS = {
+    "workspace/chair_front": (-13, -21), "workspace/chair_side": (-13, -21), "library/study_chair_back": (-13, -21),
+    "office/shell_yellow_back": (-13, -21), "office/shell_coral_back": (-13, -21),
+    "library/pouf": (-13, -17), "office/stool": (-13, -17),
+}
+FACING_NE = ("workspace/chair_side", "library/pouf", "office/stool")
+
+
+def over_shins(name, img, front=None):
+    """Lớp vẽ đè lên người ngồi: phần ghế nằm dưới đường đùi, cộng `front` (lưng ghế, tay vịn)."""
+    a = np.array(img)
+    h, w = a.shape[:2]
+    y, x = np.mgrid[:h, :w]
+    x = (x - w / 2) * PX * (-1 if name in FACING_NE else 1)
+    y = min(30, w * PX / 4) - (h - y) * PX
+    kx, ky = SHINS[name]
+    a[y <= ky + 0.5 * np.minimum(x - kx, 24), 3] = 0  # giữ màu, chỉ bỏ alpha, để chỗ cắt không hiện vệt tối
+    out = Image.fromarray(a)
+    if front:
+        out.alpha_composite(front)
+    write(name + "_front", out)
 
 
 def write(name, img):
@@ -756,7 +784,9 @@ def build_models():
             top = img.getbbox()[1]
             box = (0, top, img.width, img.height)
             save(name, img.crop(box), crop=False)
-            if front:
+            if name in SHINS:
+                over_shins(name, outline(img.crop(box)), outline(front.crop(box)) if front else None)
+            elif front:
                 write(name + "_front", outline(front.crop(box)))
     for i in (1, 2):
         img = models.glass(i == 1)

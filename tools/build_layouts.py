@@ -52,7 +52,7 @@ class Room:
         far = facing in ("se", "sw")
         if thing == "laptop":
             thing = "laptop_back" if far else "laptops"
-        reach = 0.98 if far else 1.02
+        reach = 1.1 if far else 1.02  # đồ trên bàn vẽ dồn về phía xa một chút, nên phía xa phải đặt sâu hơn để cả máy nằm trên mặt bàn
         return self.on(table, thing, round(gx + 0.5 + dx * reach - table["gx"], 2), round(gy + 0.5 + dy * reach - table["gy"], 2), facing in ("sw", "ne"))
 
     def study(self, x, y, flip=False):

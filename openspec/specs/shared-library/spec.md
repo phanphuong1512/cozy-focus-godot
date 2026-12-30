@@ -61,7 +61,7 @@ Phòng `BIG-CORP` SHALL luôn dùng layout văn phòng tập đoàn: một tần
 - **THEN** họ đứng ở sảnh lễ tân của phòng đó và không thấy người đang ở văn phòng startup
 
 ### Requirement: Dáng ngồi khớp với món trước mặt
-Người ngồi SHALL chỉ gõ phím khi ngay trước ghế có máy quay về phía họ. Trường hợp còn lại họ SHALL đọc sách hoặc cầm cốc. Trong layout mẫu, máy SHALL quay màn hình về người ngồi và ghế SHALL sát bàn.
+Người ngồi SHALL chỉ gõ phím khi ngay trước ghế có máy quay về phía họ. Trường hợp còn lại họ SHALL đọc sách hoặc cầm cốc. Trong layout mẫu, máy SHALL quay màn hình về người ngồi và ghế SHALL sát bàn. Máy SHALL nằm trọn trên mặt bàn. Người ngồi quay lưng về phía người chơi SHALL theo góc isometric như đồ đạc: thân che bớt đùi, mặt ghế che cẳng chân.
 
 #### Scenario: Có laptop trước mặt
 - **WHEN** người chơi ngồi ghế có laptop quay về phía mình
@@ -74,6 +74,10 @@ Người ngồi SHALL chỉ gõ phím khi ngay trước ghế có máy quay về
 #### Scenario: Bàn trống
 - **WHEN** người chơi ngồi ghế không có máy trước mặt, hoặc máy quay về người đối diện
 - **THEN** nhân vật đọc sách hoặc cầm cốc, không gõ
+
+#### Scenario: Đọc sách ở bàn
+- **WHEN** người chơi ngồi vào bàn không có máy trước mặt và đang đọc sách
+- **THEN** hai tay giữ hai mép sách, ghế trượt sát bàn để sách tựa vào mép bàn
 
 #### Scenario: Hai người ngồi đối diện
 - **WHEN** hai người ngồi đối diện nhau ở bàn học của thư viện
