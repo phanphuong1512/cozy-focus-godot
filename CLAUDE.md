@@ -1,6 +1,6 @@
 # Deskmates (Godot client)
 
-Tên cũ là Cozy Focus Room. `config/name` và `cozy-focus-room.app` giữ nguyên (thư mục `user://`, updater của máy Mac); tên hiển thị đặt ở `config/name_localized` và `get_window().title`.
+Repo là `deskmates-pixel` (trước là `cozy-focus-godot`). Tên cũ của game là Cozy Focus Room. `config/name`, `cozy-focus-room.app` và các file `user://cozy_*` giữ nguyên (dữ liệu người chơi, updater của máy Mac), `cozy-focus-server` trên Render cũng vậy (địa chỉ nằm trong app đã cài). Đừng tạo lại repo tên `cozy-focus-godot`: bản đã cài tìm cập nhật ở địa chỉ cũ và nhờ GitHub chuyển hướng. Tên hiển thị đặt ở `config/name_localized` và `get_window().title`.
 
 Game desktop phòng học chung: isometric, multiplayer, Pomodoro. Godot 4.7.2, GDScript thuần. Chữ trên giao diện là tiếng Việt.
 
@@ -36,7 +36,7 @@ Luồng dữ liệu một chiều: input → hàm của `GameStore` → sửa st
 ## Dễ sai
 
 - **Push lên `main` là phát hành cho người dùng thật**, app đã cài sẽ tự báo cập nhật. Dùng `[skip release]` trong commit nếu không muốn; xem `paths-ignore` trong `release.yml`. Windows và macOS phát hành riêng, bản nào dựng xong trước lên trước (`.github/scripts/publish_release.py`).
-- Backend nằm ở `server/` (Node, Socket.IO, Postgres). Repo `cozy-focus-room` cũ đã bỏ, đừng lấy code từ đó. App đã cài không cập nhật cùng lúc với server, nên đổi event hay payload phải chạy được với cả bản client trước.
+- Backend nằm ở `server/` (Node, Socket.IO, Postgres). App đã cài không cập nhật cùng lúc với server, nên đổi event hay payload phải chạy được với cả bản client trước.
 - Server thật chạy trên Render (`render.yaml`, tự deploy khi push `main`), dữ liệu ở Neon (`server/neon.ts`). `npm run start:neon` nối thẳng vào database thật.
 - `hostId`, `ownerUid`, `ownerGoogleUid` trong layout đã lưu là bí mật. Chỉ gửi layout ra ngoài qua `layoutFor()` trong `server/rooms.js`.
 - Trường mới do client gửi phải thêm vào `server/validate.js`, nếu không server sẽ bỏ nó.

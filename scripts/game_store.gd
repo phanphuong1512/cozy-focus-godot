@@ -23,11 +23,11 @@ const PROFILE_FILE: String = "user://cozy_player_profile_v2.json"
 const TODOS_FILE: String = "user://cozy_todos.json"
 const MIXER_FILE: String = "user://cozy_audio_mixer.json"
 const ZOOM_PREFS_FILE: String = "user://cozy_room_zoom_prefs.json"
-const GITHUB_REPO: String = "phanphuong1512/cozy-focus-godot"
-const LATEST_MANIFEST_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest/download/latest.json"
+const GITHUB_REPO: String = "phanphuong1512/deskmates-pixel"
+const LATEST_MANIFEST_URL: String = "https://github.com/phanphuong1512/deskmates-pixel/releases/latest/download/latest.json"
 const SESSION_EXPIRED: String = "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để giữ đúng tài khoản của bạn."
 const MAX_GAP_SEC: int = 60
-const GITHUB_RELEASE_PAGE_URL: String = "https://github.com/phanphuong1512/cozy-focus-godot/releases/latest"
+const GITHUB_RELEASE_PAGE_URL: String = "https://github.com/phanphuong1512/deskmates-pixel/releases/latest"
 
 # Auth state
 const MIN_WINDOW_SIZE := Vector2i(960, 600)
@@ -1848,7 +1848,7 @@ func check_for_updates() -> void:
 	var url := "%s?t=%d" % [LATEST_MANIFEST_URL, now_ms()]
 	var headers := PackedStringArray([
 		"Accept: application/json",
-		"User-Agent: CozyFocusRoom-Godot",
+		"User-Agent: deskmates-pixel",
 	])
 	var err := _update_check_http.request(url, headers)
 	if err != OK:
@@ -1995,7 +1995,7 @@ func start_update_download_and_install() -> void:
 	elif lower_url.ends_with(".dmg"):
 		ext = ".dmg"
 
-	_update_download_path = update_dir.path_join("CozyFocusRoom_%s%s" % [latest_version, ext])
+	_update_download_path = update_dir.path_join("deskmates-pixel_%s%s" % [latest_version, ext])
 	if FileAccess.file_exists(_update_download_path):
 		DirAccess.remove_absolute(_update_download_path)
 
@@ -2005,7 +2005,7 @@ func start_update_download_and_install() -> void:
 	update_error = ""
 	update_state_changed.emit()
 
-	var headers := PackedStringArray(["User-Agent: CozyFocusRoom-Godot"])
+	var headers := PackedStringArray(["User-Agent: deskmates-pixel"])
 	var err := _update_download_http.request(update_download_url, headers)
 	if err != OK:
 		update_downloading = false

@@ -4,7 +4,7 @@ Server cần chạy liên tục và giữ kết nối WebSocket, chỉ một b�
 
 ## Render + Neon (miễn phí)
 1. Tạo project Postgres ở [Neon](https://neon.com), vùng Singapore, chép connection string.
-2. Mở [Render với Blueprint của repo này](https://render.com/deploy?repo=https://github.com/phanphuong1512/cozy-focus-godot), dán connection string vào `DATABASE_URL`. `SESSION_SECRET` được tạo tự động.
+2. Mở [Render với Blueprint của repo này](https://render.com/deploy?repo=https://github.com/phanphuong1512/deskmates-pixel), dán connection string vào `DATABASE_URL`. `SESSION_SECRET` được tạo tự động.
 3. Trong Google Cloud Console, thêm `http://127.0.0.1:38417/` và `https://<tên miền>/auth/google/callback` vào Authorized redirect URIs của OAuth client. Game nhận kết quả đăng nhập ở địa chỉ đầu; địa chỉ sau chỉ dùng khi cổng đó đang bận và cho các bản game cũ.
 4. Đổi `SERVER_URL` trong `scripts/game_data.gd` sang tên miền mới rồi phát hành client.
 

@@ -3,13 +3,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/phanphuong1512/cozy-focus-godot/releases/latest"><img alt="Phiên bản mới nhất" src="https://img.shields.io/github/v/release/phanphuong1512/cozy-focus-godot?style=for-the-badge&label=phi%C3%AAn%20b%E1%BA%A3n&color=d9843b&labelColor=2b1f18"></a>
+  <a href="https://github.com/phanphuong1512/deskmates-pixel/releases/latest"><img alt="Phiên bản mới nhất" src="https://img.shields.io/github/v/release/phanphuong1512/deskmates-pixel?style=for-the-badge&label=phi%C3%AAn%20b%E1%BA%A3n&color=d9843b&labelColor=2b1f18"></a>
   <img alt="Windows và macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-mi%E1%BB%85n%20ph%C3%AD-69a86d?style=for-the-badge&labelColor=2b1f18">
 </p>
 
-<h3 align="center"><a href="https://github.com/phanphuong1512/cozy-focus-godot/releases/latest">Tải game cho Windows và macOS</a></h3>
+<h3 align="center"><a href="https://github.com/phanphuong1512/deskmates-pixel/releases/latest">Tải game cho Windows và macOS</a></h3>
 
-<p align="center"><a href="https://phanphuong1512.github.io/cozy-focus-godot/">Hoặc chơi thử ngay trên trình duyệt máy tính</a>, không cần cài hay đăng nhập.</p>
+<p align="center"><a href="https://phanphuong1512.github.io/deskmates-pixel/">Hoặc chơi thử ngay trên trình duyệt máy tính</a>, không cần cài hay đăng nhập.</p>
 
 Học một mình dễ nản. **Deskmates** là một căn phòng nhỏ trên máy tính, nơi bạn kéo ghế ngồi xuống, bật nhạc lo-fi, chạy đồng hồ Pomodoro và học cùng những người khác. Bạn cũng có một căn phòng riêng để tự lát sàn, treo tranh, bày bàn học theo ý mình.
 
@@ -84,7 +84,7 @@ Game tự báo khi có bản mới, bấm một nút là cập nhật xong. Đă
 | Windows 10/11, 64-bit | `Deskmates_<phiên bản>_windows_setup.exe` | Chọn thư mục rồi cài, sau đó mở game từ Start Menu hoặc desktop. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**. |
 | macOS, chip Apple và Intel | `Deskmates_<phiên bản>_universal.dmg` | Mở file, kéo icon game sang thư mục Applications ngay bên cạnh. Nếu macOS chặn, mở **System Settings → Privacy & Security** rồi bấm **Open Anyway**. |
 
-Cả hai nằm ở [trang phát hành mới nhất](https://github.com/phanphuong1512/cozy-focus-godot/releases/latest). Hệ điều hành cảnh báo vì game chưa mua chứng chỉ ký số. Muốn chạy thẳng không cần cài thì lấy file `_windows_x64.exe`.
+Cả hai nằm ở [trang phát hành mới nhất](https://github.com/phanphuong1512/deskmates-pixel/releases/latest). Hệ điều hành cảnh báo vì game chưa mua chứng chỉ ký số. Muốn chạy thẳng không cần cài thì lấy file `_windows_x64.exe`.
 
 ## Phím tắt
 
