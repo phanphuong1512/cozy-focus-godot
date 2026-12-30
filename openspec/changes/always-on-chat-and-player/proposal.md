@@ -5,14 +5,14 @@ Tin nhắn cũ nằm sau một icon nên ít ai biết là xem lại được, c
 ## What Changes
 
 - Lịch sử chat hiện sẵn ngay trên ô chat, icon bong bóng để ẩn hoặc hiện. Sang phòng khác thì xóa.
-- Một máy nghe nhạc nhỏ luôn nằm ở giữa cạnh dưới: đĩa quay, tên bài, bài trước, phát hoặc tạm dừng, bài sau, tắt tiếng, âm lượng. Bấm đĩa thì mở máy nghe nhạc đầy đủ.
-- Nút Âm thanh dùng icon tai nghe, đĩa quay dời sang máy nghe nhạc nhỏ.
+- Thanh phát của máy nghe nhạc (đĩa lớn nhô ra ngoài mép) luôn nằm ở giữa cạnh dưới căn phòng, dùng chung `MusicPanel.Bar`. Bấm đĩa thì mở máy nghe nhạc đầy đủ, nên bỏ nút Âm thanh trên thanh công cụ.
+- Hộp Pomodoro hẹp và thấp hơn, bỏ phần lặp với thanh trên. Nút mở và thu có chữ "Mở ra" hoặc "Thu gọn" kèm mũi tên, nằm cạnh đồng hồ.
 
 ## Capabilities
 
 ### Modified Capabilities
-- `ui`: máy nghe nhạc nhỏ luôn hiện và lịch sử chat luôn hiện.
+- `ui`: thanh nhạc và lịch sử chat luôn hiện, hộp Pomodoro gọn với nút mở, thu rõ ràng.
 
 ## Impact
 
-`scripts/ui_manager.gd`, `scripts/game_store.gd` (xóa tin khi đổi phòng). Server không đổi.
+`scripts/ui_manager.gd`, `scripts/music_panel.gd`, `tools/build_icons.py` (mũi tên lên, xuống), `scripts/game_store.gd` (xóa tin khi đổi phòng). Server không đổi.

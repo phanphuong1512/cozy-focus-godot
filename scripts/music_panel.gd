@@ -48,15 +48,7 @@ var _rows: VBoxContainer
 var _row_refs: Array = []
 var _tab_music: Button
 var _tab_ambient: Button
-var _bar: Control
-var _bar_disc: Disc
-var _shuffle_btn: Button
-var _prev_btn: Button
-var _pause_btn: Button
-var _next_btn: Button
-var _repeat_btn: Button
-var _mute_btn: Button
-var _mixer_btn: Button
+var _bar: Bar
 var _sliders: Dictionary = {}
 var _pcts: Dictionary = {}
 
@@ -280,42 +272,9 @@ func _build_bar(v: Container) -> void:
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(wrap)
-	_bar = PanelContainer.new()
+	_bar = Bar.new()
 	wrap.add_child(_bar)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	_bar.add_child(h)
-	_shuffle_btn = _bar_btn(h, "shuffle", "Phát ngẫu nhiên", GameStore.toggle_shuffle)
-	_prev_btn = _bar_btn(h, "prev", "Bài trước", GameStore.step_track.bind(-1))
-	_pause_btn = _bar_btn(h, "pause", "Phát hoặc tạm dừng", GameStore.toggle_music, 44)
-	_next_btn = _bar_btn(h, "next", "Bài sau", GameStore.step_track.bind(1))
-	_repeat_btn = _bar_btn(h, "repeat_one", "Lặp lại một bài", GameStore.toggle_repeat_one)
-	h.add_child(ui._make_divider(true, 24))
-	_mute_btn = _bar_btn(h, "volume_on", "Tắt hoặc bật toàn bộ tiếng", GameStore.toggle_master_mute)
-	var sl := _slider("bgm")
-	sl.tooltip_text = "Âm lượng nhạc"
-	h.add_child(sl)
-	_mixer_btn = _bar_btn(h, "mixer", "Chỉnh tiếng nền", func(): _show_tab(not _ambient))
-	_bar_disc = Disc.new()
-	_bar_disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar_disc.lift = true
-	_bar.add_child(_bar_disc)
-	_bar_disc.top_level = true # đĩa to hơn thanh và nhô ra ngoài mép
-	_bar.item_rect_changed.connect(_place_disc)
-
-
-func _bar_btn(h: Container, icon_name: String, tip: String, on_press: Callable, px: int = 36) -> Button:
-	var b: Button = ui._icon_btn(PixelIcons.get_icon(icon_name, ui.COL_TEXT), tip, Color.TRANSPARENT, ui.COL_BTN_GHOST_HOV, Color.TRANSPARENT, px, 20 if px < 40 else 24)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(on_press)
-	h.add_child(b)
-	return b
-
-
-func _place_disc() -> void:
-	var d := 84.0 if _compact else 124.0
-	_bar_disc.size = Vector2(d, d)
-	_bar_disc.global_position = _bar.global_position + Vector2(-d * 0.12, (_bar.size.y - d) * 0.5)
+	_bar.setup(ui, func(): _show_tab(not _ambient))
 
 
 ## Cửa sổ nhỏ hoặc mini: đĩa xếp hàng ngang phía trên, bỏ dòng đang phát và bớt nút.
@@ -335,19 +294,9 @@ func _fit() -> void:
 	_card.custom_minimum_size = Vector2.ZERO if _compact else Vector2(clampf(size.x * 0.54, 520.0, 820.0), minf(size.y - 280.0, _cover.custom_minimum_size.y + 262.0))
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL if _compact else Control.SIZE_SHRINK_CENTER
 	_sub.visible = not _compact
-	for b in [_shuffle_btn, _repeat_btn, _mute_btn]:
-		b.visible = not _compact
-	_sliders["bgm"].custom_minimum_size.x = 70.0 if _compact else 150.0
-	_bar.add_theme_stylebox_override("panel", _bar_box())
+	_bar.fit(84.0 if _compact else 124.0, 70.0 if _compact else 150.0, not _compact)
 	_shown = ""
 	refresh()
-	_place_disc.call_deferred()
-
-
-func _bar_box() -> StyleBoxFlat:
-	var sb: StyleBoxFlat = ui._px_panel(ui.COL_PANEL, ui.COL_BORDER_WOOD, 14, 8, 9)
-	sb.content_margin_left = 84 if _compact else 124
-	return sb
 
 
 func _show_tab(ambient: bool) -> void:
@@ -397,14 +346,7 @@ func refresh() -> void:
 		for l in [r[3], r[4]]:
 			l.add_theme_color_override("font_color", ui.COL_TEXT_GOLD if on else (ui.COL_TEXT if l == r[3] else ui.COL_TEXT_SUB))
 
-	_bar_disc.set_album(playing_id)
-	_bar_disc.spinning = true
-	_pause_btn.icon = PixelIcons.get_icon("pause" if playing else "play", ui.COL_TEXT)
-	for pair in [[_shuffle_btn, "shuffle", bool(mix.get("shuffle", false))], [_repeat_btn, "repeat_one", bool(mix.get("repeat_one", false))], [_mixer_btn, "mixer", _ambient]]:
-		ui._style_toggle(pair[0], pair[2])
-		pair[0].icon = PixelIcons.get_icon(pair[1], ui.COL_TEXT_GOLD if pair[2] else ui.COL_TEXT_SUB)
-	var muted := bool(mix.get("muted", false))
-	_mute_btn.icon = PixelIcons.get_icon("volume_off" if muted else "volume_on", Color("#ffb6ad") if muted else ui.COL_TEXT)
+	_bar.refresh(_ambient)
 	for id in _sliders:
 		var val := float(mix.get(id, 0.0))
 		_sliders[id].set_value_no_signal(val)
@@ -466,6 +408,90 @@ func _cells(parent: Container, num: Label, name_l: Label, inst: Label) -> HBoxCo
 	inst.visible = not _compact
 	h.add_child(inst)
 	return lead
+
+
+## Thanh phát với đĩa lớn nhô ra ngoài mép; dùng ở máy nghe nhạc và ở cạnh dưới căn phòng.
+class Bar extends PanelContainer:
+	var disc: Disc
+	var _ui
+	var _shuffle_btn: Button
+	var _pause_btn: Button
+	var _repeat_btn: Button
+	var _divider: Control
+	var _mute_btn: Button
+	var _vol: HSlider
+	var _mixer_btn: Button
+
+	func setup(p_ui, on_mixer: Callable) -> void:
+		_ui = p_ui
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		add_child(h)
+		_shuffle_btn = _btn(h, "shuffle", "Phát ngẫu nhiên", GameStore.toggle_shuffle)
+		_btn(h, "prev", "Bài trước", GameStore.step_track.bind(-1))
+		_pause_btn = _btn(h, "pause", "Phát hoặc tạm dừng", GameStore.toggle_music, 44)
+		_btn(h, "next", "Bài sau", GameStore.step_track.bind(1))
+		_repeat_btn = _btn(h, "repeat_one", "Lặp lại một bài", GameStore.toggle_repeat_one)
+		_divider = _ui._make_divider(true, 24)
+		h.add_child(_divider)
+		_mute_btn = _btn(h, "volume_on", "Tắt hoặc bật toàn bộ tiếng", GameStore.toggle_master_mute)
+		_vol = HSlider.new()
+		_vol.max_value = 1.0
+		_vol.step = 0.02
+		_vol.focus_mode = Control.FOCUS_NONE
+		_vol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_vol.tooltip_text = "Âm lượng nhạc"
+		_vol.value_changed.connect(func(val: float): GameStore.set_channel_volume("bgm", val))
+		h.add_child(_vol)
+		_mixer_btn = _btn(h, "mixer", "Chỉnh tiếng nền", on_mixer)
+		var holder := Control.new() # không phải container nên đĩa được nhô ra ngoài
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(holder)
+		disc = Disc.new()
+		disc.lift = true
+		disc.spinning = true
+		disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(disc)
+		holder.resized.connect(_place)
+
+	func _btn(h: Container, icon_name: String, tip: String, on_press: Callable, px: int = 36) -> Button:
+		var b: Button = _ui._icon_btn(PixelIcons.get_icon(icon_name, _ui.COL_TEXT), tip, Color.TRANSPARENT, _ui.COL_BTN_GHOST_HOV, Color.TRANSPARENT, px, 20 if px < 40 else 24)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(on_press)
+		h.add_child(b)
+		return b
+
+	## vol_px = 0 thì bỏ thanh âm lượng; full = false thì bỏ trộn bài và lặp lại.
+	func fit(disc_px: float, vol_px: float, full: bool) -> void:
+		if disc.size.x == disc_px and _vol.custom_minimum_size.x == vol_px and _shuffle_btn.visible == full:
+			return
+		var sb: StyleBoxFlat = _ui._px_panel(_ui.COL_PANEL, _ui.COL_BORDER_WOOD, 14, 8, 9)
+		sb.content_margin_left = disc_px if disc_px > 100.0 else disc_px * 0.98
+		add_theme_stylebox_override("panel", sb)
+		disc.size = Vector2(disc_px, disc_px)
+		_shuffle_btn.visible = full
+		_repeat_btn.visible = full
+		_mute_btn.visible = full
+		_vol.visible = vol_px > 0.0
+		_mixer_btn.visible = vol_px > 0.0
+		_divider.visible = vol_px > 0.0
+		_vol.custom_minimum_size = Vector2(vol_px, 24)
+		_place()
+
+	func _place() -> void:
+		var d := disc.size.x
+		disc.position = Vector2(-get_theme_stylebox("panel").content_margin_left - d * 0.12, (disc.get_parent().size.y - d) * 0.5)
+
+	func refresh(ambient: bool = false) -> void:
+		var mix: Dictionary = GameStore.audio_mixer
+		disc.set_album(str(mix.get("album", "lofi")))
+		_pause_btn.icon = PixelIcons.get_icon("pause" if SoundEngine.is_music_on() else "play", _ui.COL_TEXT)
+		for pair in [[_shuffle_btn, "shuffle", bool(mix.get("shuffle", false))], [_repeat_btn, "repeat_one", bool(mix.get("repeat_one", false))], [_mixer_btn, "mixer", ambient]]:
+			_ui._style_toggle(pair[0], pair[2])
+			pair[0].icon = PixelIcons.get_icon(pair[1], _ui.COL_TEXT_GOLD if pair[2] else _ui.COL_TEXT_SUB)
+		var muted := bool(mix.get("muted", false))
+		_mute_btn.icon = PixelIcons.get_icon("volume_off" if muted else "volume_on", Color("#ffb6ad") if muted else _ui.COL_TEXT)
+		_vol.set_value_no_signal(float(mix.get("bgm", 0.0)))
 
 
 ## Đĩa nhạc; quay khi nhạc đang phát, chậm dần rồi đứng khi dừng.
