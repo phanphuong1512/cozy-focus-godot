@@ -28,11 +28,15 @@ Cạnh đồng hồ ở thanh trên SHALL có một nút ghi "Thu gọn" khi h�
 ## MODIFIED Requirements
 
 ### Requirement: Nút trong phòng gom theo cụm
-Nút trong phòng SHALL nằm ở bốn góc: phòng (trên trái), đồng hồ và cửa sổ (trên phải), trò chuyện (dưới trái), thanh công cụ có chữ dưới icon (dưới phải), cùng thanh nhạc ở giữa cạnh dưới. Phần giữa SHALL để trống cho căn phòng, và bảng mở thêm SHALL không đè lên nhau.
+Nút trong phòng SHALL gom thành: một thanh ở giữa cạnh trên (về sảnh, tên phòng, số người, chép mã phòng, các nút cửa sổ), Pomodoro (trên phải, thẳng mép trên với thanh giữa), trò chuyện (dưới trái), thanh nhạc (giữa cạnh dưới), thanh công cụ có chữ dưới icon (dưới phải). Phần giữa SHALL để trống cho căn phòng, và bảng mở thêm SHALL không đè lên nhau.
 
 #### Scenario: Cửa sổ hẹp
 - **WHEN** cửa sổ là 960x600
-- **THEN** các cụm và bảng đang mở không đè lên nhau
+- **THEN** các cụm và bảng đang mở không đè lên nhau, thanh ở giữa cạnh trên nhích sang trái nếu cần
+
+#### Scenario: Chép mã phòng
+- **WHEN** người chơi bấm "Chép mã" ở thanh trên
+- **THEN** mã phòng nằm trong bộ nhớ tạm và nút ghi "Đã chép" trong chốc lát
 
 #### Scenario: Mở bảng khi Pomodoro đang mở
 - **WHEN** người chơi mở bảng khung cảnh

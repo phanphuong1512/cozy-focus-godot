@@ -130,7 +130,9 @@ var _lobby_custom_room_input: LineEdit
 # TopBar refs
 const HUD_MARGIN: int = 16
 const HUD_HEIGHT: int = 44
-var _topbar: HBoxContainer
+var _topbar: HBoxContainer # phòng và cửa sổ, ở giữa cạnh trên
+var _clock_wrap: HBoxContainer # Pomodoro, góc trên phải
+var _top_copy_btn: Button
 const HUD_DOCK_HEIGHT: int = 60
 const HUD_SIDE_WIDTH: int = 372
 const FOCUS_WIDTH: int = 300
@@ -1160,22 +1162,23 @@ func _build_game_hud() -> void:
 	_build_player()
 	_build_hover_hint()
 	_game_hud.resized.connect(_layout_bottom)
+	_game_hud.resized.connect(_place_topbar)
 
 
 func _build_topbar() -> void:
-	# phòng ở góc trái, đồng hồ và cửa sổ ở góc phải; giữa để trống cho căn phòng
+	# một thanh ở giữa: về sảnh, phòng, chép mã, cửa sổ; Pomodoro ở góc phải, thẳng mép trên với thanh này
 	_topbar = HBoxContainer.new()
-	_topbar.add_theme_constant_override("separation", 8)
+	_topbar.offset_top = HUD_MARGIN
 	_topbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_topbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, HUD_MARGIN)
+	_topbar.resized.connect(_place_topbar)
 	_game_hud.add_child(_topbar)
 	var room := _hud_group(_topbar)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_topbar.add_child(gap)
-	var clock := _hud_group(_topbar)
-	var win := _hud_group(_topbar)
+	_clock_wrap = HBoxContainer.new()
+	_clock_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, HUD_MARGIN)
+	_clock_wrap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_clock_wrap.resized.connect(_place_topbar)
+	_game_hud.add_child(_clock_wrap)
+	var clock := _hud_group(_clock_wrap)
 
 	var lobby_btn := _icon_btn(PixelIcons.get_icon("home", COL_AMBER_GLOW), "Rời phòng, về sảnh", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 32, 18)
 	lobby_btn.pressed.connect(func(): GameStore.leave_room_to_lobby())
@@ -1214,10 +1217,12 @@ func _build_topbar() -> void:
 	_top_count_label = _num_lbl("1", 12, COL_TEXT_SUB)
 	_top_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rb_h.add_child(_top_count_label)
-	var invite_btn := _btn("Mời bạn", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 4, 12, COL_TEXT)
-	invite_btn.tooltip_text = "Chép mã mời, đổi phòng"
-	invite_btn.pressed.connect(func(): GameStore.set_show_room_modal(true))
-	room.add_child(invite_btn)
+	_top_copy_btn = _btn("Chép mã", COL_BTN_WARM, COL_BTN_WARM_HOV, 4, Color.TRANSPARENT, 0, 10, 4, 12, COL_TEXT, PixelIcons.get_icon("copy", COL_AMBER_GLOW), 15)
+	_top_copy_btn.custom_minimum_size.x = 100
+	_top_copy_btn.tooltip_text = "Chép mã phòng để gửi cho bạn"
+	_top_copy_btn.pressed.connect(_copy_room_code)
+	room.add_child(_top_copy_btn)
+	room.add_child(_make_divider(true, 20))
 
 	# đồng hồ: bấm giờ ngay tại đây, bấm vào số để mở bảng Pomodoro
 	_top_play_btn = _icon_btn(PixelIcons.get_icon("play", COL_INK), "Bắt đầu", COL_AMBER, COL_AMBER_HOVER, Color.TRANSPARENT, 32, 16)
@@ -1253,14 +1258,21 @@ func _build_topbar() -> void:
 	_top_pin_btn = _icon_btn(PixelIcons.get_icon("pin", COL_TEXT_SUB), "Luôn hiện trên cùng", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	_top_pin_btn.pressed.connect(func(): GameStore.toggle_always_on_top())
 	_top_pin_btn.visible = not GameStore.on_web
-	win.add_child(_top_pin_btn)
+	room.add_child(_top_pin_btn)
 	var mini_btn := _icon_btn(PixelIcons.get_icon("mini", COL_TEXT_SUB), "Thu thành cửa sổ mini", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	mini_btn.pressed.connect(func(): GameStore.toggle_mini_mode())
 	mini_btn.visible = not GameStore.on_web
-	win.add_child(mini_btn)
+	room.add_child(mini_btn)
 	_top_full_btn = _icon_btn(PixelIcons.get_icon("fullscreen", COL_TEXT_SUB), "Toàn màn hình (F11)", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 34, 18)
 	_top_full_btn.pressed.connect(func(): GameStore.toggle_fullscreen())
-	win.add_child(_top_full_btn)
+	room.add_child(_top_full_btn)
+
+
+## Giữa cạnh trên; cửa sổ hẹp thì nhích sang trái để không chạm Pomodoro.
+func _place_topbar() -> void:
+	var w := _topbar.size.x
+	var limit := _game_hud.size.x - HUD_MARGIN - _clock_wrap.size.x - 8.0 - w
+	_topbar.position.x = maxf(minf((_game_hud.size.x - w) * 0.5, limit), 8.0)
 
 
 func _hud_column(corner: Control.LayoutPreset) -> VBoxContainer:
@@ -1728,17 +1740,17 @@ func _on_reset_room_pressed() -> void:
 func _layout_bottom() -> void:
 	var base := maxf(_build_dock.size.y + 24.0 if _build_dock.visible else 0.0, HUD_MARGIN)
 	var above_player := base + HUD_DOCK_HEIGHT + 16.0
-	_player_wrap.offset_bottom = -base - 7.0 # thanh nhạc thấp hơn hai bên, cho thẳng tâm hàng
+	# tâm đĩa luôn trùng tâm thanh; đĩa to hơn thanh nên mép dưới cửa sổ cắt mất một phần nhỏ
+	_player_wrap.offset_bottom = -base - (7.0 if GameStore.build_mode else 0.0)
 	_hover_hint_wrap.offset_bottom = -above_player
 	# cửa sổ mini không đủ ngang nên cụm zoom nằm trên thanh nhạc
 	_bottom_left.offset_bottom = -(above_player if GameStore.mini_mode else base)
 	var small := GameStore.build_mode or GameStore.mini_mode
 	var free := 0.0 if small else _game_hud.size.x - 2.0 * (HUD_MARGIN + HUD_SIDE_MIN + 14)
 	if free >= 530.0:
-		_player.fit(112.0, 140.0 if free >= 580.0 else 84.0, true, 12.0)
+		_player.fit(112.0, 140.0 if free >= 580.0 else 84.0, true)
 	else:
-		# đang trang trí thì kho đồ nằm ngay dưới nên đĩa không hạ xuống
-		_player.fit(92.0, 72.0 if free >= 380.0 else 0.0, false, 0.0 if GameStore.build_mode else 12.0)
+		_player.fit(88.0 if GameStore.build_mode else 104.0, 72.0 if free >= 390.0 else 0.0, false)
 	var side := clampf((_game_hud.size.x - _player.get_combined_minimum_size().x) * 0.5 - HUD_MARGIN - 20.0, HUD_SIDE_MIN, HUD_SIDE_WIDTH)
 	for c in [_chat_pill, _chat_log_panel, _scene_panel, _dock_tiles.get_parent()]:
 		c.custom_minimum_size.x = side
@@ -2034,12 +2046,7 @@ func _build_room_modal() -> void:
 	code_box.add_child(_room_modal_code)
 	_room_copy_btn = _btn("", COL_AMBER, COL_AMBER_HOVER, 4, Color.TRANSPARENT, 0, 14, 8, 13, COL_INK, PixelIcons.get_icon("copy", COL_INK), 18)
 	_room_copy_btn.custom_minimum_size.x = 132
-	_room_copy_btn.pressed.connect(func():
-		DisplayServer.clipboard_set(GameStore.room_code)
-		_is_copied_flash = true
-		_refresh_copy_button_icon()
-		_copy_timer.start()
-	)
+	_room_copy_btn.pressed.connect(_copy_room_code)
 	code_h.add_child(_room_copy_btn)
 	_refresh_copy_button_icon()
 
@@ -2506,6 +2513,13 @@ func _refresh_lobby() -> void:
 	_shared_total.text = "%d người đang ở đây" % total if total > 0 else ""
 
 
+func _copy_room_code() -> void:
+	DisplayServer.clipboard_set(GameStore.room_code)
+	_is_copied_flash = true
+	_refresh_copy_button_icon()
+	_copy_timer.start()
+
+
 func _on_copy_flash_timeout() -> void:
 	_is_copied_flash = false
 	_refresh_copy_button_icon()
@@ -2514,11 +2528,14 @@ func _on_copy_flash_timeout() -> void:
 func _refresh_copy_button_icon() -> void:
 	_room_copy_btn.text = "Đã chép" if _is_copied_flash else "Chép mã mời"
 	_room_copy_btn.icon = PixelIcons.get_icon("check" if _is_copied_flash else "copy", COL_INK)
+	_top_copy_btn.text = "Đã chép" if _is_copied_flash else "Chép mã"
+	_top_copy_btn.icon = PixelIcons.get_icon("check" if _is_copied_flash else "copy", COL_SAGE_GLOW if _is_copied_flash else COL_AMBER_GLOW)
 
 
 func _refresh_game_hud() -> void:
 	var is_mini := GameStore.mini_mode
 	_topbar.visible = not is_mini
+	_clock_wrap.visible = not is_mini
 	_mini_topbar_panel.visible = is_mini
 
 	var rem := int(GameStore.pomodoro.get("remainingSec", 25 * 60))
@@ -2531,7 +2548,11 @@ func _refresh_game_hud() -> void:
 	_set_status_dot(_mini_status_dot, dot_col)
 	_top_crown_icon.visible = GameStore.is_host
 	_top_room_label.text = GameStore.room_name(GameStore.room_code)
+	_top_room_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_top_room_label.custom_minimum_size.x = minf(ceilf(_top_room_label.get_theme_font("font").get_string_size(_top_room_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _top_room_label.get_theme_font_size("font_size")).x) + 1.0, 170.0)
+	_top_room_label.tooltip_text = _top_room_label.text
 	_mini_room_label.text = _top_room_label.text
+	_topbar.reset_size() # thanh co lại khi tên phòng ngắn hơn
 	_top_conn_label.visible = not GameStore.connected
 	_top_count_label.text = "%d" % GameStore.players.size()
 	_mini_timer_label.text = time_str

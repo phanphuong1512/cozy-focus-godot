@@ -4,3 +4,4 @@
 - [x] 1.2 Thanh nhạc dùng chung ở giữa cạnh dưới, bớt nút theo chỗ trống, bỏ nút Âm thanh
 - [x] 1.3 Bấm thử từng nút và chụp ở 1920, 1280, 960, 800, mini và lúc trang trí
 - [x] 1.4 Hộp Pomodoro gọn, nút "Mở ra" và "Thu gọn"
+- [x] 1.5 Thanh giữa cạnh trên, Pomodoro ở góc phải; hàng dưới mỏng hơn, tâm đĩa trùng tâm thanh
