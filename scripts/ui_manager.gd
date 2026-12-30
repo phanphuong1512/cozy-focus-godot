@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 # ===================================================================
-# COZY LO-FI WARM PIXEL THEME PALETTE
+# LO-FI WARM PIXEL THEME PALETTE
 # ===================================================================
 
 const COL_BG_VOID: Color = Color("#1b130f")
@@ -97,11 +97,11 @@ var _pulse_time: float = 0.0
 
 # Screens
 var _login_root: Control
-var _login_backdrop: _CozyMenuBackdrop
+var _login_backdrop: _MenuBackdrop
 var _lobby_root: Control
 var _lobby_main: VBoxContainer
 var _login_main: VBoxContainer
-var _lobby_backdrop: _CozyMenuBackdrop
+var _lobby_backdrop: _MenuBackdrop
 var _game_hud: Control
 
 # Login refs
@@ -388,7 +388,7 @@ func _init_theme() -> void:
 	_ui_theme.set_icon("grabber", "HSlider", _make_slider_grabber(false))
 	_ui_theme.set_icon("grabber_highlight", "HSlider", _make_slider_grabber(true))
 
-	# Slim cozy ScrollBar styling
+	# Slim ScrollBar styling
 	var sb_track := _px_box(Color("#18100c", 0.72), 3, Color.TRANSPARENT, 0, 4, 4)
 	var sb_grab := _px_box(Color("#78553d", 0.85), 3, Color("#a87b58", 0.65), 1, 4, 4)
 	var sb_grab_hov := _px_box(COL_AMBER, 3, COL_AMBER_GLOW, 1, 4, 4)
@@ -655,7 +655,7 @@ func _build_login_screen() -> void:
 	_login_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_login_root)
 
-	_login_backdrop = _CozyMenuBackdrop.new()
+	_login_backdrop = _MenuBackdrop.new()
 	_login_backdrop.show_room = true
 	_login_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_login_root.add_child(_login_backdrop)
@@ -789,7 +789,7 @@ func _build_lobby_screen() -> void:
 	_lobby_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_lobby_root)
 
-	_lobby_backdrop = _CozyMenuBackdrop.new()
+	_lobby_backdrop = _MenuBackdrop.new()
 	_lobby_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_lobby_root.add_child(_lobby_backdrop)
 
@@ -1946,7 +1946,7 @@ func _build_profile_modal() -> void:
 	cols.add_theme_constant_override("separation", 18)
 	main_v.add_child(cols)
 
-	# Left column: Cozy Warm Preview Stage
+	# Left column: Warm Preview Stage
 	var stage_panel := PanelContainer.new()
 	stage_panel.custom_minimum_size = Vector2(292, 0)
 	stage_panel.add_theme_stylebox_override("panel", _px_box(Color("#1e1510"), 5, Color.TRANSPARENT, 0, 10, 10, 0, 0))
@@ -2895,10 +2895,10 @@ func _refresh_toast(msg: String) -> void:
 
 
 # ===================================================================
-# COZY LO-FI PIXEL MENU BACKDROP (Login & Lobby)
+# LO-FI PIXEL MENU BACKDROP (Login & Lobby)
 # ===================================================================
 
-class _CozyMenuBackdrop extends Control:
+class _MenuBackdrop extends Control:
 	# màu nền trong ảnh, để phần ngoài ảnh liền một màu
 	const ROOM_BG := {"day": Color("#1b130f"), "sunset": Color("#31210e"), "night": Color("#150e13")}
 
@@ -2940,7 +2940,7 @@ class _CozyMenuBackdrop extends Control:
 		# Deep warm espresso base
 		draw_rect(Rect2(Vector2.ZERO, sz), Color("#1a120e"))
 
-		# Subtle cozy pixel grid / wallpaper diamonds (spaced 24px)
+		# Subtle pixel grid / wallpaper diamonds (spaced 24px)
 		var pat_col := Color("#231813")
 		var step_px := 24
 		var cols := int(ceil(sz.x / float(step_px)))

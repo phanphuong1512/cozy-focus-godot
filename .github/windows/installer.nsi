@@ -8,7 +8,8 @@ RequestExecutionLevel user
 !define APP "Deskmates"
 !define EXE "Deskmates.exe"
 !define OLD "Cozy Focus Room" ; tên game tới bản 1.0.39
-!define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CozyFocusRoom"
+!define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\DeskmatesPixel"
+!define OLD_UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CozyFocusRoom" ; khóa tới bản 1.0.49
 
 Name "${APP}"
 OutFile "${OUT_FILE}"
@@ -72,6 +73,17 @@ VIAddVersionKey "LegalCopyright" "${APP}"
   Delete "$DESKTOP\${OLD}.lnk"
 !macroend
 
+; Bản 1.0.49 trở về trước ghi thư mục cài ở khóa cũ; không đọc thì cài thành hai bản.
+Function .onInit
+  ReadRegStr $0 HKCU "${UNINST}" "InstallLocation"
+  StrCmp $0 "" 0 done
+  ReadRegStr $0 HKCU "${OLD_UNINST}" "InstallLocation"
+  StrCmp $0 "" done
+  StrCmp $INSTDIR "$LOCALAPPDATA\Programs\Deskmates" 0 done ; đã chọn thư mục bằng /D=
+  StrCpy $INSTDIR $0
+  done:
+FunctionEnd
+
 Function CheckFolder
   CreateDirectory "$INSTDIR"
   ClearErrors
@@ -95,6 +107,7 @@ Section
   File "/oname=${EXE}" "${GAME_EXE}"
   !insertmacro RemoveOld
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  DeleteRegKey HKCU "${OLD_UNINST}"
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}"
   ; không ghi DisplayVersion: game tự cập nhật nên số này sẽ sai ngay
   WriteRegStr HKCU "${UNINST}" "DisplayName" "${APP}"

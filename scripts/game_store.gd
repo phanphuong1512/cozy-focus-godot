@@ -17,12 +17,12 @@ const POMODORO_DURATIONS: Dictionary = {
 	"long_break": 15 * 60,
 }
 
-const AUTH_STORAGE_FILE: String = "user://cozy_auth_session_v1.json"
-const HOST_KEY_FILE: String = "user://cozy_host_key.txt"
-const PROFILE_FILE: String = "user://cozy_player_profile_v2.json"
-const TODOS_FILE: String = "user://cozy_todos.json"
-const MIXER_FILE: String = "user://cozy_audio_mixer.json"
-const ZOOM_PREFS_FILE: String = "user://cozy_room_zoom_prefs.json"
+const AUTH_STORAGE_FILE: String = "user://deskmates_auth_session_v1.json"
+const HOST_KEY_FILE: String = "user://deskmates_host_key.txt"
+const PROFILE_FILE: String = "user://deskmates_player_profile_v2.json"
+const TODOS_FILE: String = "user://deskmates_todos.json"
+const MIXER_FILE: String = "user://deskmates_audio_mixer.json"
+const ZOOM_PREFS_FILE: String = "user://deskmates_room_zoom_prefs.json"
 const GITHUB_REPO: String = "phanphuong1512/deskmates-pixel"
 const LATEST_MANIFEST_URL: String = "https://github.com/phanphuong1512/deskmates-pixel/releases/latest/download/latest.json"
 const SESSION_EXPIRED: String = "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để giữ đúng tài khoản của bạn."
@@ -133,7 +133,6 @@ func now_ms() -> int:
 
 func _ready() -> void:
 	randomize()
-	# config/name giữ tên cũ vì nó là tên thư mục user:// và file .app; đổi là người chơi mất dữ liệu
 	get_window().title = "Deskmates"
 	get_tree().set_auto_accept_quit(true)
 	app_version = str(ProjectSettings.get_setting("application/config/version", "1.0.0")).strip_edges()
@@ -141,6 +140,8 @@ func _ready() -> void:
 		app_version = "1.0.0"
 	if _finish_windows_update():
 		return
+	import_old_data(_old_user_dir(), "user://")
+	_trash_old_mac_app()
 	_init_persistent_state()
 	_setup_timers_and_http()
 
@@ -161,6 +162,39 @@ func _cleanup_socket_before_quit() -> void:
 		emit_socket("room:leave")
 	if _ws != null:
 		_ws.close(1000, "quit")
+
+
+## Tới bản 1.0.49 config/name là "cozy-focus-room", nên thư mục dữ liệu và file .app mang tên đó.
+func _old_user_dir() -> String:
+	return OS.get_user_data_dir().get_base_dir().path_join("cozy-focus-room")
+
+
+## Chép dữ liệu của bản mang tên cũ sang tên mới, một lần. Không xóa bản cũ: còn đường lùi nếu có gì sai.
+## Bản web giữ nguyên thư mục, chỉ file đổi tên, nên tìm cả trong thư mục mới.
+func import_old_data(old_dir: String, new_dir: String) -> void:
+	var mark := new_dir.path_join("deskmates_imported.txt")
+	if FileAccess.file_exists(mark):
+		return
+	for dir in [new_dir, old_dir]:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		for f in DirAccess.get_files_at(dir):
+			if f.begins_with("cozy_") and DirAccess.copy_absolute(dir.path_join(f), new_dir.path_join("deskmates_" + f.trim_prefix("cozy_"))) != OK:
+				push_warning("Chưa chép được %s, lần mở sau thử lại" % f)
+				return
+	var done := FileAccess.open(mark, FileAccess.WRITE)
+	if done != null:
+		done.store_string("1")
+
+
+## Kéo bản mới từ .dmg vào Applications không đè được bản mang tên cũ, nên đưa bản cũ vào Thùng rác.
+func _trash_old_mac_app() -> void:
+	var at := OS.get_executable_path().find("/deskmates-pixel.app/Contents/MacOS/")
+	if OS.get_name() != "macOS" or at == -1:
+		return
+	var old := OS.get_executable_path().left(at) + "/cozy-focus-room.app"
+	if DirAccess.dir_exists_absolute(old):
+		OS.move_to_trash(old)
 
 
 func _init_persistent_state() -> void:
@@ -232,7 +266,7 @@ func _init_persistent_state() -> void:
 	room_zoom_prefs = loaded_zoom if loaded_zoom is Dictionary else {}
 
 	var default_gen := GameData.create_default_room_layout("GENERAL", host_key)
-	var loaded_layout: Variant = _load_json("user://cozy_offline_layout_v2_GENERAL.json", default_gen)
+	var loaded_layout: Variant = _load_json("user://deskmates_offline_layout_v2_GENERAL.json", default_gen)
 	layout = loaded_layout if loaded_layout is Dictionary and not default_gen.has("locked") else default_gen
 
 	local_player = {
@@ -682,7 +716,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 					pomodoro = payload["pomodoro"]
 				pomodoro_updated.emit()
 			_pomodoro_started_offline = false
-			_save_json("user://cozy_offline_layout_v2_%s.json" % room_code, layout)
+			_save_json("user://deskmates_offline_layout_v2_%s.json" % room_code, layout)
 			layout_changed.emit()
 			players_changed.emit()
 			state_changed.emit()
@@ -752,7 +786,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 				is_host = str(layout.get("hostId", "")) == host_key
 				if not can_build():
 					build_mode = false
-				_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+				_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 				layout_changed.emit()
 				state_changed.emit()
 
@@ -880,7 +914,7 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 		_emit_join(is_personal)
 		show_toast("Đang vào %s" % room_name(clean).replace("Phòng", "phòng"))
 	else:
-		var offline_path := "user://cozy_offline_layout_v2_%s.json" % clean
+		var offline_path := "user://deskmates_offline_layout_v2_%s.json" % clean
 		var loaded: Variant = _load_json(offline_path, fallback_layout)
 		layout = loaded if loaded is Dictionary and not fallback_layout.has("locked") else fallback_layout
 		players = {my_player_id: local_player}
@@ -1260,7 +1294,7 @@ func paint_tile(gx: int, gy: int, tile: String) -> void:
 	layout["floorMap"] = next_floor_map
 
 	SoundEngine.play_sfx("tile")
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"floorMap": next_floor_map})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1293,7 +1327,7 @@ func toggle_wall_segment(wall_key: String, mode: String = "") -> void:
 
 	layout["walls"] = current_walls
 	SoundEngine.play_sfx("interact")
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"walls": current_walls})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1308,7 +1342,7 @@ func auto_build_walls() -> void:
 	var next_walls := GameData.auto_generate_walls_from_floor(layout.get("floorMap", []), limit)
 	layout["walls"] = next_walls
 	SoundEngine.play_sfx("place")
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"walls": next_walls})
 	show_toast("Đã tự động bo %d/%d ô tường theo hình dáng sàn!" % [next_walls.size(), limit])
 	layout_changed.emit()
@@ -1331,7 +1365,7 @@ func expand_floor_grid() -> void:
 		next_map.append(str(r) + "W")
 	next_map.append("W".repeat(w + 1))
 	layout["floorMap"] = next_map
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"floorMap": next_map})
 	show_toast("Đã mở rộng sàn lên %d×%d" % [w + 1, h + 1])
 	layout_changed.emit()
@@ -1354,7 +1388,7 @@ func shrink_floor_grid() -> void:
 		var r := str(floor_map[i])
 		next_map.append(r.substr(0, maxi(0, w - 1)))
 	layout["floorMap"] = next_map
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"floorMap": next_map})
 	show_toast("Đã thu gọn sàn xuống %d×%d" % [w - 1, h - 1])
 	layout_changed.emit()
@@ -1365,7 +1399,7 @@ func set_wall_theme(wall_theme: String) -> void:
 	if not can_build():
 		return
 	layout["wallTheme"] = wall_theme
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:update_floor", {"wallTheme": wall_theme})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1374,7 +1408,7 @@ func set_wall_theme(wall_theme: String) -> void:
 func set_lighting_mode(lighting_mode: String) -> void:
 	layout["lightingMode"] = lighting_mode
 	if can_build():
-		_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+		_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 		emit_socket("room:update_floor", {"lightingMode": lighting_mode})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1384,7 +1418,7 @@ func toggle_rain() -> void:
 	var rain_enabled := not bool(layout.get("rainEnabled", false))
 	layout["rainEnabled"] = rain_enabled
 	if can_build():
-		_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+		_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 		emit_socket("room:update_floor", {"rainEnabled": rain_enabled})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1394,7 +1428,7 @@ func set_allow_guest_build(allow: bool) -> void:
 	if not is_host:
 		return
 	layout["allowGuestBuild"] = allow
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:set_guest_build", {"allowGuestBuild": allow})
 	show_toast(
 		"Đã cho phép khách trong phòng cùng trang trí"
@@ -1438,7 +1472,7 @@ func place_or_update_item(item: Dictionary) -> void:
 	layout["items"] = next_items
 	moving_item_uid = ""
 	emit_preview(null)
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:place_item", {"item": item})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1467,7 +1501,7 @@ func remove_item(uid: String) -> void:
 	if moving_item_uid == uid:
 		moving_item_uid = ""
 	emit_preview(null)
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:remove_item", {"uid": uid})
 	layout_changed.emit()
 	state_changed.emit()
@@ -1498,7 +1532,7 @@ func reset_default_room() -> void:
 	)
 	moving_item_uid = ""
 	selected_catalog_id = ""
-	_save_json("user://cozy_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
+	_save_json("user://deskmates_offline_layout_v2_%s.json" % str(layout.get("roomCode", room_code)), layout)
 	emit_socket("room:reset_default")
 	show_toast("Đã đưa phòng về bài trí mẫu")
 	layout_changed.emit()
@@ -1954,10 +1988,11 @@ func _finish_windows_update() -> bool:
 		return false
 	var exe := OS.get_executable_path()
 	var update_dir := ProjectSettings.globalize_path("user://updates")
-	var bat := update_dir.path_join("apply_update.bat")
+	var old_update_dir := _old_user_dir().path_join("updates")
+	var bat := exe.get_base_dir().path_join("apply_update.bat")
 	# Bản 1.0.16 trở về trước: khi .bat không chép đè được thì nó mở bản mới ngay trong user://updates,
 	# còn shortcut vẫn trỏ tới bản cũ. Đường dẫn cài đặt thật nằm ở dòng copy của file .bat đó.
-	if exe.get_base_dir().to_lower() == update_dir.to_lower() and FileAccess.file_exists(bat):
+	if exe.get_base_dir().to_lower() in [update_dir.to_lower(), old_update_dir.to_lower()] and FileAccess.file_exists(bat):
 		var parts := FileAccess.get_file_as_string(bat).get_slice("copy /y ", 1).split("\"")
 		DirAccess.remove_absolute(bat)
 		if parts.size() > 3:
@@ -1971,9 +2006,12 @@ func _finish_windows_update() -> bool:
 	get_tree().create_timer(4.0).timeout.connect(func():
 		if FileAccess.file_exists(exe + ".old"):
 			DirAccess.remove_absolute(exe + ".old")
-		for f in DirAccess.get_files_at(update_dir):
-			if not update_downloading and exe != update_dir.path_join(f):
-				DirAccess.remove_absolute(update_dir.path_join(f))
+		for dir in [update_dir, old_update_dir]:
+			if not DirAccess.dir_exists_absolute(dir):
+				continue
+			for f in DirAccess.get_files_at(dir):
+				if not update_downloading and exe != dir.path_join(f):
+					DirAccess.remove_absolute(dir.path_join(f))
 	)
 	return false
 
@@ -2058,7 +2096,7 @@ func _on_update_download_completed(result: int, response_code: int, _headers: Pa
 		if _update_download_path.to_lower().ends_with(".zip"):
 			var app_marker := ".app/Contents/MacOS/"
 			var app_idx := exe_path.find(app_marker)
-			var target_app := "/Applications/cozy-focus-room.app"
+			var target_app := "/Applications/deskmates-pixel.app"
 			if not is_editor and app_idx != -1:
 				target_app = exe_path.substr(0, app_idx + 4)
 
@@ -2081,9 +2119,14 @@ func _on_update_download_completed(result: int, response_code: int, _headers: Pa
 				"  mv \"$NEW_APP\" \"$TARGET\" || { rm -rf \"$STAGE\"; exit 1; }\n" +
 				"fi\n" +
 				"rm -rf \"$STAGE\" \"$ZIP_FILE\"\n" +
-				"rm -rf \"$HOME/Downloads/cozy-focus-room\"*.app \"$HOME/Downloads/CozyFocusRoom_\"*.zip \"$HOME/Downloads/Deskmates_\"*.zip 2>/dev/null || true\n" +
+				# app cài từ thời tên cũ thì đổi luôn tên file
+				"case \"$TARGET\" in */cozy-focus-room.app)\n" +
+				"  NEW=\"$(dirname \"$TARGET\")/deskmates-pixel.app\"\n" +
+				"  [ -e \"$NEW\" ] || { mv \"$TARGET\" \"$NEW\" && TARGET=\"$NEW\"; } ;;\n" +
+				"esac\n" +
+				"rm -rf \"$HOME/Downloads/Deskmates_\"*.zip 2>/dev/null || true\n" +
 				"xattr -cr \"$TARGET\" 2>/dev/null || true\n" +
-				"killall \"cozy-focus-room\" 2>/dev/null || true\n" +
+				"killall \"deskmates-pixel\" 2>/dev/null || true\n" +
 				"open \"$TARGET\"\n"
 			) % [target_app, _update_download_path]
 

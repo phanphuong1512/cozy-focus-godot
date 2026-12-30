@@ -1,6 +1,6 @@
 #!/bin/bash
 # set_name.sh <file .app.zip>: đặt tên hiện dưới icon trên Mac. Godot chỉ ghi config/name_localized vào app khi dự án có file dịch,
-# còn tên file .app phải giữ nguyên để bản mới đè được bản cũ.
+# còn tên file .app lấy từ config/name; đổi nó thì xem _trash_old_mac_app trong game_store.gd.
 set -euo pipefail
 zip="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 tmp="$(mktemp -d)"

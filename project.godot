@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="cozy-focus-room"
+config/name="deskmates-pixel"
 config/name_localized={
 "en": "Deskmates",
 "vi": "Deskmates"

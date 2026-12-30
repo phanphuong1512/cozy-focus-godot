@@ -229,7 +229,7 @@ func signed_in() -> bool:
 
 
 func _path(k: String) -> String:
-	return "user://cozy_study_%s.json" % k
+	return "user://deskmates_study_%s.json" % k
 
 
 func _switch_account() -> void:
