@@ -39,6 +39,7 @@ const CORP_LOOK: Dictionary = {
 	"void": Color("#121827"), "haze": Color(1.9, 2.0, 2.3),
 }
 const LOOKS: Dictionary = {"office": OFFICE_LOOK, "corp": CORP_LOOK} # theo `style` của layout
+const HELD_BOOK: Vector2 = Vector2(-22, -38) # chỗ hai bàn tay của dáng ngồi nhìn từ sau
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
 var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
@@ -59,6 +60,7 @@ var _blocked: Dictionary = {} # nửa ô bị đồ chiếm, Vector2i theo bư�
 var _solid_walls: Dictionary = {} # "L:x,y", "R:x,y" của tường ngăn mà người không đi xuyên được
 var _see_through: Dictionary = {} # vật đang che nhân vật -> độ mờ 0..1
 var _see_shader: Shader
+var _typing_seats: Dictionary = {} # "uid:slot" -> trước ghế có máy để gõ không; xóa mỗi lần dựng lại phòng
 var _nav: AStarGrid2D
 var _nav_key: int = 0
 var _is_panning: bool = false
@@ -1135,6 +1137,7 @@ func _rebuild_static_and_furniture() -> void:
 		child.queue_free()
 	_rendered_items.clear()
 	_see_through.clear()
+	_typing_seats.clear()
 
 	# Clean old glows
 	for child in _glow_container.get_children():
@@ -1975,12 +1978,18 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 
 			container.add_child(shadow)
 			container.add_child(focus_ring)
+			var book := Sprite2D.new() # nằm sau người, hai bàn tay vẽ đè lên
+			book.texture = GameData.get_texture("res://sprites/character/held_book.png")
+			book.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			book.scale = Vector2(GameData.ITEM_SCALE, GameData.ITEM_SCALE)
+			container.add_child(book)
 			container.add_child(spr)
 			_sort_layer.add_child(container)
 
 			_avatar_visuals[pid] = {
 				"container": container,
 				"sprite": spr,
+				"book": book,
 				"shadow": shadow,
 				"focus_ring": focus_ring,
 				"gx": float(player.get("gx", 4.5)),
@@ -2031,14 +2040,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		vis["walking"] = is_moving
 
 		var phase := float(vis["walk_phase"])
-		var resolved := GameData.resolve_character_frame(str(player.get("facing", "se")), activity, is_moving, int(phase))
+		var resolved := GameData.resolve_character_frame(str(player.get("facing", "se")), activity, is_moving, int(phase), _has_device_ahead(player))
 		var frame := str(resolved["frame"])
 		var breath := 0
 		if not is_moving:
 			var own := phase + float(absi(pid.hash()) % 64) * 0.37 # mỗi người một nhịp, không gõ và thở đều răm rắp
 			breath = roundi(1.0 - cos(own * 1.9))
 			# gõ một tràng rồi ngừng tay nghĩ; từng bàn tay nhấc lên, người không co giãn theo
-			if activity == "focus_desk" and fmod(own, 5.2) < 3.7:
+			if frame.begins_with("sit_typing") and not resolved.has("book") and fmod(own, 5.2) < 3.7:
 				frame += ["_1", "", "_2", "", "_1", "_2", "", "_2"][int(own * 9.0) % 8]
 		var spr: Sprite2D = vis["sprite"]
 		var tex := AvatarRenderer.get_texture(AvatarRenderer.config_of(player), frame, breath)
@@ -2047,6 +2056,10 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			var tsz := tex.get_size()
 			spr.offset = Vector2(-tsz.x * 0.5, -tsz.y * 0.938)
 		spr.flip_h = bool(resolved["flipX"])
+		var book: Sprite2D = vis["book"]
+		book.visible = resolved.has("book")
+		book.flip_h = spr.flip_h
+		book.position = Vector2(HELD_BOOK.x * (-1.0 if spr.flip_h else 1.0), HELD_BOOK.y)
 
 		spr.scale = Vector2(0.48, 0.48) # nhún, thở, gõ phím đều nằm trong khung hình
 
@@ -2071,6 +2084,34 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		entry["pos"] = ((entry["pos"] as Vector2) - Vector2(0, 10.0 * (tag_scale - 1.0))) / tag_scale # lớn lên phía trên, không che mặt
 	_avatar_ui_layer.items = ui_draw_list
 	_avatar_ui_layer.queue_redraw()
+
+
+## Ghế của người này có quay vào laptop, bàn phím hay màn hình không. `typing` trong CATALOG_ITEMS là hướng
+## nhìn của người dùng được máy đó khi chưa lật, "any" là hướng nào cũng được.
+func _has_device_ahead(player: Dictionary) -> bool:
+	var uid := str(player.get("seatedOnItemUid", ""))
+	if uid.is_empty():
+		return false
+	var key := "%s:%s" % [uid, player.get("seatSlotId", "")]
+	if not _typing_seats.has(key):
+		var ahead: Vector2 = {"se": Vector2(1, 0), "sw": Vector2(0, 1), "nw": Vector2(-1, 0), "ne": Vector2(0, -1)}.get(str(player.get("facing", "se")), Vector2(1, 0))
+		var seat := Vector2(float(player.get("gx", 0.0)), float(player.get("gy", 0.0)))
+		_typing_seats[key] = false
+		for item in GameStore.layout.get("items", []):
+			var cat := GameData.get_catalog_item(str(item.get("catalogId", "")))
+			var user := str(cat.get("typing", ""))
+			if bool(item.get("flipped", false)):
+				user = GameData.mirror_facing_direction(user)
+			if user != "any" and (user.is_empty() or user != str(player.get("facing", "se"))):
+				continue
+			var spots: Array = [Vector2(float(item["gx"]), float(item["gy"]))]
+			if str(item.get("layer", "floor")) == "floor":
+				spots = GameData.get_item_occupied_cells(cat, float(item["gx"]), float(item["gy"]), bool(item.get("flipped", false))).map(func(c): return Vector2(float(c["gx"]) + 0.5, float(c["gy"]) + 0.5))
+			for spot in spots:
+				var d: Vector2 = spot - seat
+				if d.dot(ahead) > 0.2 and d.dot(ahead) < 1.5 and absf(d.cross(ahead)) < 0.6:
+					_typing_seats[key] = true
+	return _typing_seats[key]
 
 
 # ===================================================================

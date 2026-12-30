@@ -41,6 +41,20 @@ class Model:
             return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - r
         return self._add(sdf, ((a, b, z), (a + la, b + lb, z + h)), color, tex, front, glow)
 
+    def slab(self, a, b, z, lean, lb, h, thick, color, tex=None, glow=False):
+        """Tấm mỏng dựng dọc theo b, đỉnh ngả thêm `lean` về phía +a (âm là về phía -a)."""
+        up = np.array([lean, 0, h], float)
+        size = np.linalg.norm(up)
+        up /= size
+        out, mid = np.array([up[2], 0, -up[0]]), np.array([a + lean / 2, b + lb / 2, z + h / 2])
+
+        def sdf(p):
+            d = p - mid
+            q = np.abs(np.stack([d @ out, d[..., 1], d @ up], -1)) - np.array([thick / 2, lb / 2, size / 2])
+            return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0)
+        lo, hi = min(a, a + lean) - thick, max(a, a + lean) + thick
+        return self._add(sdf, ((lo, b, z - thick), (hi, b + lb, z + h + thick)), color, tex, False, glow)
+
     def cyl(self, a, b, z, radius, h, color, top=None, r=0.0, tex=None, front=False, glow=False):
         """Trụ đứng, hoặc nón cụt khi có bán kính `top`."""
         top = radius if top is None else top

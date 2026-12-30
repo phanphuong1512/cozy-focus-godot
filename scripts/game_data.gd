@@ -380,6 +380,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "monitors",
+		"typing": "nw",
 		"name": "Màn hình kép setup",
 		"category": "workspace",
 		"placement": "surface",
@@ -391,6 +392,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "laptops",
+		"typing": "nw",
 		"name": "Laptop học bài",
 		"category": "workspace",
 		"placement": "surface",
@@ -401,7 +403,20 @@ const CATALOG_ITEMS: Array = [
 		"description": "Laptop đặt trên bàn làm việc hoặc bàn trà.",
 	},
 	{
+		"id": "laptop_back",
+		"typing": "se",
+		"name": "Laptop (nhìn từ sau)",
+		"category": "workspace",
+		"placement": "surface",
+		"sprite": "res://sprites/workspace/laptop_back.png",
+		"footprint": {"w": 1, "h": 1},
+		"scale": ITEM_SCALE,
+		"lightEmitter": {"color": 0xbae6fd, "radius": 110, "intensity": 0.65, "offsetY": -18},
+		"description": "Cho người ngồi phía bên kia bàn, quay mặt về phía bạn.",
+	},
+	{
 		"id": "mouse_keyboards",
+		"typing": "any",
 		"name": "Bộ bàn phím cơ và chuột",
 		"category": "workspace",
 		"placement": "surface",
@@ -423,6 +438,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "drawing_tablet",
+		"typing": "any",
 		"name": "Bảng vẽ đồ họa và bút",
 		"category": "workspace",
 		"placement": "surface",
@@ -855,6 +871,19 @@ const CATALOG_ITEMS: Array = [
 		"description": "Bàn gỗ dày cho bốn người học chung.",
 	},
 	{
+		"id": "study_table",
+		"name": "Bàn học đôi",
+		"category": "workspace",
+		"placement": "floor",
+		"sprite": "res://sprites/library/study_table.png",
+		"footprint": {"w": 2, "h": 2},
+		"scale": ITEM_SCALE,
+		"isSurface": true,
+		"surfaceHeightPx": 40,
+		"lightEmitter": {"color": 0xffd166, "radius": 170, "intensity": 0.4, "offsetY": -60},
+		"description": "Mặt bàn sâu, hai người ngồi đối diện đều đặt được laptop.",
+	},
+	{
 		"id": "study_chair",
 		"name": "Ghế gỗ đệm xanh",
 		"category": "workspace",
@@ -1047,6 +1076,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "monitor",
+		"typing": "nw",
 		"name": "Màn hình đơn",
 		"category": "office",
 		"placement": "surface",
@@ -1070,6 +1100,7 @@ const CATALOG_ITEMS: Array = [
 	},
 	{
 		"id": "reception",
+		"typing": "any",
 		"name": "Quầy lễ tân",
 		"category": "office",
 		"placement": "floor",
@@ -1721,6 +1752,10 @@ func get_item_occupied_cells(cat: Dictionary, origin_gx: float, origin_gy: float
 
 func get_footprint_screen_metrics(cat: Dictionary, origin_gx: float, origin_gy: float, flipped: bool) -> Dictionary:
 	var cells := get_item_occupied_cells(cat, origin_gx, origin_gy, flipped)
+	if cat.has("seatSlots"): # ghế trong layout mẫu được đẩy lệch khỏi ô một chút cho sát bàn
+		for cell in cells:
+			cell["gx"] += origin_gx - snappedf(origin_gx, 0.5)
+			cell["gy"] += origin_gy - snappedf(origin_gy, 0.5)
 	var min_x := INF
 	var max_x := -INF
 	var min_y := INF
@@ -1910,13 +1945,15 @@ func create_personal_room_layout(room_code: String, owner_id: String = "host-loc
 	return layout
 
 
-## Tên dáng trong bộ ảnh nhân vật, và có lật ngang không.
-func resolve_character_frame(facing: String, activity: String, is_moving: bool, walk_frame: int) -> Dictionary:
+## Tên dáng trong bộ ảnh nhân vật, có lật ngang không, có cầm sách (`book`) không.
+## `typing`: trước mặt có máy để gõ; không có thì đọc sách hoặc cầm cốc.
+func resolve_character_frame(facing: String, activity: String, is_moving: bool, walk_frame: int, typing: bool = true) -> Dictionary:
 	var north := facing in ["nw", "ne", "back"]
 	var view := "nw" if north else "se"
 	var flip := facing == "ne" if north else facing in ["sw", "left"]
-	if activity == "chill_sofa" or activity == "coffee":
-		return {"frame": "sit_chill_se", "flipX": facing in ["sw", "left"]}
+	if activity in ["chill_sofa", "coffee"] or (activity == "focus_desk" and not typing):
+		# nhìn từ sau thì chỉ có dáng đưa tay ra trước, nên cho cầm sách
+		return {"frame": "sit_typing_nw", "flipX": flip, "book": true} if north else {"frame": "sit_chill_se", "flipX": flip}
 	if activity == "sit_floor":
 		return {"frame": "sit_floor_se", "flipX": facing in ["sw", "left"]}
 	if activity == "focus_desk":

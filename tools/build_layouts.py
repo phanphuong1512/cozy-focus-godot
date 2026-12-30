@@ -30,16 +30,43 @@ class Room:
     def wall(self, catalog_id, gx, gy, left, elev):
         return self.add(catalog_id, gx, gy, left, "wall", elev)
 
-    def chairs(self, *cells):
-        """(gx, gy, hướng nhìn): se và sw thấy mặt ghế, nw và ne thấy lưng ghế."""
+    def chairs(self, *cells, front="study_chair", back="study_chair_back", turn=("se", "ne")):
+        """(gx, gy, hướng nhìn), ô ngay cạnh bàn; ghế được đẩy sát vào để tay người ngồi chạm mặt bàn."""
         for gx, gy, facing in cells:
-            self.add("study_chair" if facing in ("se", "sw") else "study_chair_back", gx, gy, facing in ("se", "ne"))
-
+            dx, dy = AHEAD[facing]
+            near = TUCK_FAR if facing in ("se", "sw") else TUCK_NEAR
+            self.add(front if facing in ("se", "sw") else back, round(gx + dx * near, 2), round(gy + dy * near, 2), facing in turn)
 
     def swivels(self, *cells):
         """Như `chairs`, bằng ghế văn phòng."""
-        for gx, gy, facing in cells:
-            self.add("chair_back" if facing in ("se", "sw") else "chair_front", gx, gy, facing in ("sw", "ne"))
+        self.chairs(*cells, front="chair_back", back="chair_front", turn=("sw", "ne"))
+
+    def shells(self, *cells):
+        """Như `chairs`, bằng ghế nhựa: (màu, gx, gy, hướng nhìn)."""
+        for color, *cell in cells:
+            self.chairs(cell, front=f"shell_{color}", back=f"shell_{color}_back")
+
+    def use(self, table, gx, gy, facing, thing="laptop"):
+        """Để `thing` trên bàn ngay trước ghế ở (gx, gy). Laptop luôn quay màn hình về phía người ngồi."""
+        dx, dy = AHEAD[facing]
+        far = facing in ("se", "sw")
+        if thing == "laptop":
+            thing = "laptop_back" if far else "laptops"
+        reach = 0.98 if far else 1.02
+        return self.on(table, thing, round(gx + 0.5 + dx * reach - table["gx"], 2), round(gy + 0.5 + dy * reach - table["gy"], 2), facing in ("sw", "ne"))
+
+    def study(self, x, y, flip=False):
+        """Bàn học đôi 2 × 2 ô, bốn ghế, laptop trước mỗi ghế; `flip` xoay ghế sang hai cạnh kia."""
+        t = self.add("study_table", x, y, flip)
+        self.on(t, "desk_lamp", 1.0, 1.0)
+        seats = [(x + i, y + d, f) if flip else (x + d, y + i, f) for d, f in ((-1, "sw" if flip else "se"), (2, "ne" if flip else "nw")) for i in (0, 1)]
+        for seat in seats:
+            self.use(t, *seat)
+        self.chairs(*seats)
+
+
+AHEAD = {"se": (1, 0), "sw": (0, 1), "nw": (-1, 0), "ne": (0, -1)}
+TUCK_FAR, TUCK_NEAR = 0.24, 0.24  # dưới 0.25 để bản cài cũ (làm tròn nửa ô) vẫn thấy ghế đúng ô
 
 
 def perimeter(floor):
@@ -64,18 +91,14 @@ def default_room():
     r.add("loveseat", 2, 0)
     r.add("floor_lamp", 4, 0)
     r.add("fig_tree", 7, 0)
-    t = r.add("reading_table", 3, 3)
-    r.chairs((2, 3, "se"), (2, 4, "se"), (4, 3, "nw"), (4, 4, "nw"))
-    r.on(t, "desk_lamp", 0.5, 0.95)
-    r.on(t, "laptops", 0.35, 0.45)
-    r.on(t, "book_stack", 0.6, 1.6)
+    r.study(3, 3)
     r.add("armchair", 6, 3)
     r.add("round_table", 6, 4)
     r.add("monstera", 7, 6)
     r.add("main_door_t", 0, 5)
     r.wall("sunburst_clock", 2, 0, False, 95)
     r.wall("window_curtains", 5, 0, False, 65)
-    floor = ["WWWWWWWW", "WWWWWWWW", "WWCCCWWW", "WWCCCWWW", "WWCCCWWW", "WWCCCWWW", "WWWWWWWW"]
+    floor = ["WWWWWWWW", "WWWWWWWW", "WWCCCCWW", "WWCCCCWW", "WWCCCCWW", "WWCCCCWW", "WWWWWWWW"]
     return layout(r, floor, "cream", allowGuestBuild=True)
 
 
@@ -83,7 +106,7 @@ def personal_room():
     r = Room("p_")
     r.add("fig_tree", 3, 3)
     d = r.add("double_desk", 3, 4)
-    r.add("chair_front", 4, 4.5)
+    r.swivels((4, 4.5, "nw"))
     r.on(d, "desk_lamp", 0.35, 0.3, elev=44)
     r.on(d, "laptops", 0.5, 0.95, elev=44)
     r.on(d, "desk_plant", 0.4, 1.65, elev=44)
@@ -171,14 +194,10 @@ def mansion():
     r.add("monstera", 22, 25)
 
     # Phòng đọc lớn
-    rug(12, 10, 7, 4)
-    for x in (13, 17):
+    rug(11, 10, 8, 4)
+    for x in (12, 16):
         for y in (10, 12):
-            t = r.add("reading_table", x, y)
-            r.on(t, "desk_lamp", 0.5, 1.0)
-            r.on(t, "laptops" if (x + y) % 4 else "book_stack", 0.35, 0.45)
-            r.on(t, "open_book" if y == 10 else "coffee_mug", 0.6, 1.6)
-            r.chairs((x - 1, y, "se"), (x - 1, y + 1, "se"), (x + 1, y, "nw"), (x + 1, y + 1, "nw"))
+            r.study(x, y)
     r.add("globe", 10, 8)
     r.add("ladder", 12, 8)
     r.add("bookcase", 14, 8, True)
@@ -217,26 +236,20 @@ def mansion():
 
     # Gác ngắm sao
     rug(12, 1, 4, 2)
-    r.add("armchair", 12, 1)
+    r.add("armchair", 12, 1, True)
     r.add("round_table", 13, 1)
     r.add("armchair", 14, 1)
     r.add("book_pile", 11, 0)
     r.add("telescope", 20, 1)
     r.add("globe", 20, 0)
-    t = r.add("reading_table", 17, 1, True)
-    r.on(t, "desk_lamp", 1.0, 0.5)
-    r.on(t, "open_book", 0.45, 0.6)
-    r.chairs((17, 0, "sw"), (18, 0, "sw"), (17, 2, "ne"), (18, 2, "ne"))
+    r.study(17, 1, True)
     r.add("planter", 13, 3)
     r.add("fig_tree", 20, 3)
 
     # Khu học nhóm
-    rug(23, 9, 3, 2)
-    t = r.add("reading_table", 24, 9)
-    r.on(t, "laptops", 0.35, 0.45)
-    r.on(t, "monitors", 0.45, 1.3)
-    r.chairs((23, 9, "se"), (23, 10, "se"), (25, 9, "nw"), (25, 10, "nw"))
-    r.add("fridge", 27, 7)
+    rug(23, 9, 4, 2)
+    r.study(24, 9)
+    r.add("fridge", 27, 7, True)
     r.add("bookcase", 22, 7, True)
     r.add("loveseat", 25, 7)
     r.add("round_table", 27, 10)
@@ -292,17 +305,17 @@ def office():
 
     # bàn lớn: hai bàn kê sát mép (mặt bàn hụt 1/6 ô mỗi đầu nên lùi 1/3 ô), mỗi người một kiểu ghế
     a, b = r.add("meeting_table", 4, 3.5, True), r.add("meeting_table", 6.67, 3.5, True)
-    for t, things in ((a, (("laptops", 0.5, 0.45), ("coffee_mug", 0.95, 0.3), ("paper_mess", 1.5, 0.95), ("monitor", 2.4, 0.95, True),
-                           ("arm_lamp", 1.95, 0.4), ("headphones", 0.6, 1.1), ("paperbacks", 0.25, 1.65), ("laptops", 1.4, 1.6), ("sticky_notes", 2.1, 1.65))),
-                      (b, (("snacks", 0.5, 1.0), ("laptops", 0.6, 0.4), ("desk_plant", 1.25, 0.9), ("open_book", 1.6, 0.4),
-                           ("monitor", 2.0, 1.0, True), ("coffee_mug", 0.9, 1.7), ("drawing_tablet", 1.6, 1.65), ("pen_holder", 2.65, 0.45),
-                           ("desk_bunny", 2.7, 1.1), ("laptops", 2.5, 1.65)))):
+    for t, things in ((a, (("coffee_mug", 0.95, 0.35), ("paper_mess", 1.5, 0.95), ("arm_lamp", 2.05, 0.6), ("headphones", 0.75, 1.05), ("sticky_notes", 2.1, 1.65))),
+                      (b, (("snacks", 0.5, 1.0), ("desk_plant", 1.3, 1.0), ("coffee_mug", 1.75, 0.45), ("pen_holder", 2.0, 1.0), ("desk_bunny", 2.55, 1.0)))):
         for thing in things:
             r.on(t, *thing)
-    r.swivels((4, 2.5, "sw"), (6.5, 2.5, "sw"), (9, 2.5, "sw"), (5, 5.5, "ne"), (7.5, 5.5, "ne"), (10, 4, "nw"))
-    for color, x, y, flip in (("yellow", 5, 2.5, False), ("coral", 7.5, 2.5, False), ("coral_back", 4, 5.5, True), ("yellow_back", 6.5, 5.5, True),
-                              ("yellow_back", 9, 5.5, True), ("coral", 3, 4, True)):
-        r.add("shell_" + color, x, y, flip)
+    for t, x, y, facing, thing in ((a, 4, 2.5, "sw", "laptop"), (a, 5, 2.5, "sw", "open_book"), (b, 6.5, 2.5, "sw", "laptop"), (b, 8.5, 2.5, "sw", "laptop"),
+                                   (a, 4, 5.5, "ne", "laptop"), (a, 5, 5.5, "ne", "monitor"), (b, 7.5, 5.5, "ne", "laptop"), (b, 8.5, 5.5, "ne", "drawing_tablet"),
+                                   (a, 3, 4, "se", "paperbacks")):
+        r.use(t, x, y, facing, thing)
+    r.swivels((4, 2.5, "sw"), (6.5, 2.5, "sw"), (8.5, 2.5, "sw"), (5, 5.5, "ne"), (7.5, 5.5, "ne"), (10, 4, "nw"))
+    r.shells(("yellow", 5, 2.5, "sw"), ("coral", 7.5, 2.5, "sw"), ("coral", 4, 5.5, "ne"), ("yellow", 6.5, 5.5, "ne"),
+             ("yellow", 8.5, 5.5, "ne"), ("coral", 3, 4, "se"))
     r.add("pc_tower", 10, 2.5)
     r.add("paper_balls", 3, 5.5)
 
@@ -389,9 +402,10 @@ def corp():
     # Phòng họp
     rug(1, 2, 5, 5)
     t = r.add("meeting_table", 3, 3)
-    r.on(t, "laptops", 0.5, 0.6)
-    r.on(t, "coffee_mug", 1.5, 1.0)
-    r.on(t, "open_book", 1.4, 2.2)
+    for x, y, facing in ((2, 3, "se"), (2, 5, "se"), (5, 4, "nw")):
+        r.use(t, x, y, facing)
+    r.use(t, 2, 4, "se", "open_book")
+    r.on(t, "coffee_mug", 1.5, 0.9)
     r.swivels((2, 3, "se"), (2, 4, "se"), (2, 5, "se"), (5, 3, "nw"), (5, 4, "nw"), (5, 5, "nw"), (3.5, 6, "ne"))
     r.wall("tv_chart", 3, 0, False, 72)
     r.wall("whiteboard", 0, 3, True, 72)
@@ -428,7 +442,7 @@ def corp():
     r.add("beanbag", 25, 3)
     r.add("table_glass_round_1", 24, 4)
     r.add("beanbag", 23, 4, True)
-    r.add("pouf", 26, 5)
+    r.add("pouf", 26, 5, True)
     d = r.add("office_desk", 27, 1, True)
     r.on(d, "drawing_tablet", 0.6, 0.65)
     r.on(d, "monitor", 1.4, 0.32, True)
@@ -445,14 +459,14 @@ def corp():
     r.add("fig_tree", 0, 8)
     r.add("sofa_iso", 8, 10)
     r.add("table_glass_round_1", 8, 12)
-    r.add("beanbag", 10, 11, True)
+    r.add("beanbag", 10, 11)
     r.add("monstera", 0, 13)
 
     # Khu chung
     t = r.add("meeting_table", 17, 9)
-    r.on(t, "laptops", 0.5, 0.6)
-    r.on(t, "coffee_mug", 1.5, 1.5)
-    r.on(t, "laptops", 0.5, 2.3)
+    for x, y, facing in ((16, 9, "se"), (16, 11, "se"), (19, 10, "nw"), (19, 11, "nw")):
+        r.use(t, x, y, facing)
+    r.on(t, "coffee_mug", 0.6, 1.5)
     r.swivels((16, 9, "se"), (16, 10, "se"), (16, 11, "se"), (19, 9, "nw"), (19, 10, "nw"), (19, 11, "nw"))
     r.add("planter", 18, 13)
     r.add("fig_tree", 20, 8)
@@ -474,8 +488,7 @@ def corp():
     r.add("vending_machine", 9, 14, True)
     for x, y in ((2, 18), (6, 18)):
         r.add("table_glass_round_1", x, y)
-        for color, dx, dy, flip in (("coral", -1, 0, True), ("yellow", 0, -1, False), ("coral_back", 1, 0, False), ("yellow_back", 0, 1, True)):
-            r.add("shell_" + color, x + dx, y + dy, flip)
+        r.shells(("coral", x - 1, y, "se"), ("yellow", x, y - 1, "sw"), ("coral", x + 1, y, "nw"), ("yellow", x, y + 1, "ne"))
     r.add("monstera", 0, 20)
     r.add("fig_tree", 9, 20)
 

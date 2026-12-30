@@ -99,6 +99,20 @@ def meeting_table():
     return m
 
 
+def study_table():
+    """Bàn thư viện 2 × 2 ô, đủ sâu cho hai người đối diện cùng đặt laptop. Màu lấy theo tranh reading_table."""
+    m = Model()
+    wood, dark = (126, 74, 48), (100, 58, 38)
+    for a in (17, 72):
+        for b in (7, 82):
+            m.box(a, b, 0, 7, 7, DESK - 4, dark, r=0.6)
+    for b in (8.5, 83.5):
+        m.box(24, b, 9, 48, 4, 5, dark, r=0.5)
+    m.box(46, 12, 10, 4, 72, 4, dark, r=0.5)
+    m.box(12, 2, DESK - 5, 72, 92, 5, wood, r=0.8, tex=grain("b", 0.05))
+    return m.box(46, 1.8, DESK - 4.6, 4, 92.4, 4.9, (206, 160, 62))
+
+
 def round_table():
     m = Model()
     for k in range(4):
@@ -147,6 +161,21 @@ def monitors(pair=True):
         rows = lambda a, y, z, o=b: _code(y - o - 1.5, z - 8)
         m.box(24.6, b + 1.5, 8.5, 0.4, 28, 15, (30, 40, 58), tex=rows, glow=True)
     return m
+
+
+def laptop_back():
+    """Laptop nhìn từ sau nắp: người dùng ngồi phía xa, quay mặt về +a. Bản nhìn thấy màn hình là workspace/laptops."""
+    m = Model().box(12, 11, 0, 16, 26, 1.8, DARK, r=0.5)
+    m.slab(28, 11, 1.2, 4, 26, 15, 1.6, (70, 73, 86))
+    return m.slab(30.9, 22, 7, 1, 4, 4, 0.8, (170, 226, 222), glow=True)
+
+
+def held_book():
+    """Sách mở cầm trên tay, nhìn từ sau lưng người đọc (người quay mặt về -a)."""
+    m = Model()
+    lines = lambda a, b, z: np.where((z % 3 < 0.9) & (z > 2.5) & (np.abs(b - 24) > 2) & (np.abs(b - 24) < 9), 0.78, 1.0)
+    m.slab(26, 12, 0, -5, 24, 13, 1.4, GREEN).slab(27.2, 13, 0.8, -5, 22, 12.4, 1.2, (248, 242, 226), tex=lines)
+    return m.slab(28, 23.4, 0.8, -5, 1.2, 12.4, 0.4, (176, 160, 134))
 
 
 def _code(u, v):
@@ -704,6 +733,7 @@ FLOOR = {
     "living_room/metal_shelf": (metal_shelf, 1, 1, False),
     "living_room/sneakers": (sneakers, 1, 1, False),
     "office/office_desk": (office_desk, 1, 2, False),
+    "library/study_table": (study_table, 2, 2, False),
     "office/meeting_table": (meeting_table, 2, 3, False),
     "office/beanbag": (lambda: beanbag().spin(1), 1, 1, False),
     "office/ping_pong": (ping_pong, 2, 3, False),
@@ -735,7 +765,7 @@ FLOOR = {
     "office/stool": (stool, 1, 1, False),
 }
 # đặt trên mặt bàn: cắt sát hình
-SURFACE = {"workspace/monitors": monitors, "office/monitor": lambda: monitors(False), "office/snacks": snacks, "office/paper_mess": paper_mess,
+SURFACE = {"workspace/laptop_back": laptop_back, "character/held_book": held_book, "workspace/monitors": monitors, "office/monitor": lambda: monitors(False), "office/snacks": snacks, "office/paper_mess": paper_mess,
            "office/headphones": headphones, "office/paperbacks": paperbacks, "office/arm_lamp": arm_lamp}
 WALL = {"living_room/sunburst_clock": sunburst, "office/whiteboard": whiteboard, "office/kanban": kanban, "office/tv_chart": tv_chart, "office/neon": neon,
         "office/neon_name": neon_name, "office/posters": posters, "office/bunting": bunting}
