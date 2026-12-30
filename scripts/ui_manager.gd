@@ -201,7 +201,14 @@ var _build_reset_btn: Button
 
 # Máy nghe nhạc
 var _music: MusicPanel
-var _dock_disc: MusicPanel.Disc # thay icon của nút Âm thanh, quay theo nhạc
+var _player_wrap: HBoxContainer # máy nghe nhạc nhỏ, luôn ở giữa cạnh dưới
+var _player_disc: MusicPanel.Disc
+var _player_text: Control
+var _player_title: Label
+var _player_album: Label
+var _player_pause: Button
+var _player_mute: Button
+var _player_vol: HSlider
 
 # ChatBar refs
 var _chat_pill: PanelContainer
@@ -213,7 +220,7 @@ var _chat_sit_btn: Button
 var _profile_tile: Button
 var _scene_btn: Button
 var _chat_input: LineEdit
-var _show_chat_log: bool = false
+var _show_chat_log: bool = true
 
 # Zoom & Hover & Toast
 var _bottom_left: VBoxContainer
@@ -1156,7 +1163,9 @@ func _build_game_hud() -> void:
 	_build_chat()
 	_build_scene_panel()
 	_build_dock_tiles()
+	_build_player()
 	_build_hover_hint()
+	_game_hud.resized.connect(_layout_bottom)
 
 
 func _build_topbar() -> void:
@@ -1597,8 +1606,8 @@ func _build_catalog_dock() -> void:
 	_build_dock.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 14, 12, 6))
 	_build_dock.visible = false
 	bottom_center.add_child(_build_dock)
-	_build_dock.resized.connect(_layout_above_dock)
-	_build_dock.visibility_changed.connect(_layout_above_dock)
+	_build_dock.resized.connect(_layout_bottom)
+	_build_dock.visibility_changed.connect(_layout_bottom)
 
 	var main_v := VBoxContainer.new()
 	main_v.add_theme_constant_override("separation", 10)
@@ -1725,11 +1734,22 @@ func _on_reset_room_pressed() -> void:
 	GameStore.reset_default_room()
 
 
-# Khi mở kho đồ, cụm zoom và gợi ý nằm ngay trên kho thay vì bị đè.
-func _layout_above_dock() -> void:
-	var dock_top := _build_dock.size.y + 24.0 if _build_dock.visible else 0.0
-	_bottom_left.offset_bottom = -maxf(dock_top, HUD_MARGIN)
-	_hover_hint_wrap.offset_bottom = -maxf(dock_top, 80.0)
+# Cạnh dưới: khi mở kho đồ thì mọi thứ dời lên trên kho; máy nghe nhạc ở giữa bớt nút theo chỗ trống giữa hai cột.
+func _layout_bottom() -> void:
+	var base := maxf(_build_dock.size.y + 24.0 if _build_dock.visible else 0.0, HUD_MARGIN)
+	var above_player := base + HUD_DOCK_HEIGHT + 8.0
+	_player_wrap.offset_bottom = -base
+	_hover_hint_wrap.offset_bottom = -above_player
+	# cửa sổ mini không đủ ngang nên cụm zoom nằm trên máy nghe nhạc
+	_bottom_left.offset_bottom = -(above_player if GameStore.mini_mode else base)
+	var free := 0.0 if GameStore.build_mode or GameStore.mini_mode else _game_hud.size.x - 2.0 * (HUD_MARGIN + HUD_SIDE_WIDTH + 8)
+	_player_text.visible = free >= 412.0
+	_player_vol.visible = free >= 412.0
+	_player_mute.visible = free >= 252.0
+	# hẹp hơn nữa (bản web) thì hai bên cùng co lại nhường chỗ
+	var side := clampf(HUD_SIDE_WIDTH - (212.0 - free) * 0.5, 280.0, HUD_SIDE_WIDTH)
+	for c in [_chat_pill, _chat_log_panel, _dock_tiles.get_parent()]:
+		c.custom_minimum_size.x = side
 
 
 func _make_swatch_icon(col: Color) -> ImageTexture:
@@ -1804,24 +1824,78 @@ func _build_dock_tiles() -> void:
 	_dock_tiles.add_child(_scene_btn)
 	_top_audio_btn = _tile("Âm thanh", null, "Nhạc và tiếng nền", func(): _set_popover(false, not GameStore.show_audio_mixer))
 	_dock_tiles.add_child(_top_audio_btn)
-	_dock_disc = MusicPanel.Disc.new()
-	_dock_disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dock_disc.spinning = true
-	_top_audio_btn.add_child(_dock_disc)
-	_dock_disc.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_dock_disc.offset_left = -15
-	_dock_disc.offset_right = 15
-	_dock_disc.offset_top = -1
-	_dock_disc.offset_bottom = 29
 	_top_decor_btn = _tile("Trang trí", null, "Bày biện căn phòng (B)", func(): GameStore.toggle_build_mode())
 	_dock_tiles.add_child(_top_decor_btn)
+
+
+func _build_player() -> void:
+	_player_wrap = HBoxContainer.new()
+	_player_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_player_wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_player_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	_player_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_game_hud.add_child(_player_wrap)
+	var h := _hud_group(_player_wrap, HUD_DOCK_HEIGHT)
+	_player_disc = MusicPanel.Disc.new()
+	_player_disc.spinning = true
+	_player_disc.custom_minimum_size = Vector2(58, 58)
+	_player_disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_player_disc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_player_disc.tooltip_text = "Mở máy nghe nhạc"
+	_player_disc.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			_set_popover(false, true)
+	)
+	h.add_child(_player_disc)
+	_player_text = VBoxContainer.new()
+	_player_text.custom_minimum_size.x = 106
+	_player_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	_player_text.add_theme_constant_override("separation", 0)
+	h.add_child(_player_text)
+	_player_title = _lbl("", 14, COL_TEXT)
+	_player_album = _lbl("", 12, COL_TEXT_SUB)
+	for l in [_player_title, _player_album]:
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_player_text.add_child(l)
+	_player_btn(h, "prev", "Bài trước", GameStore.step_track.bind(-1))
+	_player_pause = _player_btn(h, "pause", "Phát hoặc tạm dừng", GameStore.toggle_music, 44)
+	_player_btn(h, "next", "Bài sau", GameStore.step_track.bind(1))
+	_player_mute = _player_btn(h, "volume_on", "Tắt hoặc bật toàn bộ tiếng", GameStore.toggle_master_mute)
+	_player_vol = HSlider.new()
+	_player_vol.max_value = 1.0
+	_player_vol.step = 0.02
+	_player_vol.focus_mode = Control.FOCUS_NONE
+	_player_vol.custom_minimum_size = Vector2(64, 24)
+	_player_vol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_player_vol.tooltip_text = "Âm lượng nhạc"
+	_player_vol.value_changed.connect(func(val: float): GameStore.set_channel_volume("bgm", val))
+	h.add_child(_player_vol)
+
+
+func _player_btn(h: Container, icon_name: String, tip: String, on_press: Callable, px: int = 36) -> Button:
+	var b := _icon_btn(PixelIcons.get_icon(icon_name, COL_TEXT), tip, Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, px, 20 if px < 40 else 24)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(on_press)
+	h.add_child(b)
+	return b
+
+
+func _refresh_player() -> void:
+	var mix := GameStore.audio_mixer
+	var album := str(mix.get("album", "lofi"))
+	_player_disc.set_album(album)
+	_player_title.text = str(GameData.track_of(album, int(mix.get("track", 0)))["name"])
+	_player_album.text = str(GameData.album_of(album)["name"])
+	_player_pause.icon = PixelIcons.get_icon("pause" if SoundEngine.is_music_on() else "play", COL_TEXT)
+	var muted := bool(mix.get("muted", false))
+	_player_mute.icon = PixelIcons.get_icon("volume_off" if muted else "volume_on", Color("#ffb6ad") if muted else COL_TEXT)
+	_player_vol.set_value_no_signal(float(mix.get("bgm", 0.0)))
 
 
 func _build_chat() -> void:
 	_chat_log_panel = PanelContainer.new()
 	_chat_log_panel.custom_minimum_size = Vector2(HUD_SIDE_WIDTH, 0)
 	_chat_log_panel.add_theme_stylebox_override("panel", _px_panel(COL_PANEL, COL_BORDER_WOOD, 12, 10, 5))
-	_chat_log_panel.visible = false
 	_bottom_left.add_child(_chat_log_panel)
 	var cl_scroll := ScrollContainer.new()
 	cl_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1832,7 +1906,7 @@ func _build_chat() -> void:
 	cl_scroll.add_child(_chat_log_vbox)
 	# cao theo số tin, quá ngưỡng thì cuộn và luôn thấy tin mới nhất
 	_chat_log_vbox.minimum_size_changed.connect(func():
-		cl_scroll.custom_minimum_size.y = minf(_chat_log_vbox.get_combined_minimum_size().y, 180.0)
+		cl_scroll.custom_minimum_size.y = minf(_chat_log_vbox.get_combined_minimum_size().y, 150.0)
 		await get_tree().process_frame
 		cl_scroll.scroll_vertical = int(_chat_log_vbox.size.y)
 	)
@@ -1850,12 +1924,13 @@ func _build_chat() -> void:
 	var ch_h := _hud_group(_bottom_left, HUD_DOCK_HEIGHT)
 	_chat_pill = ch_h.get_parent()
 	_chat_pill.custom_minimum_size.x = HUD_SIDE_WIDTH
-	var log_b := _icon_btn(PixelIcons.get_icon("chat", COL_AMBER_GLOW), "Xem lại tin nhắn", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 36, 18)
+	var log_b := _icon_btn(PixelIcons.get_icon("chat", COL_AMBER_GLOW), "Ẩn hoặc hiện lịch sử chat", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 36, 18)
 	log_b.pressed.connect(func():
 		_show_chat_log = not _show_chat_log
 		_chat_log_panel.visible = _show_chat_log
 		_style_toggle(log_b, _show_chat_log)
 	)
+	_style_toggle(log_b, _show_chat_log)
 	ch_h.add_child(log_b)
 
 	_chat_input = LineEdit.new()
@@ -2521,9 +2596,8 @@ func _refresh_game_hud() -> void:
 	_top_decor_btn.visible = not bool(GameStore.layout.get("locked", false))
 	_top_decor_btn.tooltip_text = "Bày biện căn phòng (B)" if can_dec else "Chỉ chủ phòng mới được trang trí"
 	_set_tile(_scene_btn, "scene", _show_scene)
-	_set_tile(_top_audio_btn, "", false)
-	_top_audio_btn.icon = PixelIcons.get_icon("headphones", Color.TRANSPARENT) # giữ chỗ cho đĩa
-	_dock_disc.set_album(str(GameStore.audio_mixer.get("album", "lofi")))
+	_set_tile(_top_audio_btn, "headphones", false)
+	_refresh_player()
 	_style_toggle(_top_todo_btn, GameStore.show_focus_panel, COL_TEXT_GOLD if GameStore.show_focus_panel else COL_TEXT_SUB)
 
 	_style_toggle(_top_pin_btn, GameStore.always_on_top)
@@ -2546,6 +2620,7 @@ func _refresh_game_hud() -> void:
 		_react_strip.visible = false
 	_zoom_pill.visible = GameStore.build_mode or is_mini
 
+	_layout_bottom()
 	_refresh_pomodoro()
 	_refresh_todos()
 	_refresh_build_dock()

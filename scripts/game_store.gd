@@ -896,6 +896,9 @@ func join_room(target_room: String, is_personal_opt: bool = false) -> void:
 	build_mode = false
 	selected_catalog_id = ""
 	moving_item_uid = ""
+	if clean != room_code:
+		chat_messages.clear()
+		chat_updated.emit()
 	room_code = clean
 	_in_room = ""
 
