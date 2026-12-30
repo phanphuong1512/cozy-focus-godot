@@ -39,8 +39,12 @@ Nút trong phòng SHALL gom thành: một thanh ở giữa cạnh trên (về s�
 - **THEN** mã phòng nằm trong bộ nhớ tạm và nút ghi "Đã chép" trong chốc lát
 
 #### Scenario: Mở bảng khi Pomodoro đang mở
-- **WHEN** người chơi mở bảng khung cảnh
+- **WHEN** người chơi mở bảng khung cảnh và hộp Pomodoro đủ dài để bị bảng đó đè lên
 - **THEN** Pomodoro co lại còn hàng đồng hồ và phình ra lại khi đóng bảng kia
+
+#### Scenario: Hai bảng đủ chỗ
+- **WHEN** người chơi mở bảng khung cảnh mà nó không chạm tới hộp Pomodoro
+- **THEN** Pomodoro giữ nguyên
 
 ### Requirement: Đặt lại phòng cần xác nhận
 Nút đưa phòng về bài trí mẫu SHALL chỉ hiện với chủ phòng, trong kho đồ, và SHALL chỉ đặt lại khi bấm lần thứ hai trong vòng 3 giây.
@@ -57,7 +61,7 @@ Giao diện SHALL hiện "Thư viện chung", "Văn phòng startup", "Phòng c�
 - **THEN** thanh trên ghi "Thư viện chung"
 
 ### Requirement: Máy nghe nhạc
-Bấm đĩa ở thanh nhạc (hoặc nút Âm thanh ở cửa sổ mini) SHALL mở máy nghe nhạc phủ lên căn phòng đã làm mờ, gồm cột đĩa, danh sách bài của đĩa đang xem, tab tiếng nền và thanh phát. Đĩa đang phát SHALL quay khi có nhạc và đứng lại khi dừng, cả ở thanh phát lẫn trên thanh nhạc.
+Bấm đĩa ở thanh nhạc (hoặc nút Âm thanh ở cửa sổ mini) SHALL mở máy nghe nhạc phủ lên căn phòng đã làm mờ, gồm cột đĩa, danh sách bài của đĩa đang xem, tab tiếng nền và thanh phát. Đĩa đang phát SHALL quay khi có nhạc và đứng lại khi dừng, cả trong cột đĩa lẫn trên thanh nhạc. Thanh phát SHALL là chính thanh nhạc của căn phòng: mở hay đóng máy nghe nhạc, đĩa và thanh giữ nguyên vị trí và kích thước. Bấm đĩa lần nữa SHALL đóng máy nghe nhạc.
 
 #### Scenario: Xem đĩa khác khi đang nghe
 - **WHEN** người chơi bấm vào một đĩa khác trong cột
