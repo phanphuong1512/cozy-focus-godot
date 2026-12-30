@@ -131,7 +131,7 @@ var _lobby_custom_room_input: LineEdit
 const HUD_MARGIN: int = 16
 const HUD_HEIGHT: int = 44
 var _topbar: HBoxContainer
-const HUD_DOCK_HEIGHT: int = 72
+const HUD_DOCK_HEIGHT: int = 60
 const HUD_SIDE_WIDTH: int = 372
 const FOCUS_WIDTH: int = 300
 const HUD_SIDE_MIN: int = 298 # vừa bốn ô bấm
@@ -1298,6 +1298,7 @@ func _tile(text: String, icon_tex: Texture2D, tooltip: String, on_press: Callabl
 	b.add_theme_font_size_override("font_size", 12)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.expand_icon = true # không thì ô tự cao thêm quá mức cần
 	b.custom_minimum_size = Vector2(66, 48)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.tooltip_text = tooltip
@@ -1727,18 +1728,19 @@ func _on_reset_room_pressed() -> void:
 func _layout_bottom() -> void:
 	var base := maxf(_build_dock.size.y + 24.0 if _build_dock.visible else 0.0, HUD_MARGIN)
 	var above_player := base + HUD_DOCK_HEIGHT + 16.0
-	_player_wrap.offset_bottom = -base - 6.0 # thanh nhạc thấp hơn hai bên, cho thẳng tâm hàng
+	_player_wrap.offset_bottom = -base - 7.0 # thanh nhạc thấp hơn hai bên, cho thẳng tâm hàng
 	_hover_hint_wrap.offset_bottom = -above_player
 	# cửa sổ mini không đủ ngang nên cụm zoom nằm trên thanh nhạc
 	_bottom_left.offset_bottom = -(above_player if GameStore.mini_mode else base)
 	var small := GameStore.build_mode or GameStore.mini_mode
 	var free := 0.0 if small else _game_hud.size.x - 2.0 * (HUD_MARGIN + HUD_SIDE_MIN + 14)
 	if free >= 530.0:
-		_player.fit(96.0, 150.0 if free >= 580.0 else 100.0, true)
+		_player.fit(112.0, 140.0 if free >= 580.0 else 84.0, true, 12.0)
 	else:
-		_player.fit(84.0, 80.0 if free >= 380.0 else 0.0, false)
+		# đang trang trí thì kho đồ nằm ngay dưới nên đĩa không hạ xuống
+		_player.fit(92.0, 72.0 if free >= 380.0 else 0.0, false, 0.0 if GameStore.build_mode else 12.0)
 	var side := clampf((_game_hud.size.x - _player.get_combined_minimum_size().x) * 0.5 - HUD_MARGIN - 20.0, HUD_SIDE_MIN, HUD_SIDE_WIDTH)
-	for c in [_chat_pill, _chat_log_panel, _dock_tiles.get_parent()]:
+	for c in [_chat_pill, _chat_log_panel, _scene_panel, _dock_tiles.get_parent()]:
 		c.custom_minimum_size.x = side
 
 
@@ -1806,6 +1808,7 @@ func _build_scene_panel() -> void:
 func _build_dock_tiles() -> void:
 	_dock_tiles = _hud_group(_bottom_right, HUD_DOCK_HEIGHT)
 	(_dock_tiles.get_parent() as Control).custom_minimum_size.x = HUD_SIDE_WIDTH
+	(_dock_tiles.get_parent() as Control).size_flags_horizontal = Control.SIZE_SHRINK_END # bảng phía trên rộng hơn cũng không nở theo mà đè lên thanh nhạc
 	_profile_tile = _tile("Hồ sơ", null, "Giờ học, streak, xếp hạng, đổi nhân vật", func(): _study.open("me"))
 	_dock_tiles.add_child(_profile_tile)
 	_chat_sit_btn = _tile("Ngồi", null, "Ngồi xuống sàn (G)", func(): GameStore.sit_on_floor())
@@ -1875,6 +1878,7 @@ func _build_chat() -> void:
 	var ch_h := _hud_group(_bottom_left, HUD_DOCK_HEIGHT)
 	_chat_pill = ch_h.get_parent()
 	_chat_pill.custom_minimum_size.x = HUD_SIDE_WIDTH
+	_chat_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var log_b := _icon_btn(PixelIcons.get_icon("chat", COL_AMBER_GLOW), "Ẩn hoặc hiện lịch sử chat", Color.TRANSPARENT, COL_BTN_GHOST_HOV, Color.TRANSPARENT, 36, 18)
 	log_b.pressed.connect(func():
 		_show_chat_log = not _show_chat_log

@@ -413,6 +413,7 @@ func _cells(parent: Container, num: Label, name_l: Label, inst: Label) -> HBoxCo
 ## Thanh phát với đĩa lớn nhô ra ngoài mép; dùng ở máy nghe nhạc và ở cạnh dưới căn phòng.
 class Bar extends PanelContainer:
 	var disc: Disc
+	var _sink: float = 0.0 # đĩa hạ thấp hơn tâm thanh, để mép dưới cửa sổ cắt bớt
 	var _ui
 	var _shuffle_btn: Button
 	var _pause_btn: Button
@@ -429,7 +430,7 @@ class Bar extends PanelContainer:
 		add_child(h)
 		_shuffle_btn = _btn(h, "shuffle", "Phát ngẫu nhiên", GameStore.toggle_shuffle)
 		_btn(h, "prev", "Bài trước", GameStore.step_track.bind(-1))
-		_pause_btn = _btn(h, "pause", "Phát hoặc tạm dừng", GameStore.toggle_music, 44)
+		_pause_btn = _btn(h, "pause", "Phát hoặc tạm dừng", GameStore.toggle_music, 40)
 		_btn(h, "next", "Bài sau", GameStore.step_track.bind(1))
 		_repeat_btn = _btn(h, "repeat_one", "Lặp lại một bài", GameStore.toggle_repeat_one)
 		_divider = _ui._make_divider(true, 24)
@@ -462,13 +463,14 @@ class Bar extends PanelContainer:
 		return b
 
 	## vol_px = 0 thì bỏ thanh âm lượng; full = false thì bỏ trộn bài và lặp lại.
-	func fit(disc_px: float, vol_px: float, full: bool) -> void:
-		if disc.size.x == disc_px and _vol.custom_minimum_size.x == vol_px and _shuffle_btn.visible == full:
+	func fit(disc_px: float, vol_px: float, full: bool, sink: float = 0.0) -> void:
+		if disc.size.x == disc_px and _sink == sink and _vol.custom_minimum_size.x == vol_px and _shuffle_btn.visible == full:
 			return
-		var sb: StyleBoxFlat = _ui._px_panel(_ui.COL_PANEL, _ui.COL_BORDER_WOOD, 14, 8, 9)
+		var sb: StyleBoxFlat = _ui._px_panel(_ui.COL_PANEL, _ui.COL_BORDER_WOOD, 14, 3, 9)
 		sb.content_margin_left = disc_px if disc_px > 100.0 else disc_px * 0.98
 		add_theme_stylebox_override("panel", sb)
 		disc.size = Vector2(disc_px, disc_px)
+		_sink = sink
 		_shuffle_btn.visible = full
 		_repeat_btn.visible = full
 		_mute_btn.visible = full
@@ -480,7 +482,7 @@ class Bar extends PanelContainer:
 
 	func _place() -> void:
 		var d := disc.size.x
-		disc.position = Vector2(-get_theme_stylebox("panel").content_margin_left - d * 0.12, (disc.get_parent().size.y - d) * 0.5)
+		disc.position = Vector2(-get_theme_stylebox("panel").content_margin_left - d * 0.12, (disc.get_parent().size.y - d) * 0.5 + _sink)
 
 	func refresh(ambient: bool = false) -> void:
 		var mix: Dictionary = GameStore.audio_mixer
