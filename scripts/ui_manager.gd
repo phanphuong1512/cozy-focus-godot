@@ -121,6 +121,10 @@ var _lobby_user_sub: Label
 var _lobby_user_avatar: TextureRect
 var _shared_badges: Dictionary = {} # mã phòng chung → [chấm, chữ]
 var _shared_total: Label
+var _shared_search: LineEdit
+var _shared_grid: GridContainer
+var _shared_none: Label
+var _shared_sorted: bool = false
 var _lobby_custom_room_input: LineEdit
 
 # TopBar refs
@@ -874,7 +878,7 @@ func _build_lobby_screen() -> void:
 		GameStore.set_screen("game")
 		GameStore.join_room("ROOM_%s" % clean_uid, true)
 
-	# Mọi phòng chung nằm trong một bảng, phòng riêng ở bên phải
+	# Mọi phòng chung nằm trong một khung cỡ cố định, phòng riêng ở bên phải
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 20)
 	main_v.add_child(cards)
@@ -909,46 +913,75 @@ func _build_lobby_screen() -> void:
 		j_row.add_child(_download_btn())
 
 
-## Bảng "Phòng chung": mỗi mục của SHARED_ROOMS một hàng, các hàng chia nhau chiều cao.
+## Bảng "Phòng chung": lưới thẻ dựng từ SHARED_ROOMS, cuộn bên trong nên bao nhiêu phòng thì khung vẫn cỡ này.
 func _build_shared_list(cards: Container) -> void:
+	var many := GameData.SHARED_ROOMS.size() > 6
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_stretch_ratio = 2.0
-	panel.add_theme_stylebox_override("panel", _px_box(COL_CARD, 5, COL_BORDER_WOOD, 2, 10, 10, 2, 0))
+	panel.add_theme_stylebox_override("panel", _px_box(COL_CARD, 5, COL_BORDER_WOOD, 2, 12, 10, 2, 0))
 	cards.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 8)
 	panel.add_child(v)
 
-	var head := MarginContainer.new()
-	head.add_theme_constant_override("margin_left", 8)
-	head.add_theme_constant_override("margin_right", 8)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	head.custom_minimum_size = Vector2(0, 38)
 	v.add_child(head)
-	var head_row := HBoxContainer.new()
-	head.add_child(head_row)
-	var title := _title("Phòng chung", 23)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_row.add_child(title)
+	head.add_child(_title("Phòng chung", 23))
 	_shared_total = _lbl("", 13, COL_TEXT_SUB)
-	head_row.add_child(_shared_total)
+	_shared_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shared_total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_shared_total)
+	_shared_search = _input_box("Tìm phòng", 30)
+	_shared_search.custom_minimum_size = Vector2(190, 36)
+	_shared_search.visible = many
+	_shared_search.clear_button_enabled = true
+	_shared_search.text_changed.connect(func(_t: String): _filter_shared())
+	head.add_child(_shared_search)
 
+	_shared_none = _lbl("Không có phòng nào tên như vậy.", 14, COL_TEXT_SUB)
+	_shared_none.visible = false
+	v.add_child(_shared_none)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	v.add_child(scroll)
+	_shared_grid = GridContainer.new()
+	_shared_grid.columns = 2
+	_shared_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shared_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shared_grid.add_theme_constant_override("h_separation", 12)
+	_shared_grid.add_theme_constant_override("v_separation", 12)
+	var gap := MarginContainer.new() # chừa chỗ cho thanh cuộn
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.add_theme_constant_override("margin_right", 8 if GameData.SHARED_ROOMS.size() > 4 else 0)
+	scroll.add_child(gap)
+	gap.add_child(_shared_grid)
 	for code in GameData.SHARED_ROOMS:
-		_shared_row(v, code, GameData.SHARED_ROOMS.size() > 3)
+		_shared_card(code)
 
 
-## Một phòng chung: tranh, tên, số người, nút vào. Bấm đâu trên hàng cũng vào. `compact` khi có nhiều phòng.
-func _shared_row(parent: Container, code: String, compact: bool) -> void:
+## Một phòng chung: tranh ở trên, tên và số người ở dưới. Bấm đâu trên thẻ cũng vào.
+func _shared_card(code: String) -> void:
 	var info: Dictionary = GameData.SHARED_ROOMS[code]
-	var primary := _shared_badges.is_empty() # chỉ phòng đầu có nút hổ phách
 	var on_join := func():
 		GameStore.set_screen("game")
 		GameStore.join_room(code)
 	var card := PanelContainer.new()
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 76)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if GameData.SHARED_ROOMS.size() <= 4:
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# 5 phòng trở lên thì thẻ thấp hơn, để ló hàng sau cho biết còn cuộn được
+	card.custom_minimum_size = Vector2(0, 150 if GameData.SHARED_ROOMS.size() <= 4 else 146)
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var norm := _px_box(COL_CARD, 5, Color.TRANSPARENT, 2, 6, 6, 0, 0)
-	var hov := _px_box(Color("#3f2e24"), 5, COL_AMBER_GLOW, 2, 6, 6, 0, 0)
+	card.tooltip_text = str(info["about"])
+	card.set_meta("code", code)
+	var norm := _px_box(Color("#3f2e24"), 5, COL_BORDER_WOOD, 2, 2, 2, 2, 0)
+	var hov := _px_box(Color("#4a362a"), 5, COL_AMBER_GLOW, 2, 2, 2, 2, 0)
 	card.add_theme_stylebox_override("panel", norm)
 	card.mouse_entered.connect(func(): card.add_theme_stylebox_override("panel", hov))
 	card.mouse_exited.connect(func(): card.add_theme_stylebox_override("panel", norm))
@@ -956,49 +989,90 @@ func _shared_row(parent: Container, code: String, compact: bool) -> void:
 		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
 			on_join.call()
 	)
-	parent.add_child(card)
+	_shared_grid.add_child(card)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(row)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(v)
 	var art := TextureRect.new()
 	art.texture = GameData.get_texture("res://sprites/menu/%s.webp" % info["art"])
-	art.custom_minimum_size = Vector2(120 if compact else 260, 0)
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.clip_contents = true
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(art)
+	v.add_child(art)
 
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 4)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(v)
-	v.add_child(_title(str(info["name"]), 21))
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 8 if side in ["top", "bottom"] else 12)
+	v.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(row)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override("separation", 0)
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(text)
+	var label := _title(str(info["name"]), 19)
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	text.add_child(label)
 	var status := HBoxContainer.new()
-	status.add_theme_constant_override("separation", 8)
-	status.custom_minimum_size = Vector2(0, 20)
+	status.add_theme_constant_override("separation", 7)
+	status.custom_minimum_size = Vector2(0, 18)
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(status)
+	text.add_child(status)
 	var dot := _make_status_dot(9)
 	status.add_child(dot)
 	var badge := _lbl("", 13, COL_TEXT_SUB)
 	status.add_child(badge)
 	_shared_badges[code] = [dot, badge]
-	if not compact:
-		var about := _lbl(str(info["about"]), 14, COL_TEXT_SUB, true)
-		about.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(about)
 
-	var b := _btn("Vào", COL_AMBER if primary else COL_BTN_WARM_HOV, COL_AMBER_HOVER if primary else Color("#64493a"), 5, Color.TRANSPARENT, 0, 20, 10, 15, COL_INK if primary else COL_TEXT)
+	# ít phòng thì phòng đầu có nút hổ phách; nhiều phòng thì thứ tự đổi theo số người nên không nêu phòng nào
+	var primary := _shared_badges.size() == 1 and not _shared_search.visible
+	var b := _btn("Vào", COL_AMBER if primary else COL_BTN_WARM_HOV, COL_AMBER_HOVER if primary else Color("#64493a"), 5, Color.TRANSPARENT, 0, 16, 7, 14, COL_INK if primary else COL_TEXT)
 	b.tooltip_text = "Vào %s" % info["name"]
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(on_join)
 	_focusable(b)
 	row.add_child(b)
+
+
+func _plain(text: String) -> String:
+	if text.is_empty():
+		return "" # strip_diacritics báo lỗi với chuỗi rỗng
+	return TextServerManager.get_primary_interface().strip_diacritics(text.to_lower().replace("đ", "d"))
+
+
+## Lọc theo ô tìm, gõ không dấu cũng ra.
+func _filter_shared() -> void:
+	var want := _plain(_shared_search.text.strip_edges())
+	var found := false
+	for card in _shared_grid.get_children():
+		var info: Dictionary = GameData.SHARED_ROOMS[card.get_meta("code")]
+		card.visible = want.is_empty() or _plain("%s %s" % [info["name"], info["about"]]).contains(want)
+		found = found or card.visible
+	_shared_none.visible = not found
+
+
+## Nhiều phòng thì phòng đông lên trước. Chỉ xếp lúc vừa về sảnh, để thẻ không nhảy chỗ dưới con trỏ.
+func _sort_shared() -> void:
+	if not _shared_search.visible or GameStore.shared_counts.is_empty():
+		return
+	_shared_sorted = true
+	var order: Array = GameData.SHARED_ROOMS.keys()
+	var rank := {}
+	for i in range(order.size()):
+		rank[order[i]] = i - int(GameStore.shared_counts.get(order[i], 0)) * 1000
+	var cards := _shared_grid.get_children()
+	cards.sort_custom(func(a: Node, b: Node) -> bool: return rank[a.get_meta("code")] < rank[b.get_meta("code")])
+	for i in range(cards.size()):
+		_shared_grid.move_child(cards[i], i)
 
 
 ## Thẻ phòng: tranh tràn viền ở trên, chữ ở dưới. Bấm đâu trên thẻ cũng vào phòng. Trả về cột chứa chữ.
@@ -2300,6 +2374,8 @@ func _refresh_all() -> void:
 		_refresh_login()
 	elif scr == "lobby":
 		_refresh_lobby()
+	if scr != "lobby":
+		_shared_sorted = false
 	elif scr == "game":
 		_refresh_game_hud()
 
@@ -2381,6 +2457,8 @@ func _refresh_login() -> void:
 
 
 func _refresh_lobby() -> void:
+	if not _shared_sorted:
+		_sort_shared()
 	var u := GameStore.user
 	var hour := int(Time.get_time_dict_from_system()["hour"])
 	var part := "buổi sáng" if hour >= 5 and hour < 11 else ("buổi trưa" if hour >= 11 and hour < 13 else ("buổi chiều" if hour >= 13 and hour < 18 else "buổi tối"))
