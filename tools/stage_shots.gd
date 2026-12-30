@@ -102,7 +102,7 @@ func _init():
 				if k%2==0: seat(names[c%12]+str(c),"c%d"%(c%12+1),it); c+=1
 				k+=1
 		s.layout_changed.emit(); s.players_changed.emit(); await create_timer(.3).timeout
-		at.call(.8,15,6,90,0,20); await snap("card_office")
+		at.call(1.0,9.6,5.4,60,0,20); await snap("card_office")
 		var pl=gd.create_personal_room_layout("ROOM_X","k","Minh"); s.layout=pl; pl["lightingMode"]="sunset"; pl["wallTheme"]="cream"
 		s.players.clear(); var me=null
 		for it in pl["items"]:

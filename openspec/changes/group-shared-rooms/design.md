@@ -25,11 +25,11 @@
 │ ──────────────────────────────────────── │ │ Căn phòng riêng │
 │ [tranh]  Văn phòng startup         [Vào] │ │ để bạn tự bày   │
 │          ● 2 người đang học              │ │                 │
-│          Có phòng họp, bếp, góc chơi     │ │ [Vào phòng...]  │
+│          Xưởng nhỏ quanh một bàn lớn     │ │ [Vào phòng...]  │
 └──────────────────────────────────────────┘ └─────────────────┘
 ```
 
-Lưới hai cột thì số lẻ để hở một ô và phải đổi chiều cao mỗi lần thêm phòng. Kéo ngang thì giấu phòng ở ngoài màn hình. Hàng có `SIZE_EXPAND_FILL` tự chia chiều cao: hai phòng thì hàng cao, tranh lớn; năm phòng thì hàng thấp dần tới mức tối thiểu 76 đơn vị (tổng khoảng 420, gần bằng chiều cao hiện tại). Hàng thấp hơn 100 thì ẩn câu giới thiệu.
+Lưới hai cột thì số lẻ để hở một ô và phải đổi chiều cao mỗi lần thêm phòng. Kéo ngang thì giấu phòng ở ngoài màn hình. Hàng có `SIZE_EXPAND_FILL` tự chia chiều cao: hai phòng thì hàng cao, tranh lớn; năm phòng thì hàng thấp dần tới mức tối thiểu 76 đơn vị (tổng khoảng 420, gần bằng chiều cao hiện tại). Từ bốn phòng trở lên thì tranh nhỏ lại và ẩn câu giới thiệu.
 
 **Hai bảng tỉ lệ khoảng 2:1.** Phòng chung nhiều nội dung hơn, và "Phòng của tôi" giữ nguyên hình dạng thẻ hiện có.
 

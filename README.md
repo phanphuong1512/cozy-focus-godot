@@ -33,9 +33,9 @@ Phòng chung đầu tiên là một thư viện chín khu ở những độ cao 
 
 ## Văn phòng startup
 
-<img src="docs/images/office.webp" alt="Phòng chung thứ hai là văn phòng startup trên một mặt sàn, tường sơn và vách kính ngăn dãy bàn làm việc, phòng họp, bếp và khu giải trí">
+<img src="docs/images/office.webp" alt="Phòng chung thứ hai là văn phòng startup: một xưởng nhỏ trong nhà gạch, cả nhóm ngồi quanh một bàn lớn giữa sofa, xe đạp, máy hát đĩa và thùng giấy">
 
-Phòng chung thứ hai có dãy bàn hai màn hình, phòng họp, ô ngồi tập trung, bếp, xưởng ý tưởng, khu giải trí và vườn trong nhà, ngăn nhau bằng tường và vách kính. Đi ra sau bức tường nào thì chỗ tường che bạn mờ đi, đi khỏi thì hiện lại.
+Phòng chung thứ hai là một căn phòng nhỏ trong nhà gạch: bàn lớn chung với ghế mỗi người một kiểu, góc sofa, góc pha cà phê, máy hát đĩa, xe đạp dựng dưới cửa sổ và một con vịt cao su khổng lồ. Món đồ nào che mất bạn thì mờ đi quanh bạn, đi khỏi thì hiện lại.
 
 ## Căn phòng của bạn
 

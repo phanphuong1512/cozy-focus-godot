@@ -28,9 +28,9 @@ const LIBRARY_LOOK: Dictionary = {
 }
 const OFFICE_LOOK: Dictionary = {
 	"face": "res://sprites/tiles/facade.png", "rug": "rug_office", "glass": true,
-	"wood": Color("#8b91a0"), "line": Color("#262a36"), "metal": Color("#e8ebee"), "roof": Color("#8a90a0"),
-	"runner": Color("#3d7f82"), "post": Color("#4b5162"), "handrail": Color("#dfe4e8"),
-	"void": Color("#121827"), "haze": Color(1.9, 2.0, 2.3),
+	"wood": Color("#a08a74"), "line": Color("#33241f"), "metal": Color("#e6d8c0"), "roof": Color("#8a6a5a"),
+	"runner": Color("#3d7f82"), "post": Color("#5a4a42"), "handrail": Color("#e6d8c0"),
+	"void": Color("#211a20"), "haze": Color(1.5, 1.35, 1.35),
 }
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
@@ -1100,7 +1100,7 @@ func _build_zones() -> void:
 			wall.set_meta("depth", i * RANK + (8500.0 if run["front"] else -999.0))
 			wall.set_meta("quad", wall.quad())
 			_sort_layer.add_child(wall)
-		if str(zone["floor"]) != "." and not bool(zone.get("glassFront", false)):
+		if str(zone["floor"]) != "." and not bool(zone.get("glassFront", false)) and not bool(zone.get("openFront", false)):
 			var rail := _RailDrawer.new()
 			rail.segments = node.rails(true)
 			rail.look = _look()
@@ -2313,6 +2313,7 @@ class _ZoneDrawer extends _WallPainter:
 	func _draw() -> void:
 		_setup()
 		var shelf := GameData.get_texture(look["face"])
+		var front := GameData.get_texture("res://sprites/tiles/%s.png" % zone["face"]) if zone.has("face") else shelf
 		_draw_back_walls(shelf)
 		if zone.has("z2"):
 			_draw_stairs()
@@ -2321,7 +2322,7 @@ class _ZoneDrawer extends _WallPainter:
 		_draw_floor()
 		_draw_rails(rails(false))
 		for i in range(w):
-			_front_face(shelf, Vector2(x0 + i, y0 + h), Vector2(x0 + i + 1, y0 + h), Vector2(0, 0.1), i, 0.62)
+			_front_face(front, Vector2(x0 + i, y0 + h), Vector2(x0 + i + 1, y0 + h), Vector2(0, 0.1), i, 0.62)
 		for i in range(h):
 			_front_face(shelf, Vector2(x0 + w, y0 + i), Vector2(x0 + w, y0 + i + 1), Vector2(0.1, 0), i + 1, 0.9)
 
@@ -2387,7 +2388,7 @@ class _ZoneDrawer extends _WallPainter:
 		var lit := Color(light, light, light)
 		var dark := lit.darkened(0.55)
 		if is_inf(below):
-			drop = float(zone.get("slab", VOID_DROP))
+			drop = float(zone.get("slab", zone.get("drop", VOID_DROP)))
 			dark = Color(look["void"], 0.0)
 		if zone.has("slab"):
 			_band(a, b, -minf(drop, 40.0), 0.0, wood * lit * 0.62)
@@ -2415,7 +2416,7 @@ class _ZoneDrawer extends _WallPainter:
 				if plan[i] == "P":
 					_draw_wall(a, b, side == "left")
 				elif plan[i] == "W" or plan[i] == "G":
-					var window := GameData.get_texture("res://sprites/tiles/%s.png" % ("window_wall" if plan[i] == "W" else "city_window"))
+					var window := GameData.get_texture("res://sprites/tiles/%s.png" % ("window_wall" if plan[i] == "W" else "loft_window"))
 					var uv := PackedVector2Array()
 					for p in [Vector2(0, 0), Vector2(192, 96), Vector2(192, 720), Vector2(0, 624)]:
 						uv.append(p / window.get_size())

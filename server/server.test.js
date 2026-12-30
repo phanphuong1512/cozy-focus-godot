@@ -188,8 +188,8 @@ test('the common room is always the mansion, cannot be edited and is never store
 test('the startup office is a second shared room, locked and apart from the first', async () => {
   const s = await client('STARTUP-OFFICE', 'h');
   const { layout, players } = s.last('room:init');
-  assert.ok(layout.locked && layout.style === 'office' && layout.zones.length > 5);
-  assert.ok(layout.zones.every((z) => z.z === 0 && !('z2' in z)), 'the office is one flat floor');
+  assert.ok(layout.locked && layout.style === 'office');
+  assert.deepEqual(layout.zones.filter((z) => z.floor !== '.').map((z) => z.z), [0], 'the office is one flat room');
   assert.deepEqual([players[s.id].gx, players[s.id].gy], layout.spawn);
   const library = await client('GENERAL', 'h2');
   assert.equal(library.last('room:init').layout.style, undefined);

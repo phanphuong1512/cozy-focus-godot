@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbxqllb6a7lpa"
-path="res://.godot/imported/city_window.png-1970ac96d87e087033ff1ed188a2785b.ctex"
+uid="uid://b4qvl05snp2ep"
+path="res://.godot/imported/paper_balls.png-e96aafd1036c29f1e98e535e70778aa9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/tiles/city_window.png"
-dest_files=["res://.godot/imported/city_window.png-1970ac96d87e087033ff1ed188a2785b.ctex"]
+source_file="res://sprites/office/paper_balls.png"
+dest_files=["res://.godot/imported/paper_balls.png-e96aafd1036c29f1e98e535e70778aa9.ctex"]
 
 [params]
 
