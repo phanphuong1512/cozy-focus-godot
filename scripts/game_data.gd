@@ -347,7 +347,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_front_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.03, "activity": "focus_desk", "facing": "nw"},
+			{"id": "chair_f1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "back": -0.02, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế công thái học quay hướng bàn — bấm vào để vào trạng thái Focus!",
 	},
@@ -361,7 +361,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_side_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.03, "activity": "focus_desk", "facing": "ne"},
+			{"id": "chair_s1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "back": -0.02, "activity": "focus_desk", "facing": "ne"},
 		],
 		"description": "Ghế công thái học góc nghiêng.",
 	},
@@ -908,7 +908,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/study_chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.05, "activity": "focus_desk", "facing": "nw"},
+			{"id": "study_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "back": -0.02, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế gỗ quay lưng ra ngoài, bấm để ngồi học.",
 	},
@@ -1009,7 +1009,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -1, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm tròn thấp, bấm để ngồi.",
 	},
@@ -1413,7 +1413,7 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/shell_yellow_back_front.png",
 		"seatSlots": [
-			{"id": "shell_yellow_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.05, "activity": "focus_desk", "facing": "nw"},
+			{"id": "shell_yellow_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "back": -0.02, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế nhựa quay lưng ra ngoài, bấm để ngồi.",
 	},
@@ -1440,7 +1440,7 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/shell_coral_back_front.png",
 		"seatSlots": [
-			{"id": "shell_coral_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 8, "back": 0.05, "activity": "focus_desk", "facing": "nw"},
+			{"id": "shell_coral_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "back": -0.02, "activity": "focus_desk", "facing": "nw"},
 		],
 		"description": "Ghế nhựa quay lưng ra ngoài, bấm để ngồi.",
 	},
@@ -1483,7 +1483,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "stool_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -1, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "stool_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm đan len, bấm để ngồi.",
 	},
