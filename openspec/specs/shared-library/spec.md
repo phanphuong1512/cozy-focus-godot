@@ -31,17 +31,6 @@ Trong phòng có `zones`, camera SHALL đi theo nhân vật, và SHALL dừng đ
 - **WHEN** người chơi kéo phòng rồi đứng yên
 - **THEN** camera ở nguyên chỗ vừa kéo tới
 
-### Requirement: Văn phòng startup
-Phòng `STARTUP-OFFICE` SHALL luôn dùng layout văn phòng startup trên một mặt sàn cùng độ cao, với vật liệu riêng (mặt kính, thành phố phía sau). Các khu SHALL ngăn nhau bằng tường có lối đi, nhân vật SHALL không đi xuyên qua tường ngăn, và mọi chỗ ngồi SHALL đi bộ tới được từ điểm vào.
-
-#### Scenario: Vào văn phòng từ sảnh
-- **WHEN** người chơi bấm thẻ Văn phòng startup
-- **THEN** họ đứng ở sảnh lễ tân và không thấy người đang ở thư viện
-
-#### Scenario: Sang khu bên kia tường
-- **WHEN** người chơi bấm vào một chỗ ở bên kia tường ngăn
-- **THEN** nhân vật đi vòng qua lối đi gần đó, không xuyên qua tường
-
 ### Requirement: Nhìn xuyên vật che nhân vật
 Khi tường ngăn hay món đồ đứng trước và che nhân vật của người chơi, hệ thống SHALL làm mờ dần đúng phần quanh nhân vật, và SHALL hiện lại dần khi vật đó không còn che. Trong chế độ trang trí SHALL không làm mờ.
 
@@ -52,3 +41,14 @@ Khi tường ngăn hay món đồ đứng trước và che nhân vật của ng�
 #### Scenario: Đi khỏi tường
 - **WHEN** nhân vật đi khỏi chỗ bị che
 - **THEN** bức tường hiện lại dần như cũ
+
+### Requirement: Văn phòng startup là một căn phòng chung
+Phòng `STARTUP-OFFICE` SHALL luôn dùng layout văn phòng startup: một căn phòng phẳng không chia khu, có một bàn lớn chung ở giữa, với vật liệu riêng (tường bê tông, nhà gạch phía sau). Căn phòng SHALL trông là một phần của tòa nhà, sau cửa ra vào là buồng thang. Đồ đạc SHALL cùng một phong cách và không dùng đồ gỗ cổ của thư viện. Nhân vật SHALL không ra khỏi mặt sàn của phòng, và mọi chỗ ngồi SHALL đi bộ tới được từ điểm vào.
+
+#### Scenario: Vào văn phòng từ sảnh
+- **WHEN** người chơi bấm thẻ Văn phòng startup
+- **THEN** họ đứng trong phòng, gần cửa, và không thấy người đang ở thư viện
+
+#### Scenario: Ngồi vào bàn chung
+- **WHEN** người chơi bấm vào một ghế trống ở bàn lớn
+- **THEN** nhân vật đi vòng qua đồ đạc tới ghế đó và ngồi xuống

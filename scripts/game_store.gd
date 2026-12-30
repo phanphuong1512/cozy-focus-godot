@@ -1187,7 +1187,7 @@ func can_build() -> bool:
 
 func toggle_build_mode(force_val: int = -1) -> void:
 	if not can_build():
-		show_toast("Phòng chung đã bày trí sẵn" if bool(layout.get("locked", false)) else "Chỉ chủ phòng mới được trang trí")
+		show_toast("Server chung đã bày trí sẵn" if bool(layout.get("locked", false)) else "Chỉ chủ phòng mới được trang trí")
 		return
 	var next := (not build_mode) if force_val < 0 else (force_val > 0)
 	if not next:

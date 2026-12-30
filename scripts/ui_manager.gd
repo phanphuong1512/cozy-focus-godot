@@ -913,7 +913,7 @@ func _build_lobby_screen() -> void:
 		j_row.add_child(_download_btn())
 
 
-## Bảng "Phòng chung": lưới thẻ dựng từ SHARED_ROOMS, cuộn bên trong nên bao nhiêu phòng thì khung vẫn cỡ này.
+## Bảng "Server chung": lưới thẻ dựng từ SHARED_ROOMS, cuộn bên trong nên bao nhiêu phòng thì khung vẫn cỡ này.
 func _build_shared_list(cards: Container) -> void:
 	var many := GameData.SHARED_ROOMS.size() > 6
 	var panel := PanelContainer.new()
@@ -929,19 +929,19 @@ func _build_shared_list(cards: Container) -> void:
 	head.add_theme_constant_override("separation", 14)
 	head.custom_minimum_size = Vector2(0, 38)
 	v.add_child(head)
-	head.add_child(_title("Phòng chung", 23))
+	head.add_child(_title("Server chung", 23))
 	_shared_total = _lbl("", 13, COL_TEXT_SUB)
 	_shared_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shared_total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_shared_total)
-	_shared_search = _input_box("Tìm phòng", 30)
+	_shared_search = _input_box("Tìm server", 30)
 	_shared_search.custom_minimum_size = Vector2(190, 36)
 	_shared_search.visible = many
 	_shared_search.clear_button_enabled = true
 	_shared_search.text_changed.connect(func(_t: String): _filter_shared())
 	head.add_child(_shared_search)
 
-	_shared_none = _lbl("Không có phòng nào tên như vậy.", 14, COL_TEXT_SUB)
+	_shared_none = _lbl("Không có server nào tên như vậy.", 14, COL_TEXT_SUB)
 	_shared_none.visible = false
 	v.add_child(_shared_none)
 	var scroll := ScrollContainer.new()

@@ -6,7 +6,7 @@
 
 ## 2. Sảnh
 
-- [x] 2.1 Dựng bảng "Phòng chung" từ `SHARED_ROOMS`, lưới thẻ cuộn trong khung cỡ cố định (tranh, tên, số người, nút; bấm cả thẻ để vào)
+- [x] 2.1 Dựng bảng "Server chung" từ `SHARED_ROOMS`, lưới thẻ cuộn trong khung cỡ cố định (tranh, tên, số người, nút; bấm cả thẻ để vào)
 - [x] 2.2 Đặt "Phòng của tôi" thành bảng bên phải, cao bằng bảng phòng chung
 - [x] 2.3 Hiện tổng số người ở đầu bảng trong `_refresh_lobby`, ẩn khi chưa có số liệu hoặc bằng 0
 - [x] 2.4 Trên sáu phòng thì có ô tìm không dấu và phòng đông người đứng trước

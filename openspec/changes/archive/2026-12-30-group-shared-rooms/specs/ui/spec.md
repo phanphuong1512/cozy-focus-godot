@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Sảnh gom các phòng chung vào một mục
-Sảnh SHALL trình bày mọi phòng chung trong một mục "Phòng chung", tách khỏi "Phòng của tôi". Mỗi phòng SHALL có tranh, tên, số người đang ở trong và một nút vào; bấm bất cứ đâu trên thẻ của phòng cũng SHALL vào phòng đó. Đầu mục SHALL hiện tổng số người ở các phòng chung khi đã biết số liệu.
+Sảnh SHALL trình bày mọi phòng chung trong một mục "Server chung", tách khỏi "Phòng của tôi". Mỗi phòng SHALL có tranh, tên, số người đang ở trong và một nút vào; bấm bất cứ đâu trên thẻ của phòng cũng SHALL vào phòng đó. Đầu mục SHALL hiện tổng số người ở các phòng chung khi đã biết số liệu.
 
 #### Scenario: Vào một phòng chung
 - **WHEN** người chơi bấm vào thẻ "Văn phòng startup"
@@ -18,7 +18,7 @@ Sảnh SHALL trình bày mọi phòng chung trong một mục "Phòng chung", t�
 - **THEN** sảnh không hiện số người và vẫn bấm vào phòng được
 
 ### Requirement: Thêm phòng chung không đổi bố cục sảnh
-Danh sách phòng chung ở sảnh SHALL lấy từ `SHARED_ROOMS`. Khung "Phòng chung" SHALL giữ nguyên kích thước với mọi số phòng và tự cuộn bên trong. Khi có trên sáu phòng, khung SHALL có ô tìm theo tên, gõ không dấu cũng ra, và SHALL xếp phòng đông người lên trước mỗi lần về sảnh.
+Danh sách phòng chung ở sảnh SHALL lấy từ `SHARED_ROOMS`. Khung "Server chung" SHALL giữ nguyên kích thước với mọi số phòng và tự cuộn bên trong. Khi có trên sáu phòng, khung SHALL có ô tìm theo tên, gõ không dấu cũng ra, và SHALL xếp phòng đông người lên trước mỗi lần về sảnh.
 
 #### Scenario: Khai thêm phòng
 - **WHEN** `SHARED_ROOMS` có thêm một mục

@@ -6,9 +6,9 @@ Sảnh đang dành một thẻ lớn cho mỗi phòng chung, ngang hàng với p
 
 ## What Changes
 
-- Thư viện chung và Văn phòng startup vào cùng một bảng "Phòng chung" ở bên trái sảnh, mỗi phòng một hàng: tranh nhỏ, tên, số người đang ở trong, một câu giới thiệu, nút vào.
+- Thư viện chung và Văn phòng startup vào cùng một bảng "Server chung" ở bên trái sảnh, mỗi phòng một hàng: tranh nhỏ, tên, số người đang ở trong, một câu giới thiệu, nút vào.
 - "Phòng của tôi" thành bảng riêng bên phải.
-- Đầu bảng "Phòng chung" có tổng số người đang ở các phòng.
+- Đầu bảng "Server chung" có tổng số người đang ở các phòng.
 - Các hàng dựng từ `SHARED_ROOMS` trong `game_data.gd`: thêm phòng chung thì khai thêm một mục, không sửa bố cục sảnh.
 
 Ngoài phạm vi: thêm phòng chung mới, giới hạn số người, tách một phòng thành nhiều bản, sắp xếp hay tìm phòng. Không đổi giao thức client-server: `/api/room-details` đã trả số người theo mã phòng.
