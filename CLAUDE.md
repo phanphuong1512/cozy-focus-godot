@@ -1,6 +1,6 @@
 # Deskmates (Godot client)
 
-Repo là `deskmates-pixel` (trước là `cozy-focus-godot`). Tên cũ của game là Cozy Focus Room. `config/name`, `cozy-focus-room.app` và các file `user://cozy_*` giữ nguyên (dữ liệu người chơi, updater của máy Mac), `cozy-focus-server` trên Render cũng vậy (địa chỉ nằm trong app đã cài). Đừng tạo lại repo tên `cozy-focus-godot`: bản đã cài tìm cập nhật ở địa chỉ cũ và nhờ GitHub chuyển hướng. Tên hiển thị đặt ở `config/name_localized` và `get_window().title`.
+Repo là `deskmates-pixel` (trước là `cozy-focus-godot`). Tên cũ của game là Cozy Focus Room. `config/name`, `cozy-focus-room.app`, bundle ID `com.cozyfocus.room` và các file `user://cozy_*` giữ nguyên (dữ liệu người chơi, updater của máy Mac), `cozy-focus-server` trên Render cũng vậy (địa chỉ nằm trong app đã cài). Đừng tạo lại repo tên `cozy-focus-godot`: bản đã cài tìm cập nhật ở địa chỉ cũ và nhờ GitHub chuyển hướng. Tên hiển thị đặt ở `config/name_localized` và `get_window().title`.
 
 Game desktop phòng học chung: isometric, multiplayer, Pomodoro. Godot 4.7.2, GDScript thuần. Chữ trên giao diện là tiếng Việt.
 
