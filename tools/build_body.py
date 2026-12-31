@@ -2,7 +2,8 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow", "numpy", "scipy"]
 # ///
-"""Dựng thân người ngồi gõ phím nhìn từ sau bằng khối tròn 3D, rồi in vào ô thứ hai của tools/avatar_art/*_sit.png.
+"""Dựng thân người ngồi gõ phím nhìn từ sau bằng khối tròn 3D, rồi in vào ô thứ hai của tools/avatar_art/*_sit.png
+và hai khung nhấc tay của *_taps.png.
 
 Cùng đơn vị và góc nhìn với iso3d.py: a, b dọc hai trục phòng, z = 0 là mặt ghế; mặt bàn ở z = 14, sàn ở z = -18.
 Người quay mặt về -a. Đổi tư thế thì sửa tọa độ khớp trong `typing_nw`, chạy file này rồi chạy build_avatar.py.
@@ -38,7 +39,7 @@ def elbow(s, h, up, fore, pole):
 OUTFITS = {'sweater_slim': (SHIRT, PANTS), 'knit_jogger': ((202, 106, 78), (112, 146, 186)), 'cardigan_skirt': ((202, 108, 82), (62, 99, 163))}
 SKIRT = (112, 166, 213)
 
-def typing_nw(name='sweater_slim', hands=(9.2, 8.8)):
+def typing_nw(name, hands):
     SHIRT, PANTS = OUTFITS[name]
     parts = []  # (sdf, màu, độ sáng, nhóm viền, hoa văn, lo, hi)
     def hem(p): return (2.6 if name == 'knit_jogger' else 3.4)+.02*p[..., 1]**2
@@ -55,14 +56,14 @@ def typing_nw(name='sweater_slim', hands=(9.2, 8.8)):
     parts.append((torso, SHIRT, 1, 't', knit))
     parts.append((lambda p: cone(p, (-1.4, 0, 21), (-1.6, 0, 24.5), 4.4, 4.1), SHIRT, .95, 't', None))
     for side, tone in ((1, 1), (-1, .86)):
-        sh, hd = (-1.6, side*5.6, 18.6), (-18, side*(4.9 if side > 0 else 5.6), hands[side < 0])
-        el = elbow(sh, hd, 8.2, 12.4, (.1, side*.3, -1))
+        sh, hd = (-1.6, side*5.6, 18.6), ((-18, 4.9) if side > 0 else (-20.5, -4.6))+(hands[int(side < 0)],)
+        el = elbow(sh, hd, 8.2, 12.4 if side > 0 else 14, (.1, side*.3, -1))
         wr = el+(np.array(hd)-el)*.72
         def arm(p, a=sh, e=el, w=wr): return smin(cone(p, a, e, 3.5, 3.), cone(p, e, w, 3., 2.8), 1.5)
-        def cuff(p, n, e=el, w=wr): 
+        def cuff(p, n, e=el, w=wr):
             d = (w-e)/np.linalg.norm(w-e); return np.where((p-w)@d > -1.2, .87, 1.)
-        parts.append((arm, SHIRT, tone, f'a{side}', cuff))
-        parts.append((lambda p, h=hd: ell(p, h, (3.9, 3.5, 3.1)), SKIN, 1, f'h{side}', None))
+        parts.append((arm, SHIRT, 1 if side > 0 else .92, f'a{side}', cuff if side > 0 else None))  # cổ tay xa quá nhỏ để có bo
+        parts.append((lambda p, h=hd, k=1 if side > 0 else .84: ell(p, h, (3.9*k, 3.5*k, 3.1*k)), SKIN, 1, f'h{side}', None))
         b = side*4.1; knee = np.array((-12.6, b*1.05, 4.2)); an = (-13, b*1.05, -13.4)
         def leg(p, b=b, k=knee, an=an): return smin(cone(p, (-1, b, 4), k, 4.4, 3.8), cone(p, k, an, 3.8, 3.1), 2.5) if b < 0 else smin(smin(cone(p, (-1, b, 4), k, 4.4, 3.8), cone(p, k, an, 3.8, 3.1), 2.5), ell(p, (.4, 0, 4.6), (5.9, 8.2, 4.9)), 3)
         parts.append((lambda p, f=leg, an=an: np.maximum(f(p), -14.4-p[..., 2]), PANTS, tone, f'l{side}', None))
@@ -107,9 +108,18 @@ def render(parts, w=430, h=430, ox=255, oy=250):
     rgb[line] = INK
     return Image.fromarray(rgb.clip(0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)
 
-def draw(name): return render(typing_nw(name))
+HANDS, TAP = (9.2, 8), 2
 
-def onto(sheet, im, ox=815, oy=390):
+
+def draw(job):
+    name, tap = job
+    return render(typing_nw(name, [h + TAP * (tap == k) for k, h in enumerate(HANDS)]))
+
+# điểm gốc của người mẫu (giữa mặt ghế) trên từng bảng, lệch theo mốc cổ `NECKS` trong build_avatar.py
+ORIGIN = {'sweater_slim': (815, 390), 'knit_jogger': (816, 391), 'cardigan_skirt': (811, 392)}
+
+
+def onto(sheet, im, ox, oy):
     """In thân vào ô dáng gõ phím nhìn từ sau; giữ đầu mẫu."""
     a = np.array(sheet.convert('RGB')); src = a.copy()
     x0, y0 = ox-255, oy-250; a[200:512, 560:1000] = 255
@@ -121,7 +131,14 @@ def onto(sheet, im, ox=815, oy=390):
 
 if __name__ == "__main__":
     art = Path(__file__).parent / "avatar_art"
+    jobs = [(name, tap) for name in OUTFITS for tap in (None, 0, 1)]
     with ProcessPoolExecutor() as pool:
-        for name, img in zip(OUTFITS, pool.map(draw, OUTFITS)):
-            path = art / f"{name}_sit.png"
-            onto(Image.open(path), img).save(path, optimize=True)
+        made = dict(zip(jobs, pool.map(draw, jobs)))
+    for name in OUTFITS:
+        path = art / f"{name}_sit.png"
+        sheet = onto(Image.open(path), made[name, None], *ORIGIN[name])
+        sheet.save(path, optimize=True)
+        taps = Image.new("RGB", (1024, 512), "white")  # hai khung gõ phím: nhấc tay gần, nhấc tay xa
+        for k in (0, 1):
+            taps.paste(onto(sheet, made[name, k], *ORIGIN[name]).crop((512, 0, 1024, 512)), (512 * k, 0))
+        taps.save(art / f"{name}_taps.png", optimize=True)

@@ -548,6 +548,14 @@ def art_cells():
     for name in SETS:
         top, bottom = name.split("_")
         for frame, (pose, which) in TAPS.items():
+            if pose == "sit_typing_nw":  # dựng 3D cả khung nhấc tay (build_body.py), không phải cắt dán
+                dx, dy = SIT[pose]
+                nx, ny = NECKS[f"{name}_sit"][1]
+                sheet = np.asarray(Image.open(ART / f"{name}_taps.png").convert("RGB")).astype(float)
+                raw = art_cell(sheet, (nx - 512 + 512 * which, ny), dy, dx, None)
+                m = art_parts(raw, dy, True)
+                made[top, frame], made[bottom, frame] = art_top(paint(raw, m), m), made[bottom, pose]
+                continue
             made[top, frame], made[bottom, frame] = lift_hand(made[top, pose], which), made[bottom, pose]
     return made
 
