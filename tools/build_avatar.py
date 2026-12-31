@@ -276,9 +276,8 @@ def glasses_cells(c):
 ART = ROOT / "tools/avatar_art"
 STEPS = 8
 WALK = [f"walk_{d}_{i}" for d in ("se", "nw") for i in range(STEPS)]
-SIT = {"sit_typing_se": (4, -9), "sit_typing_nw": (6, 8), "sit_chill_se": (4, -9), "sit_floor_se": (4, 16)}  # đầu lệch so với lúc đứng
+SIT = {"sit_typing_se": (4, -9), "sit_typing_nw": (6, 8), "sit_chill_se": (4, -9), "sit_floor_se": (4, 28)}  # đầu lệch so với lúc đứng
 TAPS = {f"{f}_{i}": (f, i - 1) for f in ("sit_typing_se", "sit_typing_nw") for i in (1, 2)}  # khung gõ phím: (dáng gốc, bàn tay nhấc lên)
-TAP_UP = 4
 OUT_FRAMES = ["idle_se", "idle_nw", *WALK, *SIT, *TAPS]
 BOB = [2, 3, 0, -1] * 2  # nhún của cả người
 LEAN = [1, 1, 0, 0] * 2  # người ngả về phía trước
@@ -350,6 +349,7 @@ def art_parts(a, bob, sit):
     prop = nd.binary_opening((g > r + 8) & (g > b + 8), np.ones((3, 3))) & sit
     if prop.any():
         m[prop | (nd.binary_closing(prop, np.ones((9, 9))) & (v > 35) & (m != SHIRT))] = PROP
+        m[nd.binary_opening(nd.binary_dilation(prop, disk(8)) & (m == TOP) & (v > 60) & (v < 90), np.ones((3, 3)))] = PROP  # cà phê trong cốc
     m[(v < 62) & (m != PROP)] = FIXED
     clear = v > 236
     parts, _ = nd.label(clear & (sat < 0.05))
@@ -361,8 +361,8 @@ def art_parts(a, bob, sit):
             back |= q
     parts, _ = nd.label((v > 222) & (sat < 0.07) & (YY < 196) & (YY > 165))
     back |= (parts > 0) & (not sit)
-    if sit:  # khe hẹp giữa cánh tay và đùi
-        back |= (v > 175) & (sat < 0.12) & (YY < 176 + bob) & ~chest
+    if sit:  # khe giữa cánh tay và đùi: nền trắng tinh, còn áo phông, giày, trang sách đều tối hơn
+        back |= v > 249
     m[back | (YY < 118 + bob)] = -2
     for _ in range(2):  # gọt răng cưa sáng bên ngoài nét viền
         m[(m > FIXED) & nd.binary_dilation(m == -2)] = -2
@@ -501,27 +501,6 @@ def sit_bottom(a, m, top, tops):
     return tidy(out)
 
 
-def lift_hand(top, which):
-    """Khung gõ phím: nhấc một bàn tay lên TAP_UP điểm, phần áo và thân đứng yên."""
-    spots, n = nd.label((top[..., 3] == 254 - SKIN) & (YY > 135))
-    hands = sorted((k for k in range(1, n + 1) if (spots == k).sum() > 60), key=lambda k: XX[spots == k].mean())
-    out = top.copy()
-    if which >= len(hands):
-        return out
-    hand = nd.binary_dilation(spots == hands[which], disk(2)) & (top[..., 3] >= 254) & ((spots == hands[which]) | (top[..., 3] == 255))
-    out[hand] = 0
-    up = np.roll(hand, -TAP_UP, 0)
-    out[up] = top[np.roll(up, TAP_UP, 0)]
-    # khe hở giữa bàn tay và ống tay áo: nối dài vải áo, mép ngoài kẻ viền
-    solid = out[..., 3] > 0
-    gap = nd.binary_closing(np.pad(solid, 9), disk(4))[9:-9, 9:-9] & ~solid & nd.binary_dilation(hand, disk(1))
-    _, at = nd.distance_transform_edt(out[..., 3] != 254 - TOP, return_indices=True)
-    out[gap] = out[at[0], at[1]][gap]
-    rim = gap & nd.binary_dilation(~(solid | gap), disk(1))
-    out[rim, :3], out[rim, 3] = INK, 255
-    return tidy(out)
-
-
 def art_cells():
     """{(món, tên khung): lớp} cho mọi dáng."""
     made, seated = {}, {}
@@ -547,16 +526,13 @@ def art_cells():
         made[bottom, frame] = sit_bottom(*seated[name, pose], made[top, pose], [made[s.split("_")[0], frame] for s in SETS])
     for name in SETS:
         top, bottom = name.split("_")
+        taps = np.asarray(Image.open(ART / f"{name}_taps.png").convert("RGB")).astype(float)  # build_body.py dựng
         for frame, (pose, which) in TAPS.items():
-            if pose == "sit_typing_nw":  # dựng 3D cả khung nhấc tay (build_body.py), không phải cắt dán
-                dx, dy = SIT[pose]
-                nx, ny = NECKS[f"{name}_sit"][1]
-                sheet = np.asarray(Image.open(ART / f"{name}_taps.png").convert("RGB")).astype(float)
-                raw = art_cell(sheet, (nx - 512 + 512 * which, ny), dy, dx, None)
-                m = art_parts(raw, dy, True)
-                made[top, frame], made[bottom, frame] = art_top(paint(raw, m), m), made[bottom, pose]
-                continue
-            made[top, frame], made[bottom, frame] = lift_hand(made[top, pose], which), made[bottom, pose]
+            (dx, dy), back = SIT[pose], pose == "sit_typing_nw"
+            nx, ny = NECKS[f"{name}_sit"][int(back)]
+            raw = art_cell(taps, (nx - 512 * back + 512 * which, ny + 512 * back), dy, dx, None)
+            m = art_parts(raw, dy, True)
+            made[top, frame], made[bottom, frame] = art_top(paint(raw, m), m), made[bottom, pose]
     return made
 
 
