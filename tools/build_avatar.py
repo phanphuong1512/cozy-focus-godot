@@ -143,10 +143,21 @@ def hair_cells(c):
         keep = biggest(hair | line, 40)
         keep = nd.binary_fill_holes(keep) & solid & ~lash & (keep | (near == M_HAIR) & (nd.distance_transform_edt(~hair) < 2.5))
         rgb = a[..., :3].copy()
+        if c.n == 4 and not nw:  # tóc dài: nối lại đoạn sau má phải bị vùng mắt cắt mất, lấp khe hở ở tai
+            strand = solid & (XX >= 132) & (YY > 72) & (YY < 102) & (lum(a) < 95) & ~keep
+            keep |= strand
+            slit = nd.binary_fill_holes(keep) & ~keep & (XX < 70)
+            slit = nd.binary_dilation(slit, disk(3)) & (slit | (lum(a) > 50))
+            rgb[slit], rgb[strand] = np.median(rgb[hair], axis=0), np.percentile(rgb[hair], 15, axis=0)
+            keep, hair = keep | slit, hair | slit | strand
         part = np.where(hair | keep & (lum(a) > 34), HAIR, FIXED)
-        rim = keep & nd.binary_dilation(~solid, disk(1)) & ((lum(a) > 45) | (m == 0))
+        rim = keep & nd.binary_dilation(~solid, disk(1)) & ((lum(a) > 45) | (m == 0) | (c.n == 4))
         fray = keep & ~rim & nd.binary_dilation(~keep, disk(2)) & (lum(a) > np.median(lum(a)[hair]) * 1.05)  # mép tóc sáng lên thành đốm khi nhuộm
         rgb[fray] = np.percentile(rgb[hair], 30, axis=0)
+        if c.n in (1, 5) and not nw:  # trán lộ qua khe mái bị tính là tóc, nhuộm lên thành đốm vàng
+            gap = keep & (YY > 62) & (lum(rgb) > np.median(lum(a)[hair]) * 2.2)
+            gap = nd.binary_dilation(gap, disk(1)) & keep & (lum(rgb) > np.median(lum(a)[hair]))
+            rgb[gap] = np.median(rgb[hair], axis=0)
         labels, n = nd.label(hair & (lum(rgb) > np.median(lum(a)[hair]) * 1.35) & (YY > 70), np.ones((3, 3)))
         for k in range(1, n + 1):  # đốm sáng lẻ trên mái
             if (labels == k).sum() < 14:
@@ -163,6 +174,8 @@ def hair_cells(c):
             fill &= rows[:, None] & (YY < YY[low].max() - 6)
             tone = np.percentile(lum(front)[f & (front[..., 3] == 254 - HAIR)], 15)
             back[fill] = (tone, tone, tone, 254 - HAIR)
+            far = f & (XX > 112) & (YY > 86)  # lọn bên kia mặt nằm sau má, vai và tay
+            back[far], front[far] = front[far], 0
         out.append((back, front))
     return np.vstack([np.hstack([o[0] for o in out]), np.hstack([o[1] for o in out])])
 
