@@ -122,7 +122,49 @@ def eye_zone(c, grow=0):
     return z
 
 
-def hair_cells(c):
+# mép trong và mép ngoài của phần tóc ôm bên phải mặt: các hàng, cột trong, cột ngoài
+SIDE = {
+    4: ((66, 74, 80, 88, 100, 112), (122, 125, 128, 129, 129, 127), (141, 141, 140, 139, 138, 138)),
+    5: ((58, 68, 74, 80, 88, 100, 108), (108, 111, 119, 127, 129, 129, 127), (136, 139, 141, 142, 144, 145, 140)),
+}
+
+
+def smooth(m, r):
+    return nd.gaussian_filter(m.astype(float), r) > 0.5
+
+
+def redraw_hair(front, back, skin, nw):
+    """Vẽ lại tóc đã tách cho sạch: mép trơn, mỗi mảng một sắc độ, viền đều. Tranh gốc có nhiễu, nhuộm sáng lên là thành sạn."""
+    shape = front[..., 3] > 0
+    if nw:
+        shape = nd.binary_opening(shape, disk(6)) | shape & (YY < 100)  # mẩu vụn ở đuôi tóc
+    shape = biggest(smooth(nd.binary_fill_holes(shape), 2), 150)
+    whole = shape | (back[..., 3] > 0)
+    if back.any():
+        whole = smooth(nd.binary_fill_holes(nd.binary_closing(whole, disk(4))), 2) | shape
+    old = front[..., 3] > 0
+    v = nd.median_filter(lum(front), 3)
+    ratio = v / np.median(v[front[..., 3] == 254 - HAIR])
+    idx = nd.distance_transform_edt(~(nd.distance_transform_edt(old) > 3), return_distances=False, return_indices=True)
+    ratio = ratio[idx[0], idx[1]]  # bỏ viền cũ, lấy sắc độ từ trong tóc ra
+    shine = nd.binary_closing(ratio > 1.3, np.ones((1, 5))) & (YY < 74)
+    levels = [(shine, 1.22), (~shine & (ratio >= 0.8), 1.0), ((ratio < 0.8) & (ratio >= 0.58), 0.78), (ratio < 0.58, 0.58)]
+    votes = np.stack([nd.gaussian_filter(m.astype(float), 1.1) for m, _ in levels])
+    tone = np.array([t for _, t in levels])[votes.argmax(0)]
+    depth, near = nd.distance_transform_edt(shape, return_indices=True)
+    on_face = skin[near[0], near[1]] & (near[0] < 118) & (not nw)  # mép tóc nằm trên mặt: nét mảnh cùng màu tóc thay cho viền đen
+    tone[(on_face | (YY > 110) & (not nw)) & (depth <= 1.5)] = 0.45  # cả lọn nằm trên áo
+    ink = ~on_face & (nd.distance_transform_edt(whole) <= 2.3)
+
+    def layer(m, tone):
+        g = np.repeat((tone * 130).clip(0, 255)[..., None], 3, 2)
+        g[ink] = INK
+        return cell(g.astype(np.uint8), np.where(ink, FIXED, HAIR), m)
+
+    return layer(shape, tone), layer(whole & ~shape, np.full((H, W), 0.5))
+
+
+def hair_cells(c, skulls):
     out = []
     for nw in (0, 1):
         a, m = c.img[nw], c.mask[nw]
@@ -163,7 +205,7 @@ def hair_cells(c):
             if (labels == k).sum() < 14:
                 rgb[labels == k] = np.median(rgb[hair], axis=0)
         rgb[rim], part[rim] = INK, FIXED
-        front = cell(*head_warp(c, nw, rgb, part, keep))
+        front = cell(*head_warp(c, nw, rgb, part, keep, (0, -3) if c.n == 5 and not nw else (0, 0)))
         # phần sau người: bóng tóc lấp khoảng hở giữa tóc và vai của thân khác
         back = np.zeros((H, W, 4), np.uint8)
         f = front[..., 3] > 0
@@ -174,39 +216,55 @@ def hair_cells(c):
             fill &= rows[:, None] & (YY < YY[low].max() - 6)
             tone = np.percentile(lum(front)[f & (front[..., 3] == 254 - HAIR)], 15)
             back[fill] = (tone, tone, tone, 254 - HAIR)
-            far = f & (XX > 112) & (YY > 86)  # lọn bên kia mặt nằm sau má, vai và tay
-            back[far], front[far] = front[far], 0
+        skin = skulls[:, nw * W : (nw + 1) * W, 3] > 0
+        if nw and c.n in (4, 5):  # từ sau tóc phủ kín gáy; tóc dài che cả má
+            cover = skin & (XX > (36 if c.n == 4 else 72)) & (YY < (125 if c.n == 4 else 121))
+            grown = nd.binary_closing(np.pad((front[..., 3] > 0) | cover, 12), disk(7))[12:-12, 12:-12] & (YY < 121) | (front[..., 3] > 0)
+            idx = nd.distance_transform_edt(front[..., 3] == 0, return_distances=False, return_indices=True)
+            front = np.where(grown[..., None], front[idx[0], idx[1]], 0).astype(np.uint8)
+        elif c.n == 5:  # lấp khe giữa má và lọn bên kia
+            rows = nd.binary_closing(np.pad(front[..., 3] > 0, 60), np.ones((1, 91)))[60:-60, 60:-60]
+            back[rows & (front[..., 3] == 0) & (YY > 80) & (YY < 116)] = (0, 0, 0, 254 - HAIR)
+        if c.n in SIDE and not nw:  # tóc ôm từ mái xuống sát đuôi mắt; mặt chuẩn rộng hơn mặt của tranh gốc nên trán và má lấn vào tóc
+            at, inner, outer = SIDE[c.n]
+            add = (XX >= np.interp(YY, at, inner)) & (XX <= np.interp(YY, at, outer)) & (YY >= at[0]) & (YY <= at[-1])
+            add &= front[..., 3] == 0
+            front[add] = (*[np.median(lum(front)[front[..., 3] == 254 - HAIR])] * 3, 254 - HAIR)
+            back[add] = 0
+        front, back = redraw_hair(front, back, skin, nw)
+        far = (front[..., 3] > 0) & (XX > 112) & (YY > 110) & (c.n == 4) & (not nw)  # lọn bên kia mặt nằm sau má, vai và tay
+        back[far], front[far] = front[far], 0
         out.append((back, front))
     return np.vstack([np.hstack([o[0] for o in out]), np.hstack([o[1] for o in out])])
 
 
+# tai nhìn từ trước và từ sau: tâm, bán kính
+EAR = (((53.5, 97.5), (7.5, 9.5)), ((57, 98.5), (6.5, 9)))
+
+
 def skull(c1):
+    """Đầu trần: đường bao theo c1, còn da và tai tô phẳng. Da trong tranh gốc lẫn vệt tóc và hai hướng lệch màu nhau."""
+    def oval(c, r):
+        return ((XX - c[0]) / r[0]) ** 2 + ((YY - c[1]) / r[1]) ** 2 <= 1
+
+    a = c1.img[0]
+    base = np.median(a[(c1.mask[0] == M_SKIN) & (lum(a) > 185)][:, :3].astype(float), axis=0)
     out = []
     for nw in (0, 1):
-        a, m = c1.img[nw], c1.mask[nw]
-        rgb = a[..., :3].astype(float)
-        chin = HEAD[1][nw][1]
-        cx, cy, rx, ry = ((92, 76, 41, 43), (90, 76, 41, 43))[nw]
-        egg = ((XX - cx) / rx) ** 2 + ((YY - cy) / ry) ** 2 <= 1
-        skin = biggest((m == M_SKIN) & (YY <= chin + 1), 30)
-        face = nd.binary_fill_holes(nd.binary_closing(skin, disk(9)) | egg)
-        base = np.median(rgb[skin & (lum(a) > 185)], axis=0)
-        shade = base * 0.86
+        skin = biggest((c1.mask[nw] == M_SKIN) & (YY <= HEAD[1][nw][1]), 30)
+        egg = oval(((92, 76), (90, 76))[nw], (41, 43))
+        at, size = EAR[nw]
+        ear = oval(at, size)
+        face = smooth(nd.binary_fill_holes(nd.binary_closing(skin, disk(9)) | egg | ear), 2)
         col = np.repeat(np.repeat(base[None, None], H, 0), W, 1)
-        # tối dần ở phía sau gáy và dưới cằm
-        dark = (((XX - cx - (5 if not nw else -5)) / rx) ** 2 + ((YY - cy + 6) / ry) ** 2 > 1) & face & (YY < 88) & bool(nw)
-        col[dark] = shade
-        plain = skin & ~nd.binary_dilation(eye_zone(c1, 3) if not nw else np.zeros((H, W), bool), disk(2))
-        plain &= ~(((XX - 107) / 9) ** 2 + ((YY - 111) / 5) ** 2 <= 1) if not nw else True
-        plain &= (YY > 92) & ((lum(a) > 160) | (XX < 60) | (YY > 104))
-        col[plain] = rgb[plain]
+        edge = ear & ~nd.binary_erosion(ear, disk(1)) & ((XX > at[0]) if not nw else (XX < at[0] + 2))  # nét vành tai, hở ở chỗ nối với má
+        col[edge] = base * 0.66
+        if not nw:  # từ sau không thấy lòng tai
+            col[oval((55, 98.5), (3, 4.5))] = base * 0.8
         part = np.where(face, SKIN, FIXED)
         rim = nd.binary_dilation(face, disk(2)) & ~face
         col[rim] = INK
-        # nét gốc quanh tai và hàm
-        ink = (a[..., 3] > 0) & (m == 0) & (lum(a) < 60) & (YY > 88) & (YY <= chin + 4) & nd.binary_dilation(skin, disk(4)) & ~face
-        col[ink] = rgb[ink]
-        out.append(cell(col.clip(0, 255).astype(np.uint8), part, face | rim | ink))
+        out.append(cell(col.clip(0, 255).astype(np.uint8), part, face | rim))
     return np.hstack(out)
 
 
@@ -582,7 +640,7 @@ def main():
     FACE.append(sheet[:, :W, 3] == 254 - SKIN)
     write("head/skull", sheet)
     for name, n in HAIRS.items():
-        write(f"head/hair_{name}", hair_cells(chars[n]))
+        write(f"head/hair_{name}", hair_cells(chars[n], sheet))
     for name, n in EYES.items():
         write(f"head/eyes_{name}", eye_cells(chars[n]))
     for name, n in MOUTHS.items():
