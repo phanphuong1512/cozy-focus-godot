@@ -162,16 +162,34 @@ def outline(img):
     return Image.fromarray(a.astype(np.uint8))
 
 
+# Tranh gốc của sofa và ghế bành có mặt ngồi cao 27 tới 31 pixel, trong khi mọi ghế khác cao SEAT. Hạ bằng cách bớt một
+# lát ngang: (cột và hàng của góc đế phía trước, bớt ở đế, bớt ở chân). Đế chỉ có vải trơn nên không lộ chỗ cắt.
+LOWER = {
+    "living_room/sofa_iso": (84, 98, 4, 4), "living_room/sofa_straight": (84, 98, 4, 4),
+    "library/loveseat": (78, 106, 8, 4), "library/armchair": (38, 82, 6, 4),
+}
+
+
+def lower(img, x0, y0, rail, legs):
+    """Bớt `rail` pixel ở đế và `legs` pixel ở chân; phần bên trên dời xuống nguyên vẹn nên vẫn đúng góc 2:1."""
+    a = np.array(img)
+    out = np.zeros_like(a)
+    for x in range(img.width):
+        base = y0 - abs(x - x0) // 2
+        rows = np.r_[:base - 2 - rail, base - 2:base + 2, base + 2 + legs:img.height]
+        out[rail + legs:, x] = a[rows, x]
+    return Image.fromarray(out[rail + legs:])
+
+
 def save(name, img, crop=True):
     img = outline(trim(img) if crop else img)
-    write(name, img)
+    sink = (lambda i: lower(i, *LOWER[name])) if name in LOWER else (lambda i: i)
+    write(name, sink(img))
     if name in FRONT:
         mask = Image.new("L", img.size)
         ImageDraw.Draw(mask).polygon([(x * img.width, y * img.height) for x, y in FRONT[name]], fill=255)
         front = Image.composite(img, Image.new("RGBA", img.size), mask)
-        write(name + "_front", despeckle(front, 6))
-    if name == "library/pouf":
-        over_shins(name, img)
+        write(name + "_front", sink(despeckle(front, 6)))
 
 
 # Người ngồi quay lưng về phía mắt nhìn: cẳng chân buông ở mép ghế bên kia nên mặt ghế và chân ghế phải che nó.
@@ -180,7 +198,7 @@ def save(name, img, crop=True):
 SHINS = {
     "workspace/chair_front": (-13, -21), "workspace/chair_side": (-13, -21), "library/study_chair_back": (-13, -21),
     "office/shell_yellow_back": (-13, -21), "office/shell_coral_back": (-13, -21),
-    "library/pouf": (-13, -17), "office/stool": (-13, -17),
+    "library/pouf": (-13, -21), "office/stool": (-13, -21),
 }
 FACING_NE = ("workspace/chair_side", "library/pouf", "office/stool")
 
@@ -462,14 +480,13 @@ PLAIN = {
 # tên: (bảng vẽ, khung cắt, đơn vị phòng trên một pixel)
 LIBRARY = {
     "bookcase": ("library", (30, 20, 440, 490), 0.40), "armchair": ("library", (560, 110, 910, 440), 0.32),
-    "reading_table": ("library", (990, 110, 1520, 470), 0.36), 
     "coffee_bar": ("library", (505, 560, 990, 960), 0.39), 
     
     "loveseat": ("library2", (1010, 100, 1500, 490), 0.34), "ladder": ("library2", (70, 500, 340, 940), 0.30),
     "planter": ("library2", (500, 540, 960, 940), 0.35), "fireplace": ("library2", (1060, 520, 1470, 970), 0.38),
     "fig_tree": ("decor", (60, 30, 290, 440), 0.40), "monstera": ("decor", (430, 90, 720, 430), 0.32),
     "floor_lamp": ("decor", (870, 60, 1040, 440), 0.37), "globe": ("decor", (1230, 100, 1440, 430), 0.27),
-    "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36), "pouf": ("decor", (440, 650, 700, 840), 0.30),
+    "grandfather_clock": ("decor", (90, 520, 270, 960), 0.36),
     "book_pile": ("decor", (810, 600, 1130, 880), 0.25), "telescope": ("decor", (1220, 580, 1470, 930), 0.30),
 }
 DOOR_W, DOOR_H, DOOR_BASE = 124, 142, 26  # khung ảnh chung của cửa đóng và mở; DOOR_BASE: từ giữa cạnh ô xuống đáy ảnh
@@ -736,7 +753,7 @@ def window_wall():
 
 # độ dốc (xuống phải, lên phải) đo trên tranh gốc của các món vẽ thoải hoặc dốc hơn 2:1
 ISO = {
-    "armchair": (0.415, 0.425), "reading_table": (0.465, 0.42), "coffee_bar": (0.415, 0.46),
+    "armchair": (0.415, 0.425), "coffee_bar": (0.415, 0.46),
     "loveseat": (0.41, 0.40), "planter": (0.435, 0.445), "fireplace": (0.415, 0.485), "ladder": (0.465, 0.43),
     "book_pile": (0.50, 0.445),
     "living_room/sofa_iso": (0.425, 0.42),

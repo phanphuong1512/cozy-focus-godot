@@ -94,98 +94,50 @@
    },
    {
     "uid": "item_8",
-    "catalogId": "laptop_back",
-    "gx": 3.6,
-    "gy": 3.5,
+    "catalogId": "study_chair",
+    "gx": 2.24,
+    "gy": 3.0,
     "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "item_6"
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "item_9",
-    "catalogId": "laptop_back",
-    "gx": 3.6,
-    "gy": 4.5,
+    "catalogId": "study_chair",
+    "gx": 2.24,
+    "gy": 4.0,
     "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "item_6"
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "item_10",
-    "catalogId": "laptops",
-    "gx": 4.48,
-    "gy": 3.5,
+    "catalogId": "study_chair_back",
+    "gx": 4.76,
+    "gy": 3.0,
     "rotation": 0,
     "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "item_6"
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "item_11",
-    "catalogId": "laptops",
-    "gx": 4.48,
-    "gy": 4.5,
+    "catalogId": "study_chair_back",
+    "gx": 4.76,
+    "gy": 4.0,
     "rotation": 0,
     "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "item_6"
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "item_12",
-    "catalogId": "study_chair",
-    "gx": 2.24,
-    "gy": 3.0,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "item_13",
-    "catalogId": "study_chair",
-    "gx": 2.24,
-    "gy": 4.0,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "item_14",
-    "catalogId": "study_chair_back",
-    "gx": 4.76,
-    "gy": 3.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "item_15",
-    "catalogId": "study_chair_back",
-    "gx": 4.76,
-    "gy": 4.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "item_16",
     "catalogId": "armchair",
     "gx": 6,
     "gy": 3,
@@ -196,7 +148,7 @@
     "toggled": false
    },
    {
-    "uid": "item_17",
+    "uid": "item_13",
     "catalogId": "round_table",
     "gx": 6,
     "gy": 4,
@@ -207,7 +159,7 @@
     "toggled": false
    },
    {
-    "uid": "item_18",
+    "uid": "item_14",
     "catalogId": "monstera",
     "gx": 7,
     "gy": 6,
@@ -218,7 +170,7 @@
     "toggled": false
    },
    {
-    "uid": "item_19",
+    "uid": "item_15",
     "catalogId": "main_door_t",
     "gx": 0,
     "gy": 5,
@@ -229,7 +181,7 @@
     "toggled": false
    },
    {
-    "uid": "item_20",
+    "uid": "item_16",
     "catalogId": "sunburst_clock",
     "gx": 2,
     "gy": 0,
@@ -240,7 +192,7 @@
     "toggled": false
    },
    {
-    "uid": "item_21",
+    "uid": "item_17",
     "catalogId": "window_curtains",
     "gx": 5,
     "gy": 0,
@@ -339,18 +291,6 @@
    },
    {
     "uid": "p_5",
-    "catalogId": "laptops",
-    "gx": 3.5,
-    "gy": 4.95,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 44,
-    "toggled": false,
-    "parentSurfaceUid": "p_2"
-   },
-   {
-    "uid": "p_6",
     "catalogId": "desk_plant",
     "gx": 3.4,
     "gy": 5.65,
@@ -362,7 +302,7 @@
     "parentSurfaceUid": "p_2"
    },
    {
-    "uid": "p_7",
+    "uid": "p_6",
     "catalogId": "window_curtains",
     "gx": 3,
     "gy": 4,
@@ -373,7 +313,7 @@
     "toggled": false
    },
    {
-    "uid": "p_8",
+    "uid": "p_7",
     "catalogId": "bookcase",
     "gx": 4,
     "gy": 3,
@@ -384,7 +324,7 @@
     "toggled": false
    },
    {
-    "uid": "p_9",
+    "uid": "p_8",
     "catalogId": "sunburst_clock",
     "gx": 6,
     "gy": 3,
@@ -395,7 +335,7 @@
     "toggled": false
    },
    {
-    "uid": "p_10",
+    "uid": "p_9",
     "catalogId": "armchair",
     "gx": 7,
     "gy": 3,
@@ -406,7 +346,7 @@
     "toggled": false
    },
    {
-    "uid": "p_11",
+    "uid": "p_10",
     "catalogId": "floor_lamp",
     "gx": 8,
     "gy": 3,
@@ -417,7 +357,7 @@
     "toggled": false
    },
    {
-    "uid": "p_12",
+    "uid": "p_11",
     "catalogId": "round_table",
     "gx": 6,
     "gy": 5.5,
@@ -428,7 +368,7 @@
     "toggled": false
    },
    {
-    "uid": "p_13",
+    "uid": "p_12",
     "catalogId": "pouf",
     "gx": 6,
     "gy": 6.5,
@@ -439,7 +379,7 @@
     "toggled": false
    },
    {
-    "uid": "p_14",
+    "uid": "p_13",
     "catalogId": "main_door_t",
     "gx": 3,
     "gy": 7,
@@ -1029,98 +969,50 @@
    },
    {
     "uid": "m_19",
-    "catalogId": "laptop_back",
-    "gx": 12.6,
-    "gy": 10.5,
+    "catalogId": "study_chair",
+    "gx": 11.24,
+    "gy": 10.0,
     "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_17"
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "m_20",
-    "catalogId": "laptop_back",
-    "gx": 12.6,
-    "gy": 11.5,
+    "catalogId": "study_chair",
+    "gx": 11.24,
+    "gy": 11.0,
     "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_17"
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "m_21",
-    "catalogId": "laptops",
-    "gx": 13.48,
-    "gy": 10.5,
+    "catalogId": "study_chair_back",
+    "gx": 13.76,
+    "gy": 10.0,
     "rotation": 0,
     "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_17"
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "m_22",
-    "catalogId": "laptops",
-    "gx": 13.48,
-    "gy": 11.5,
+    "catalogId": "study_chair_back",
+    "gx": 13.76,
+    "gy": 11.0,
     "rotation": 0,
     "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_17"
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "m_23",
-    "catalogId": "study_chair",
-    "gx": 11.24,
-    "gy": 10.0,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_24",
-    "catalogId": "study_chair",
-    "gx": 11.24,
-    "gy": 11.0,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_25",
-    "catalogId": "study_chair_back",
-    "gx": 13.76,
-    "gy": 10.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_26",
-    "catalogId": "study_chair_back",
-    "gx": 13.76,
-    "gy": 11.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_27",
     "catalogId": "study_table",
     "gx": 12,
     "gy": 12,
@@ -1131,7 +1023,7 @@
     "toggled": false
    },
    {
-    "uid": "m_28",
+    "uid": "m_24",
     "catalogId": "desk_lamp",
     "gx": 13.0,
     "gy": 13.0,
@@ -1140,102 +1032,54 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "m_27"
+    "parentSurfaceUid": "m_23"
+   },
+   {
+    "uid": "m_25",
+    "catalogId": "study_chair",
+    "gx": 11.24,
+    "gy": 12.0,
+    "rotation": 0,
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "m_26",
+    "catalogId": "study_chair",
+    "gx": 11.24,
+    "gy": 13.0,
+    "rotation": 0,
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "m_27",
+    "catalogId": "study_chair_back",
+    "gx": 13.76,
+    "gy": 12.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "m_28",
+    "catalogId": "study_chair_back",
+    "gx": 13.76,
+    "gy": 13.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
    },
    {
     "uid": "m_29",
-    "catalogId": "laptop_back",
-    "gx": 12.6,
-    "gy": 12.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_27"
-   },
-   {
-    "uid": "m_30",
-    "catalogId": "laptop_back",
-    "gx": 12.6,
-    "gy": 13.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_27"
-   },
-   {
-    "uid": "m_31",
-    "catalogId": "laptops",
-    "gx": 13.48,
-    "gy": 12.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_27"
-   },
-   {
-    "uid": "m_32",
-    "catalogId": "laptops",
-    "gx": 13.48,
-    "gy": 13.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_27"
-   },
-   {
-    "uid": "m_33",
-    "catalogId": "study_chair",
-    "gx": 11.24,
-    "gy": 12.0,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_34",
-    "catalogId": "study_chair",
-    "gx": 11.24,
-    "gy": 13.0,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_35",
-    "catalogId": "study_chair_back",
-    "gx": 13.76,
-    "gy": 12.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_36",
-    "catalogId": "study_chair_back",
-    "gx": 13.76,
-    "gy": 13.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "m_37",
     "catalogId": "study_table",
     "gx": 16,
     "gy": 10,
@@ -1246,7 +1090,7 @@
     "toggled": false
    },
    {
-    "uid": "m_38",
+    "uid": "m_30",
     "catalogId": "desk_lamp",
     "gx": 17.0,
     "gy": 11.0,
@@ -1255,58 +1099,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "m_37"
+    "parentSurfaceUid": "m_29"
    },
    {
-    "uid": "m_39",
-    "catalogId": "laptop_back",
-    "gx": 16.6,
-    "gy": 10.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_37"
-   },
-   {
-    "uid": "m_40",
-    "catalogId": "laptop_back",
-    "gx": 16.6,
-    "gy": 11.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_37"
-   },
-   {
-    "uid": "m_41",
-    "catalogId": "laptops",
-    "gx": 17.48,
-    "gy": 10.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_37"
-   },
-   {
-    "uid": "m_42",
-    "catalogId": "laptops",
-    "gx": 17.48,
-    "gy": 11.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_37"
-   },
-   {
-    "uid": "m_43",
+    "uid": "m_31",
     "catalogId": "study_chair",
     "gx": 15.24,
     "gy": 10.0,
@@ -1317,7 +1113,7 @@
     "toggled": false
    },
    {
-    "uid": "m_44",
+    "uid": "m_32",
     "catalogId": "study_chair",
     "gx": 15.24,
     "gy": 11.0,
@@ -1328,7 +1124,7 @@
     "toggled": false
    },
    {
-    "uid": "m_45",
+    "uid": "m_33",
     "catalogId": "study_chair_back",
     "gx": 17.76,
     "gy": 10.0,
@@ -1339,7 +1135,7 @@
     "toggled": false
    },
    {
-    "uid": "m_46",
+    "uid": "m_34",
     "catalogId": "study_chair_back",
     "gx": 17.76,
     "gy": 11.0,
@@ -1350,7 +1146,7 @@
     "toggled": false
    },
    {
-    "uid": "m_47",
+    "uid": "m_35",
     "catalogId": "study_table",
     "gx": 16,
     "gy": 12,
@@ -1361,7 +1157,7 @@
     "toggled": false
    },
    {
-    "uid": "m_48",
+    "uid": "m_36",
     "catalogId": "desk_lamp",
     "gx": 17.0,
     "gy": 13.0,
@@ -1370,58 +1166,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "m_47"
+    "parentSurfaceUid": "m_35"
    },
    {
-    "uid": "m_49",
-    "catalogId": "laptop_back",
-    "gx": 16.6,
-    "gy": 12.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_47"
-   },
-   {
-    "uid": "m_50",
-    "catalogId": "laptop_back",
-    "gx": 16.6,
-    "gy": 13.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_47"
-   },
-   {
-    "uid": "m_51",
-    "catalogId": "laptops",
-    "gx": 17.48,
-    "gy": 12.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_47"
-   },
-   {
-    "uid": "m_52",
-    "catalogId": "laptops",
-    "gx": 17.48,
-    "gy": 13.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_47"
-   },
-   {
-    "uid": "m_53",
+    "uid": "m_37",
     "catalogId": "study_chair",
     "gx": 15.24,
     "gy": 12.0,
@@ -1432,7 +1180,7 @@
     "toggled": false
    },
    {
-    "uid": "m_54",
+    "uid": "m_38",
     "catalogId": "study_chair",
     "gx": 15.24,
     "gy": 13.0,
@@ -1443,7 +1191,7 @@
     "toggled": false
    },
    {
-    "uid": "m_55",
+    "uid": "m_39",
     "catalogId": "study_chair_back",
     "gx": 17.76,
     "gy": 12.0,
@@ -1454,7 +1202,7 @@
     "toggled": false
    },
    {
-    "uid": "m_56",
+    "uid": "m_40",
     "catalogId": "study_chair_back",
     "gx": 17.76,
     "gy": 13.0,
@@ -1465,7 +1213,7 @@
     "toggled": false
    },
    {
-    "uid": "m_57",
+    "uid": "m_41",
     "catalogId": "globe",
     "gx": 10,
     "gy": 8,
@@ -1476,7 +1224,7 @@
     "toggled": false
    },
    {
-    "uid": "m_58",
+    "uid": "m_42",
     "catalogId": "ladder",
     "gx": 12,
     "gy": 8,
@@ -1487,7 +1235,7 @@
     "toggled": false
    },
    {
-    "uid": "m_59",
+    "uid": "m_43",
     "catalogId": "bookcase",
     "gx": 14,
     "gy": 8,
@@ -1498,7 +1246,7 @@
     "toggled": false
    },
    {
-    "uid": "m_60",
+    "uid": "m_44",
     "catalogId": "floor_lamp",
     "gx": 10,
     "gy": 12,
@@ -1509,7 +1257,7 @@
     "toggled": false
    },
    {
-    "uid": "m_61",
+    "uid": "m_45",
     "catalogId": "book_pile",
     "gx": 10,
     "gy": 10,
@@ -1520,7 +1268,7 @@
     "toggled": false
    },
    {
-    "uid": "m_62",
+    "uid": "m_46",
     "catalogId": "planter",
     "gx": 11,
     "gy": 15,
@@ -1531,7 +1279,7 @@
     "toggled": false
    },
    {
-    "uid": "m_63",
+    "uid": "m_47",
     "catalogId": "planter",
     "gx": 13,
     "gy": 15,
@@ -1542,7 +1290,7 @@
     "toggled": false
    },
    {
-    "uid": "m_64",
+    "uid": "m_48",
     "catalogId": "fig_tree",
     "gx": 19,
     "gy": 15,
@@ -1553,7 +1301,7 @@
     "toggled": false
    },
    {
-    "uid": "m_65",
+    "uid": "m_49",
     "catalogId": "monstera",
     "gx": 19,
     "gy": 8,
@@ -1564,7 +1312,7 @@
     "toggled": false
    },
    {
-    "uid": "m_66",
+    "uid": "m_50",
     "catalogId": "planter",
     "gx": 1,
     "gy": 8,
@@ -1575,7 +1323,7 @@
     "toggled": false
    },
    {
-    "uid": "m_67",
+    "uid": "m_51",
     "catalogId": "planter",
     "gx": 3,
     "gy": 8,
@@ -1586,7 +1334,7 @@
     "toggled": false
    },
    {
-    "uid": "m_68",
+    "uid": "m_52",
     "catalogId": "fig_tree",
     "gx": 1,
     "gy": 10,
@@ -1597,7 +1345,7 @@
     "toggled": false
    },
    {
-    "uid": "m_69",
+    "uid": "m_53",
     "catalogId": "monstera",
     "gx": 1,
     "gy": 11,
@@ -1608,7 +1356,7 @@
     "toggled": false
    },
    {
-    "uid": "m_70",
+    "uid": "m_54",
     "catalogId": "fig_tree",
     "gx": 1,
     "gy": 13,
@@ -1619,7 +1367,7 @@
     "toggled": false
    },
    {
-    "uid": "m_71",
+    "uid": "m_55",
     "catalogId": "loveseat",
     "gx": 3,
     "gy": 10,
@@ -1630,7 +1378,7 @@
     "toggled": false
    },
    {
-    "uid": "m_72",
+    "uid": "m_56",
     "catalogId": "round_table",
     "gx": 3,
     "gy": 11,
@@ -1641,7 +1389,7 @@
     "toggled": false
    },
    {
-    "uid": "m_73",
+    "uid": "m_57",
     "catalogId": "armchair",
     "gx": 2,
     "gy": 11,
@@ -1652,7 +1400,7 @@
     "toggled": false
    },
    {
-    "uid": "m_74",
+    "uid": "m_58",
     "catalogId": "pouf",
     "gx": 4,
     "gy": 12,
@@ -1663,7 +1411,7 @@
     "toggled": false
    },
    {
-    "uid": "m_75",
+    "uid": "m_59",
     "catalogId": "planter",
     "gx": 2,
     "gy": 14,
@@ -1674,7 +1422,7 @@
     "toggled": false
    },
    {
-    "uid": "m_76",
+    "uid": "m_60",
     "catalogId": "planter",
     "gx": 4,
     "gy": 14,
@@ -1685,7 +1433,7 @@
     "toggled": false
    },
    {
-    "uid": "m_77",
+    "uid": "m_61",
     "catalogId": "monstera",
     "gx": 6,
     "gy": 11,
@@ -1696,7 +1444,7 @@
     "toggled": false
    },
    {
-    "uid": "m_78",
+    "uid": "m_62",
     "catalogId": "study_booth",
     "gx": 1,
     "gy": 1,
@@ -1707,7 +1455,7 @@
     "toggled": false
    },
    {
-    "uid": "m_79",
+    "uid": "m_63",
     "catalogId": "study_chair_back",
     "gx": 1.0,
     "gy": 1.76,
@@ -1718,7 +1466,7 @@
     "toggled": false
    },
    {
-    "uid": "m_80",
+    "uid": "m_64",
     "catalogId": "study_booth",
     "gx": 3,
     "gy": 1,
@@ -1729,7 +1477,7 @@
     "toggled": false
    },
    {
-    "uid": "m_81",
+    "uid": "m_65",
     "catalogId": "study_chair_back",
     "gx": 3.0,
     "gy": 1.76,
@@ -1740,7 +1488,7 @@
     "toggled": false
    },
    {
-    "uid": "m_82",
+    "uid": "m_66",
     "catalogId": "study_booth",
     "gx": 5,
     "gy": 1,
@@ -1751,7 +1499,7 @@
     "toggled": false
    },
    {
-    "uid": "m_83",
+    "uid": "m_67",
     "catalogId": "study_chair_back",
     "gx": 5.0,
     "gy": 1.76,
@@ -1762,7 +1510,7 @@
     "toggled": false
    },
    {
-    "uid": "m_84",
+    "uid": "m_68",
     "catalogId": "study_booth",
     "gx": 1,
     "gy": 4,
@@ -1773,7 +1521,7 @@
     "toggled": false
    },
    {
-    "uid": "m_85",
+    "uid": "m_69",
     "catalogId": "study_chair_back",
     "gx": 1.0,
     "gy": 4.76,
@@ -1784,7 +1532,7 @@
     "toggled": false
    },
    {
-    "uid": "m_86",
+    "uid": "m_70",
     "catalogId": "study_booth",
     "gx": 3,
     "gy": 4,
@@ -1795,7 +1543,7 @@
     "toggled": false
    },
    {
-    "uid": "m_87",
+    "uid": "m_71",
     "catalogId": "study_chair_back",
     "gx": 3.0,
     "gy": 4.76,
@@ -1806,7 +1554,7 @@
     "toggled": false
    },
    {
-    "uid": "m_88",
+    "uid": "m_72",
     "catalogId": "monstera",
     "gx": 0,
     "gy": 0,
@@ -1817,7 +1565,7 @@
     "toggled": false
    },
    {
-    "uid": "m_89",
+    "uid": "m_73",
     "catalogId": "book_pile",
     "gx": 0,
     "gy": 3,
@@ -1828,7 +1576,7 @@
     "toggled": false
    },
    {
-    "uid": "m_90",
+    "uid": "m_74",
     "catalogId": "planter",
     "gx": 0,
     "gy": 6,
@@ -1839,7 +1587,7 @@
     "toggled": false
    },
    {
-    "uid": "m_91",
+    "uid": "m_75",
     "catalogId": "book_pile",
     "gx": 2,
     "gy": 6,
@@ -1850,7 +1598,7 @@
     "toggled": false
    },
    {
-    "uid": "m_92",
+    "uid": "m_76",
     "catalogId": "fig_tree",
     "gx": 6,
     "gy": 0,
@@ -1861,7 +1609,7 @@
     "toggled": false
    },
    {
-    "uid": "m_93",
+    "uid": "m_77",
     "catalogId": "armchair",
     "gx": 12,
     "gy": 1,
@@ -1872,7 +1620,7 @@
     "toggled": false
    },
    {
-    "uid": "m_94",
+    "uid": "m_78",
     "catalogId": "round_table",
     "gx": 13,
     "gy": 1,
@@ -1883,7 +1631,7 @@
     "toggled": false
    },
    {
-    "uid": "m_95",
+    "uid": "m_79",
     "catalogId": "armchair",
     "gx": 14,
     "gy": 1,
@@ -1894,7 +1642,7 @@
     "toggled": false
    },
    {
-    "uid": "m_96",
+    "uid": "m_80",
     "catalogId": "book_pile",
     "gx": 11,
     "gy": 0,
@@ -1905,7 +1653,7 @@
     "toggled": false
    },
    {
-    "uid": "m_97",
+    "uid": "m_81",
     "catalogId": "telescope",
     "gx": 20,
     "gy": 1,
@@ -1916,7 +1664,7 @@
     "toggled": false
    },
    {
-    "uid": "m_98",
+    "uid": "m_82",
     "catalogId": "globe",
     "gx": 20,
     "gy": 0,
@@ -1927,7 +1675,7 @@
     "toggled": false
    },
    {
-    "uid": "m_99",
+    "uid": "m_83",
     "catalogId": "study_table",
     "gx": 17,
     "gy": 1,
@@ -1938,7 +1686,7 @@
     "toggled": false
    },
    {
-    "uid": "m_100",
+    "uid": "m_84",
     "catalogId": "desk_lamp",
     "gx": 18.0,
     "gy": 2.0,
@@ -1947,58 +1695,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "m_99"
+    "parentSurfaceUid": "m_83"
    },
    {
-    "uid": "m_101",
-    "catalogId": "laptop_back",
-    "gx": 17.5,
-    "gy": 1.6,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_99"
-   },
-   {
-    "uid": "m_102",
-    "catalogId": "laptop_back",
-    "gx": 18.5,
-    "gy": 1.6,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_99"
-   },
-   {
-    "uid": "m_103",
-    "catalogId": "laptops",
-    "gx": 17.5,
-    "gy": 2.48,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_99"
-   },
-   {
-    "uid": "m_104",
-    "catalogId": "laptops",
-    "gx": 18.5,
-    "gy": 2.48,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_99"
-   },
-   {
-    "uid": "m_105",
+    "uid": "m_85",
     "catalogId": "study_chair",
     "gx": 17.0,
     "gy": 0.24,
@@ -2009,7 +1709,7 @@
     "toggled": false
    },
    {
-    "uid": "m_106",
+    "uid": "m_86",
     "catalogId": "study_chair",
     "gx": 18.0,
     "gy": 0.24,
@@ -2020,7 +1720,7 @@
     "toggled": false
    },
    {
-    "uid": "m_107",
+    "uid": "m_87",
     "catalogId": "study_chair_back",
     "gx": 17.0,
     "gy": 2.76,
@@ -2031,7 +1731,7 @@
     "toggled": false
    },
    {
-    "uid": "m_108",
+    "uid": "m_88",
     "catalogId": "study_chair_back",
     "gx": 18.0,
     "gy": 2.76,
@@ -2042,7 +1742,7 @@
     "toggled": false
    },
    {
-    "uid": "m_109",
+    "uid": "m_89",
     "catalogId": "planter",
     "gx": 13,
     "gy": 3,
@@ -2053,7 +1753,7 @@
     "toggled": false
    },
    {
-    "uid": "m_110",
+    "uid": "m_90",
     "catalogId": "fig_tree",
     "gx": 20,
     "gy": 3,
@@ -2064,7 +1764,7 @@
     "toggled": false
    },
    {
-    "uid": "m_111",
+    "uid": "m_91",
     "catalogId": "study_table",
     "gx": 24,
     "gy": 9,
@@ -2075,7 +1775,7 @@
     "toggled": false
    },
    {
-    "uid": "m_112",
+    "uid": "m_92",
     "catalogId": "desk_lamp",
     "gx": 25.0,
     "gy": 10.0,
@@ -2084,58 +1784,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "m_111"
+    "parentSurfaceUid": "m_91"
    },
    {
-    "uid": "m_113",
-    "catalogId": "laptop_back",
-    "gx": 24.6,
-    "gy": 9.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_111"
-   },
-   {
-    "uid": "m_114",
-    "catalogId": "laptop_back",
-    "gx": 24.6,
-    "gy": 10.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_111"
-   },
-   {
-    "uid": "m_115",
-    "catalogId": "laptops",
-    "gx": 25.48,
-    "gy": 9.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_111"
-   },
-   {
-    "uid": "m_116",
-    "catalogId": "laptops",
-    "gx": 25.48,
-    "gy": 10.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "m_111"
-   },
-   {
-    "uid": "m_117",
+    "uid": "m_93",
     "catalogId": "study_chair",
     "gx": 23.24,
     "gy": 9.0,
@@ -2146,7 +1798,7 @@
     "toggled": false
    },
    {
-    "uid": "m_118",
+    "uid": "m_94",
     "catalogId": "study_chair",
     "gx": 23.24,
     "gy": 10.0,
@@ -2157,7 +1809,7 @@
     "toggled": false
    },
    {
-    "uid": "m_119",
+    "uid": "m_95",
     "catalogId": "study_chair_back",
     "gx": 25.76,
     "gy": 9.0,
@@ -2168,7 +1820,7 @@
     "toggled": false
    },
    {
-    "uid": "m_120",
+    "uid": "m_96",
     "catalogId": "study_chair_back",
     "gx": 25.76,
     "gy": 10.0,
@@ -2179,7 +1831,7 @@
     "toggled": false
    },
    {
-    "uid": "m_121",
+    "uid": "m_97",
     "catalogId": "fridge",
     "gx": 27,
     "gy": 7,
@@ -2190,7 +1842,7 @@
     "toggled": false
    },
    {
-    "uid": "m_122",
+    "uid": "m_98",
     "catalogId": "bookcase",
     "gx": 22,
     "gy": 7,
@@ -2201,7 +1853,7 @@
     "toggled": false
    },
    {
-    "uid": "m_123",
+    "uid": "m_99",
     "catalogId": "loveseat",
     "gx": 25,
     "gy": 7,
@@ -2212,7 +1864,7 @@
     "toggled": false
    },
    {
-    "uid": "m_124",
+    "uid": "m_100",
     "catalogId": "round_table",
     "gx": 27,
     "gy": 10,
@@ -2223,7 +1875,7 @@
     "toggled": false
    },
    {
-    "uid": "m_125",
+    "uid": "m_101",
     "catalogId": "study_chair",
     "gx": 27.0,
     "gy": 9.24,
@@ -2234,7 +1886,7 @@
     "toggled": false
    },
    {
-    "uid": "m_126",
+    "uid": "m_102",
     "catalogId": "study_chair_back",
     "gx": 27.0,
     "gy": 10.76,
@@ -2245,7 +1897,7 @@
     "toggled": false
    },
    {
-    "uid": "m_127",
+    "uid": "m_103",
     "catalogId": "fig_tree",
     "gx": 22,
     "gy": 13,
@@ -2256,7 +1908,7 @@
     "toggled": false
    },
    {
-    "uid": "m_128",
+    "uid": "m_104",
     "catalogId": "planter",
     "gx": 23,
     "gy": 13,
@@ -2267,7 +1919,7 @@
     "toggled": false
    },
    {
-    "uid": "m_129",
+    "uid": "m_105",
     "catalogId": "monstera",
     "gx": 27,
     "gy": 13,
@@ -2278,7 +1930,7 @@
     "toggled": false
    },
    {
-    "uid": "m_130",
+    "uid": "m_106",
     "catalogId": "fireplace",
     "gx": 27,
     "gy": 16,
@@ -2289,7 +1941,7 @@
     "toggled": false
    },
    {
-    "uid": "m_131",
+    "uid": "m_107",
     "catalogId": "loveseat",
     "gx": 25,
     "gy": 18,
@@ -2300,7 +1952,7 @@
     "toggled": false
    },
    {
-    "uid": "m_132",
+    "uid": "m_108",
     "catalogId": "round_table",
     "gx": 27,
     "gy": 18,
@@ -2311,7 +1963,7 @@
     "toggled": false
    },
    {
-    "uid": "m_133",
+    "uid": "m_109",
     "catalogId": "pouf",
     "gx": 27,
     "gy": 20,
@@ -2322,7 +1974,7 @@
     "toggled": false
    },
    {
-    "uid": "m_134",
+    "uid": "m_110",
     "catalogId": "pouf",
     "gx": 28,
     "gy": 19,
@@ -2333,7 +1985,7 @@
     "toggled": false
    },
    {
-    "uid": "m_135",
+    "uid": "m_111",
     "catalogId": "floor_lamp",
     "gx": 24,
     "gy": 17,
@@ -2344,7 +1996,7 @@
     "toggled": false
    },
    {
-    "uid": "m_136",
+    "uid": "m_112",
     "catalogId": "book_pile",
     "gx": 29,
     "gy": 17,
@@ -2355,7 +2007,7 @@
     "toggled": false
    },
    {
-    "uid": "m_137",
+    "uid": "m_113",
     "catalogId": "monstera",
     "gx": 29,
     "gy": 21,
@@ -2366,7 +2018,7 @@
     "toggled": false
    },
    {
-    "uid": "m_138",
+    "uid": "m_114",
     "catalogId": "fig_tree",
     "gx": 14,
     "gy": 28,
@@ -2377,7 +2029,7 @@
     "toggled": false
    },
    {
-    "uid": "m_139",
+    "uid": "m_115",
     "catalogId": "planter",
     "gx": 18,
     "gy": 28,
@@ -2388,7 +2040,7 @@
     "toggled": false
    },
    {
-    "uid": "m_140",
+    "uid": "m_116",
     "catalogId": "armchair",
     "gx": 15,
     "gy": 29,
@@ -2399,7 +2051,7 @@
     "toggled": false
    },
    {
-    "uid": "m_141",
+    "uid": "m_117",
     "catalogId": "round_table",
     "gx": 16,
     "gy": 29,
@@ -2410,7 +2062,7 @@
     "toggled": false
    },
    {
-    "uid": "m_142",
+    "uid": "m_118",
     "catalogId": "watermelon_mat",
     "gx": 18,
     "gy": 30,
@@ -2421,7 +2073,7 @@
     "toggled": false
    },
    {
-    "uid": "m_143",
+    "uid": "m_119",
     "catalogId": "planter",
     "gx": 14,
     "gy": 31,
@@ -2432,7 +2084,7 @@
     "toggled": false
    },
    {
-    "uid": "m_144",
+    "uid": "m_120",
     "catalogId": "monstera",
     "gx": 19,
     "gy": 31,
@@ -2688,114 +2340,6 @@
    },
    {
     "uid": "o_13",
-    "catalogId": "laptop_back",
-    "gx": 7.5,
-    "gy": 6.1,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_1"
-   },
-   {
-    "uid": "o_14",
-    "catalogId": "open_book",
-    "gx": 8.5,
-    "gy": 6.1,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_1"
-   },
-   {
-    "uid": "o_15",
-    "catalogId": "laptop_back",
-    "gx": 10.0,
-    "gy": 6.1,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_2"
-   },
-   {
-    "uid": "o_16",
-    "catalogId": "laptop_back",
-    "gx": 12.0,
-    "gy": 6.1,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_2"
-   },
-   {
-    "uid": "o_17",
-    "catalogId": "laptops",
-    "gx": 7.5,
-    "gy": 6.98,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_1"
-   },
-   {
-    "uid": "o_18",
-    "catalogId": "monitor",
-    "gx": 8.5,
-    "gy": 6.98,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_1"
-   },
-   {
-    "uid": "o_19",
-    "catalogId": "laptops",
-    "gx": 11.0,
-    "gy": 6.98,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_2"
-   },
-   {
-    "uid": "o_20",
-    "catalogId": "drawing_tablet",
-    "gx": 12.0,
-    "gy": 6.98,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_2"
-   },
-   {
-    "uid": "o_21",
-    "catalogId": "paperbacks",
-    "gx": 7.6,
-    "gy": 6.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "o_1"
-   },
-   {
-    "uid": "o_22",
     "catalogId": "chair_back",
     "gx": 7.0,
     "gy": 4.74,
@@ -2806,7 +2350,7 @@
     "toggled": false
    },
    {
-    "uid": "o_23",
+    "uid": "o_14",
     "catalogId": "chair_back",
     "gx": 9.5,
     "gy": 4.74,
@@ -2817,7 +2361,7 @@
     "toggled": false
    },
    {
-    "uid": "o_24",
+    "uid": "o_15",
     "catalogId": "chair_back",
     "gx": 11.5,
     "gy": 4.74,
@@ -2828,7 +2372,7 @@
     "toggled": false
    },
    {
-    "uid": "o_25",
+    "uid": "o_16",
     "catalogId": "chair_front",
     "gx": 8.0,
     "gy": 7.26,
@@ -2839,7 +2383,7 @@
     "toggled": false
    },
    {
-    "uid": "o_26",
+    "uid": "o_17",
     "catalogId": "chair_front",
     "gx": 10.5,
     "gy": 7.26,
@@ -2850,7 +2394,7 @@
     "toggled": false
    },
    {
-    "uid": "o_27",
+    "uid": "o_18",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 6.0,
@@ -2861,7 +2405,7 @@
     "toggled": false
    },
    {
-    "uid": "o_28",
+    "uid": "o_19",
     "catalogId": "shell_yellow",
     "gx": 8.0,
     "gy": 4.74,
@@ -2872,7 +2416,7 @@
     "toggled": false
    },
    {
-    "uid": "o_29",
+    "uid": "o_20",
     "catalogId": "shell_coral",
     "gx": 10.5,
     "gy": 4.74,
@@ -2883,7 +2427,7 @@
     "toggled": false
    },
    {
-    "uid": "o_30",
+    "uid": "o_21",
     "catalogId": "shell_coral_back",
     "gx": 7.0,
     "gy": 7.26,
@@ -2894,7 +2438,7 @@
     "toggled": false
    },
    {
-    "uid": "o_31",
+    "uid": "o_22",
     "catalogId": "shell_yellow_back",
     "gx": 9.5,
     "gy": 7.26,
@@ -2905,7 +2449,7 @@
     "toggled": false
    },
    {
-    "uid": "o_32",
+    "uid": "o_23",
     "catalogId": "shell_yellow_back",
     "gx": 11.5,
     "gy": 7.26,
@@ -2916,7 +2460,7 @@
     "toggled": false
    },
    {
-    "uid": "o_33",
+    "uid": "o_24",
     "catalogId": "shell_coral",
     "gx": 6.24,
     "gy": 6.0,
@@ -2927,7 +2471,7 @@
     "toggled": false
    },
    {
-    "uid": "o_34",
+    "uid": "o_25",
     "catalogId": "pc_tower",
     "gx": 13,
     "gy": 4.5,
@@ -2938,7 +2482,7 @@
     "toggled": false
    },
    {
-    "uid": "o_35",
+    "uid": "o_26",
     "catalogId": "paper_balls",
     "gx": 6,
     "gy": 7.5,
@@ -2949,7 +2493,7 @@
     "toggled": false
    },
    {
-    "uid": "o_36",
+    "uid": "o_27",
     "catalogId": "fig_tree",
     "gx": 3,
     "gy": 2,
@@ -2960,7 +2504,7 @@
     "toggled": false
    },
    {
-    "uid": "o_37",
+    "uid": "o_28",
     "catalogId": "cubby",
     "gx": 4,
     "gy": 2,
@@ -2971,7 +2515,7 @@
     "toggled": false
    },
    {
-    "uid": "o_38",
+    "uid": "o_29",
     "catalogId": "record_player",
     "gx": 6,
     "gy": 2,
@@ -2982,7 +2526,7 @@
     "toggled": false
    },
    {
-    "uid": "o_39",
+    "uid": "o_30",
     "catalogId": "bicycle",
     "gx": 8.5,
     "gy": 2,
@@ -2993,7 +2537,7 @@
     "toggled": false
    },
    {
-    "uid": "o_40",
+    "uid": "o_31",
     "catalogId": "pantry",
     "gx": 11,
     "gy": 2,
@@ -3004,7 +2548,7 @@
     "toggled": false
    },
    {
-    "uid": "o_41",
+    "uid": "o_32",
     "catalogId": "fridge",
     "gx": 13,
     "gy": 2,
@@ -3015,7 +2559,7 @@
     "toggled": false
    },
    {
-    "uid": "o_42",
+    "uid": "o_33",
     "catalogId": "floor_clutter",
     "gx": 14,
     "gy": 2,
@@ -3026,7 +2570,7 @@
     "toggled": false
    },
    {
-    "uid": "o_43",
+    "uid": "o_34",
     "catalogId": "boxes",
     "gx": 15,
     "gy": 2.5,
@@ -3037,7 +2581,7 @@
     "toggled": false
    },
    {
-    "uid": "o_44",
+    "uid": "o_35",
     "catalogId": "neon_name",
     "gx": 6,
     "gy": 2,
@@ -3048,7 +2592,7 @@
     "toggled": false
    },
    {
-    "uid": "o_45",
+    "uid": "o_36",
     "catalogId": "posters",
     "gx": 11,
     "gy": 2,
@@ -3059,7 +2603,7 @@
     "toggled": false
    },
    {
-    "uid": "o_46",
+    "uid": "o_37",
     "catalogId": "bunting",
     "gx": 13,
     "gy": 2,
@@ -3070,7 +2614,7 @@
     "toggled": false
    },
    {
-    "uid": "o_47",
+    "uid": "o_38",
     "catalogId": "wire_grid",
     "gx": 14,
     "gy": 2,
@@ -3081,7 +2625,7 @@
     "toggled": false
    },
    {
-    "uid": "o_48",
+    "uid": "o_39",
     "catalogId": "sofa_iso",
     "gx": 3,
     "gy": 3,
@@ -3092,7 +2636,7 @@
     "toggled": false
    },
    {
-    "uid": "o_49",
+    "uid": "o_40",
     "catalogId": "crate_table",
     "gx": 5,
     "gy": 4.5,
@@ -3103,7 +2647,7 @@
     "toggled": false
    },
    {
-    "uid": "o_50",
+    "uid": "o_41",
     "catalogId": "lounge_chair",
     "gx": 5,
     "gy": 3,
@@ -3114,7 +2658,7 @@
     "toggled": false
    },
    {
-    "uid": "o_51",
+    "uid": "o_42",
     "catalogId": "magazines",
     "gx": 3,
     "gy": 5,
@@ -3125,7 +2669,7 @@
     "toggled": false
    },
    {
-    "uid": "o_52",
+    "uid": "o_43",
     "catalogId": "stool",
     "gx": 4,
     "gy": 5.5,
@@ -3136,7 +2680,7 @@
     "toggled": false
    },
    {
-    "uid": "o_53",
+    "uid": "o_44",
     "catalogId": "metal_shelf",
     "gx": 3,
     "gy": 7,
@@ -3147,7 +2691,7 @@
     "toggled": false
    },
    {
-    "uid": "o_54",
+    "uid": "o_45",
     "catalogId": "kanban",
     "gx": 3,
     "gy": 7,
@@ -3158,7 +2702,7 @@
     "toggled": false
    },
    {
-    "uid": "o_55",
+    "uid": "o_46",
     "catalogId": "bunting",
     "gx": 3,
     "gy": 8,
@@ -3169,7 +2713,7 @@
     "toggled": false
    },
    {
-    "uid": "o_56",
+    "uid": "o_47",
     "catalogId": "studio_door",
     "gx": 3,
     "gy": 9,
@@ -3180,7 +2724,7 @@
     "toggled": false
    },
    {
-    "uid": "o_57",
+    "uid": "o_48",
     "catalogId": "sneakers",
     "gx": 4,
     "gy": 8.5,
@@ -3191,7 +2735,7 @@
     "toggled": false
    },
    {
-    "uid": "o_58",
+    "uid": "o_49",
     "catalogId": "skateboard",
     "gx": 3,
     "gy": 10,
@@ -3202,7 +2746,7 @@
     "toggled": false
    },
    {
-    "uid": "o_59",
+    "uid": "o_50",
     "catalogId": "duck",
     "gx": 5.5,
     "gy": 9,
@@ -3213,7 +2757,7 @@
     "toggled": false
    },
    {
-    "uid": "o_60",
+    "uid": "o_51",
     "catalogId": "watermelon_mat",
     "gx": 7.5,
     "gy": 9.5,
@@ -3224,7 +2768,7 @@
     "toggled": false
    },
    {
-    "uid": "o_61",
+    "uid": "o_52",
     "catalogId": "beanbag",
     "gx": 10,
     "gy": 9.5,
@@ -3235,7 +2779,7 @@
     "toggled": false
    },
    {
-    "uid": "o_62",
+    "uid": "o_53",
     "catalogId": "beanbag",
     "gx": 11.5,
     "gy": 9,
@@ -3246,7 +2790,7 @@
     "toggled": false
    },
    {
-    "uid": "o_63",
+    "uid": "o_54",
     "catalogId": "couch",
     "gx": 13,
     "gy": 9,
@@ -3257,7 +2801,7 @@
     "toggled": false
    },
    {
-    "uid": "o_64",
+    "uid": "o_55",
     "catalogId": "crate_table",
     "gx": 12,
     "gy": 10,
@@ -3268,7 +2812,7 @@
     "toggled": false
    },
    {
-    "uid": "o_65",
+    "uid": "o_56",
     "catalogId": "paper_lamp",
     "gx": 15,
     "gy": 9,
@@ -3279,7 +2823,7 @@
     "toggled": false
    },
    {
-    "uid": "o_66",
+    "uid": "o_57",
     "catalogId": "monstera",
     "gx": 15,
     "gy": 10,
@@ -3290,7 +2834,7 @@
     "toggled": false
    },
    {
-    "uid": "o_67",
+    "uid": "o_58",
     "catalogId": "plant_shelf",
     "gx": 15,
     "gy": 6.5,
@@ -3609,54 +3153,6 @@
    },
    {
     "uid": "c_2",
-    "catalogId": "laptop_back",
-    "gx": 3.6,
-    "gy": 3.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_1"
-   },
-   {
-    "uid": "c_3",
-    "catalogId": "laptop_back",
-    "gx": 3.6,
-    "gy": 5.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_1"
-   },
-   {
-    "uid": "c_4",
-    "catalogId": "laptops",
-    "gx": 4.48,
-    "gy": 4.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_1"
-   },
-   {
-    "uid": "c_5",
-    "catalogId": "open_book",
-    "gx": 3.6,
-    "gy": 4.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_1"
-   },
-   {
-    "uid": "c_6",
     "catalogId": "coffee_mug",
     "gx": 4.5,
     "gy": 3.9,
@@ -3668,10 +3164,54 @@
     "parentSurfaceUid": "c_1"
    },
    {
-    "uid": "c_7",
+    "uid": "c_3",
     "catalogId": "chair_back",
     "gx": 2.24,
     "gy": 3.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_4",
+    "catalogId": "chair_back",
+    "gx": 2.24,
+    "gy": 4.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_5",
+    "catalogId": "chair_back",
+    "gx": 2.24,
+    "gy": 5.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_6",
+    "catalogId": "chair_front",
+    "gx": 4.76,
+    "gy": 3.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_7",
+    "catalogId": "chair_front",
+    "gx": 4.76,
+    "gy": 4.0,
     "rotation": 0,
     "flipped": false,
     "layer": "floor",
@@ -3680,9 +3220,9 @@
    },
    {
     "uid": "c_8",
-    "catalogId": "chair_back",
-    "gx": 2.24,
-    "gy": 4.0,
+    "catalogId": "chair_front",
+    "gx": 4.76,
+    "gy": 5.0,
     "rotation": 0,
     "flipped": false,
     "layer": "floor",
@@ -3691,50 +3231,6 @@
    },
    {
     "uid": "c_9",
-    "catalogId": "chair_back",
-    "gx": 2.24,
-    "gy": 5.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_10",
-    "catalogId": "chair_front",
-    "gx": 4.76,
-    "gy": 3.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_11",
-    "catalogId": "chair_front",
-    "gx": 4.76,
-    "gy": 4.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_12",
-    "catalogId": "chair_front",
-    "gx": 4.76,
-    "gy": 5.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_13",
     "catalogId": "chair_front",
     "gx": 3.5,
     "gy": 5.76,
@@ -3745,7 +3241,7 @@
     "toggled": false
    },
    {
-    "uid": "c_14",
+    "uid": "c_10",
     "catalogId": "tv_chart",
     "gx": 3,
     "gy": 0,
@@ -3756,7 +3252,7 @@
     "toggled": false
    },
    {
-    "uid": "c_15",
+    "uid": "c_11",
     "catalogId": "whiteboard",
     "gx": 0,
     "gy": 3,
@@ -3767,7 +3263,7 @@
     "toggled": false
    },
    {
-    "uid": "c_16",
+    "uid": "c_12",
     "catalogId": "fig_tree",
     "gx": 0,
     "gy": 0,
@@ -3778,7 +3274,7 @@
     "toggled": false
    },
    {
-    "uid": "c_17",
+    "uid": "c_13",
     "catalogId": "monstera",
     "gx": 7,
     "gy": 0,
@@ -3789,7 +3285,7 @@
     "toggled": false
    },
    {
-    "uid": "c_18",
+    "uid": "c_14",
     "catalogId": "office_desk",
     "gx": 9,
     "gy": 1,
@@ -3800,7 +3296,7 @@
     "toggled": false
    },
    {
-    "uid": "c_19",
+    "uid": "c_15",
     "catalogId": "monitor",
     "gx": 9.32,
     "gy": 1.55,
@@ -3809,10 +3305,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_18"
+    "parentSurfaceUid": "c_14"
    },
    {
-    "uid": "c_20",
+    "uid": "c_16",
     "catalogId": "mouse_keyboards",
     "gx": 9.68,
     "gy": 1.5,
@@ -3821,10 +3317,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_18"
+    "parentSurfaceUid": "c_14"
    },
    {
-    "uid": "c_21",
+    "uid": "c_17",
     "catalogId": "monitor",
     "gx": 9.32,
     "gy": 2.5,
@@ -3833,22 +3329,34 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_18"
+    "parentSurfaceUid": "c_14"
    },
    {
-    "uid": "c_22",
-    "catalogId": "coffee_mug",
-    "gx": 9.65,
-    "gy": 2.8,
+    "uid": "c_18",
+    "catalogId": "mouse_keyboards",
+    "gx": 9.68,
+    "gy": 2.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_18"
+    "parentSurfaceUid": "c_14"
    },
    {
-    "uid": "c_23",
+    "uid": "c_19",
+    "catalogId": "coffee_mug",
+    "gx": 9.65,
+    "gy": 2.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_14"
+   },
+   {
+    "uid": "c_20",
     "catalogId": "chair_front",
     "gx": 9.76,
     "gy": 1.0,
@@ -3859,7 +3367,7 @@
     "toggled": false
    },
    {
-    "uid": "c_24",
+    "uid": "c_21",
     "catalogId": "chair_front",
     "gx": 9.76,
     "gy": 2.0,
@@ -3870,7 +3378,7 @@
     "toggled": false
    },
    {
-    "uid": "c_25",
+    "uid": "c_22",
     "catalogId": "office_desk",
     "gx": 9,
     "gy": 3,
@@ -3881,7 +3389,7 @@
     "toggled": false
    },
    {
-    "uid": "c_26",
+    "uid": "c_23",
     "catalogId": "monitors",
     "gx": 9.32,
     "gy": 3.55,
@@ -3890,10 +3398,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_25"
+    "parentSurfaceUid": "c_22"
    },
    {
-    "uid": "c_27",
+    "uid": "c_24",
     "catalogId": "mouse_keyboards",
     "gx": 9.68,
     "gy": 3.5,
@@ -3902,22 +3410,46 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_25"
+    "parentSurfaceUid": "c_22"
    },
    {
-    "uid": "c_28",
-    "catalogId": "laptops",
-    "gx": 9.5,
+    "uid": "c_25",
+    "catalogId": "monitor",
+    "gx": 9.32,
+    "gy": 4.5,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_22"
+   },
+   {
+    "uid": "c_26",
+    "catalogId": "mouse_keyboards",
+    "gx": 9.68,
     "gy": 4.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_25"
+    "parentSurfaceUid": "c_22"
    },
    {
-    "uid": "c_29",
+    "uid": "c_27",
+    "catalogId": "desk_plant",
+    "gx": 9.65,
+    "gy": 4.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_22"
+   },
+   {
+    "uid": "c_28",
     "catalogId": "chair_front",
     "gx": 9.76,
     "gy": 3.0,
@@ -3928,7 +3460,7 @@
     "toggled": false
    },
    {
-    "uid": "c_30",
+    "uid": "c_29",
     "catalogId": "chair_front",
     "gx": 9.76,
     "gy": 4.0,
@@ -3939,7 +3471,7 @@
     "toggled": false
    },
    {
-    "uid": "c_31",
+    "uid": "c_30",
     "catalogId": "office_desk",
     "gx": 9,
     "gy": 5,
@@ -3950,7 +3482,7 @@
     "toggled": false
    },
    {
-    "uid": "c_32",
+    "uid": "c_31",
     "catalogId": "monitor",
     "gx": 9.32,
     "gy": 5.55,
@@ -3959,10 +3491,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_31"
+    "parentSurfaceUid": "c_30"
    },
    {
-    "uid": "c_33",
+    "uid": "c_32",
     "catalogId": "mouse_keyboards",
     "gx": 9.68,
     "gy": 5.5,
@@ -3971,10 +3503,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_31"
+    "parentSurfaceUid": "c_30"
    },
    {
-    "uid": "c_34",
+    "uid": "c_33",
     "catalogId": "monitor",
     "gx": 9.32,
     "gy": 6.5,
@@ -3983,19 +3515,31 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_31"
+    "parentSurfaceUid": "c_30"
    },
    {
-    "uid": "c_35",
-    "catalogId": "pen_holder",
-    "gx": 9.65,
-    "gy": 6.8,
+    "uid": "c_34",
+    "catalogId": "mouse_keyboards",
+    "gx": 9.68,
+    "gy": 6.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_31"
+    "parentSurfaceUid": "c_30"
+   },
+   {
+    "uid": "c_35",
+    "catalogId": "pen_holder",
+    "gx": 9.65,
+    "gy": 6.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_30"
    },
    {
     "uid": "c_36",
@@ -4068,9 +3612,9 @@
    },
    {
     "uid": "c_42",
-    "catalogId": "desk_plant",
-    "gx": 12.65,
-    "gy": 2.8,
+    "catalogId": "mouse_keyboards",
+    "gx": 12.68,
+    "gy": 2.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
@@ -4080,6 +3624,18 @@
    },
    {
     "uid": "c_43",
+    "catalogId": "desk_plant",
+    "gx": 12.65,
+    "gy": 2.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_38"
+   },
+   {
+    "uid": "c_44",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 1.0,
@@ -4090,7 +3646,7 @@
     "toggled": false
    },
    {
-    "uid": "c_44",
+    "uid": "c_45",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 2.0,
@@ -4101,7 +3657,7 @@
     "toggled": false
    },
    {
-    "uid": "c_45",
+    "uid": "c_46",
     "catalogId": "office_desk",
     "gx": 12,
     "gy": 3,
@@ -4112,7 +3668,7 @@
     "toggled": false
    },
    {
-    "uid": "c_46",
+    "uid": "c_47",
     "catalogId": "monitors",
     "gx": 12.32,
     "gy": 3.55,
@@ -4121,10 +3677,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_45"
+    "parentSurfaceUid": "c_46"
    },
    {
-    "uid": "c_47",
+    "uid": "c_48",
     "catalogId": "mouse_keyboards",
     "gx": 12.68,
     "gy": 3.5,
@@ -4133,22 +3689,46 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_45"
+    "parentSurfaceUid": "c_46"
    },
    {
-    "uid": "c_48",
-    "catalogId": "laptops",
-    "gx": 12.5,
+    "uid": "c_49",
+    "catalogId": "monitor",
+    "gx": 12.32,
+    "gy": 4.5,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_46"
+   },
+   {
+    "uid": "c_50",
+    "catalogId": "mouse_keyboards",
+    "gx": 12.68,
     "gy": 4.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_45"
+    "parentSurfaceUid": "c_46"
    },
    {
-    "uid": "c_49",
+    "uid": "c_51",
+    "catalogId": "pen_holder",
+    "gx": 12.65,
+    "gy": 4.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_46"
+   },
+   {
+    "uid": "c_52",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 3.0,
@@ -4159,7 +3739,7 @@
     "toggled": false
    },
    {
-    "uid": "c_50",
+    "uid": "c_53",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 4.0,
@@ -4170,7 +3750,7 @@
     "toggled": false
    },
    {
-    "uid": "c_51",
+    "uid": "c_54",
     "catalogId": "office_desk",
     "gx": 12,
     "gy": 5,
@@ -4181,7 +3761,7 @@
     "toggled": false
    },
    {
-    "uid": "c_52",
+    "uid": "c_55",
     "catalogId": "monitor",
     "gx": 12.32,
     "gy": 5.55,
@@ -4190,10 +3770,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_51"
+    "parentSurfaceUid": "c_54"
    },
    {
-    "uid": "c_53",
+    "uid": "c_56",
     "catalogId": "mouse_keyboards",
     "gx": 12.68,
     "gy": 5.5,
@@ -4202,10 +3782,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_51"
+    "parentSurfaceUid": "c_54"
    },
    {
-    "uid": "c_54",
+    "uid": "c_57",
     "catalogId": "monitor",
     "gx": 12.32,
     "gy": 6.5,
@@ -4214,22 +3794,34 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_51"
+    "parentSurfaceUid": "c_54"
    },
    {
-    "uid": "c_55",
-    "catalogId": "coffee_mug",
-    "gx": 12.65,
-    "gy": 6.8,
+    "uid": "c_58",
+    "catalogId": "mouse_keyboards",
+    "gx": 12.68,
+    "gy": 6.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_51"
+    "parentSurfaceUid": "c_54"
    },
    {
-    "uid": "c_56",
+    "uid": "c_59",
+    "catalogId": "coffee_mug",
+    "gx": 12.65,
+    "gy": 6.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_54"
+   },
+   {
+    "uid": "c_60",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 5.0,
@@ -4240,7 +3832,7 @@
     "toggled": false
    },
    {
-    "uid": "c_57",
+    "uid": "c_61",
     "catalogId": "chair_front",
     "gx": 12.76,
     "gy": 6.0,
@@ -4251,7 +3843,7 @@
     "toggled": false
    },
    {
-    "uid": "c_58",
+    "uid": "c_62",
     "catalogId": "office_desk",
     "gx": 15,
     "gy": 1,
@@ -4262,7 +3854,7 @@
     "toggled": false
    },
    {
-    "uid": "c_59",
+    "uid": "c_63",
     "catalogId": "monitor",
     "gx": 15.32,
     "gy": 1.55,
@@ -4271,10 +3863,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_58"
+    "parentSurfaceUid": "c_62"
    },
    {
-    "uid": "c_60",
+    "uid": "c_64",
     "catalogId": "mouse_keyboards",
     "gx": 15.68,
     "gy": 1.5,
@@ -4283,10 +3875,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_58"
+    "parentSurfaceUid": "c_62"
    },
    {
-    "uid": "c_61",
+    "uid": "c_65",
     "catalogId": "monitor",
     "gx": 15.32,
     "gy": 2.5,
@@ -4295,22 +3887,34 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_58"
+    "parentSurfaceUid": "c_62"
    },
    {
-    "uid": "c_62",
-    "catalogId": "pen_holder",
-    "gx": 15.65,
-    "gy": 2.8,
+    "uid": "c_66",
+    "catalogId": "mouse_keyboards",
+    "gx": 15.68,
+    "gy": 2.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_58"
+    "parentSurfaceUid": "c_62"
    },
    {
-    "uid": "c_63",
+    "uid": "c_67",
+    "catalogId": "pen_holder",
+    "gx": 15.65,
+    "gy": 2.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_62"
+   },
+   {
+    "uid": "c_68",
     "catalogId": "chair_front",
     "gx": 15.76,
     "gy": 1.0,
@@ -4321,7 +3925,7 @@
     "toggled": false
    },
    {
-    "uid": "c_64",
+    "uid": "c_69",
     "catalogId": "chair_front",
     "gx": 15.76,
     "gy": 2.0,
@@ -4332,7 +3936,7 @@
     "toggled": false
    },
    {
-    "uid": "c_65",
+    "uid": "c_70",
     "catalogId": "office_desk",
     "gx": 15,
     "gy": 3,
@@ -4343,7 +3947,7 @@
     "toggled": false
    },
    {
-    "uid": "c_66",
+    "uid": "c_71",
     "catalogId": "monitors",
     "gx": 15.32,
     "gy": 3.55,
@@ -4352,10 +3956,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_65"
+    "parentSurfaceUid": "c_70"
    },
    {
-    "uid": "c_67",
+    "uid": "c_72",
     "catalogId": "mouse_keyboards",
     "gx": 15.68,
     "gy": 3.5,
@@ -4364,106 +3968,49 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_65"
+    "parentSurfaceUid": "c_70"
    },
    {
-    "uid": "c_68",
-    "catalogId": "laptops",
-    "gx": 15.5,
+    "uid": "c_73",
+    "catalogId": "monitor",
+    "gx": 15.32,
+    "gy": 4.5,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_70"
+   },
+   {
+    "uid": "c_74",
+    "catalogId": "mouse_keyboards",
+    "gx": 15.68,
     "gy": 4.45,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_65"
-   },
-   {
-    "uid": "c_69",
-    "catalogId": "chair_front",
-    "gx": 15.76,
-    "gy": 3.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_70",
-    "catalogId": "chair_front",
-    "gx": 15.76,
-    "gy": 4.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_71",
-    "catalogId": "office_desk",
-    "gx": 15,
-    "gy": 5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_72",
-    "catalogId": "monitor",
-    "gx": 15.32,
-    "gy": 5.55,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_71"
-   },
-   {
-    "uid": "c_73",
-    "catalogId": "mouse_keyboards",
-    "gx": 15.68,
-    "gy": 5.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_71"
-   },
-   {
-    "uid": "c_74",
-    "catalogId": "monitor",
-    "gx": 15.32,
-    "gy": 6.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_71"
+    "parentSurfaceUid": "c_70"
    },
    {
     "uid": "c_75",
-    "catalogId": "desk_plant",
+    "catalogId": "coffee_mug",
     "gx": 15.65,
-    "gy": 6.8,
+    "gy": 4.85,
     "rotation": 0,
     "flipped": false,
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_71"
+    "parentSurfaceUid": "c_70"
    },
    {
     "uid": "c_76",
     "catalogId": "chair_front",
     "gx": 15.76,
-    "gy": 5.0,
+    "gy": 3.0,
     "rotation": 0,
     "flipped": false,
     "layer": "floor",
@@ -4474,7 +4021,7 @@
     "uid": "c_77",
     "catalogId": "chair_front",
     "gx": 15.76,
-    "gy": 6.0,
+    "gy": 4.0,
     "rotation": 0,
     "flipped": false,
     "layer": "floor",
@@ -4483,6 +4030,99 @@
    },
    {
     "uid": "c_78",
+    "catalogId": "office_desk",
+    "gx": 15,
+    "gy": 5,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_79",
+    "catalogId": "monitor",
+    "gx": 15.32,
+    "gy": 5.55,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_78"
+   },
+   {
+    "uid": "c_80",
+    "catalogId": "mouse_keyboards",
+    "gx": 15.68,
+    "gy": 5.5,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_78"
+   },
+   {
+    "uid": "c_81",
+    "catalogId": "monitor",
+    "gx": 15.32,
+    "gy": 6.5,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_78"
+   },
+   {
+    "uid": "c_82",
+    "catalogId": "mouse_keyboards",
+    "gx": 15.68,
+    "gy": 6.45,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_78"
+   },
+   {
+    "uid": "c_83",
+    "catalogId": "desk_plant",
+    "gx": 15.65,
+    "gy": 6.85,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "surface",
+    "elevationPx": 40,
+    "toggled": false,
+    "parentSurfaceUid": "c_78"
+   },
+   {
+    "uid": "c_84",
+    "catalogId": "chair_front",
+    "gx": 15.76,
+    "gy": 5.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_85",
+    "catalogId": "chair_front",
+    "gx": 15.76,
+    "gy": 6.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_86",
     "catalogId": "kanban",
     "gx": 10,
     "gy": 0,
@@ -4493,7 +4133,7 @@
     "toggled": false
    },
    {
-    "uid": "c_79",
+    "uid": "c_87",
     "catalogId": "whiteboard",
     "gx": 12,
     "gy": 0,
@@ -4504,7 +4144,7 @@
     "toggled": false
    },
    {
-    "uid": "c_80",
+    "uid": "c_88",
     "catalogId": "printer",
     "gx": 18,
     "gy": 0,
@@ -4515,7 +4155,7 @@
     "toggled": false
    },
    {
-    "uid": "c_81",
+    "uid": "c_89",
     "catalogId": "server_rack",
     "gx": 19,
     "gy": 0,
@@ -4526,7 +4166,7 @@
     "toggled": false
    },
    {
-    "uid": "c_82",
+    "uid": "c_90",
     "catalogId": "server_rack",
     "gx": 20,
     "gy": 0,
@@ -4537,7 +4177,7 @@
     "toggled": false
    },
    {
-    "uid": "c_83",
+    "uid": "c_91",
     "catalogId": "table_glass_round_1",
     "gx": 19,
     "gy": 4,
@@ -4548,7 +4188,7 @@
     "toggled": false
    },
    {
-    "uid": "c_84",
+    "uid": "c_92",
     "catalogId": "chair_back",
     "gx": 18.24,
     "gy": 4.0,
@@ -4559,7 +4199,7 @@
     "toggled": false
    },
    {
-    "uid": "c_85",
+    "uid": "c_93",
     "catalogId": "chair_front",
     "gx": 19.76,
     "gy": 4.0,
@@ -4570,7 +4210,7 @@
     "toggled": false
    },
    {
-    "uid": "c_86",
+    "uid": "c_94",
     "catalogId": "chair_back",
     "gx": 19.0,
     "gy": 3.24,
@@ -4581,7 +4221,7 @@
     "toggled": false
    },
    {
-    "uid": "c_87",
+    "uid": "c_95",
     "catalogId": "monstera",
     "gx": 20,
     "gy": 7,
@@ -4592,7 +4232,7 @@
     "toggled": false
    },
    {
-    "uid": "c_88",
+    "uid": "c_96",
     "catalogId": "fig_tree",
     "gx": 8,
     "gy": 0,
@@ -4603,7 +4243,7 @@
     "toggled": false
    },
    {
-    "uid": "c_89",
+    "uid": "c_97",
     "catalogId": "whiteboard",
     "gx": 22,
     "gy": 0,
@@ -4614,7 +4254,7 @@
     "toggled": false
    },
    {
-    "uid": "c_90",
+    "uid": "c_98",
     "catalogId": "kanban",
     "gx": 24,
     "gy": 0,
@@ -4625,7 +4265,7 @@
     "toggled": false
    },
    {
-    "uid": "c_91",
+    "uid": "c_99",
     "catalogId": "beanbag",
     "gx": 24,
     "gy": 3,
@@ -4636,7 +4276,7 @@
     "toggled": false
    },
    {
-    "uid": "c_92",
+    "uid": "c_100",
     "catalogId": "beanbag",
     "gx": 25,
     "gy": 3,
@@ -4647,7 +4287,7 @@
     "toggled": false
    },
    {
-    "uid": "c_93",
+    "uid": "c_101",
     "catalogId": "table_glass_round_1",
     "gx": 24,
     "gy": 4,
@@ -4658,7 +4298,7 @@
     "toggled": false
    },
    {
-    "uid": "c_94",
+    "uid": "c_102",
     "catalogId": "beanbag",
     "gx": 23,
     "gy": 4,
@@ -4669,7 +4309,7 @@
     "toggled": false
    },
    {
-    "uid": "c_95",
+    "uid": "c_103",
     "catalogId": "pouf",
     "gx": 26,
     "gy": 5,
@@ -4680,7 +4320,7 @@
     "toggled": false
    },
    {
-    "uid": "c_96",
+    "uid": "c_104",
     "catalogId": "office_desk",
     "gx": 27,
     "gy": 1,
@@ -4691,7 +4331,7 @@
     "toggled": false
    },
    {
-    "uid": "c_97",
+    "uid": "c_105",
     "catalogId": "drawing_tablet",
     "gx": 27.6,
     "gy": 1.65,
@@ -4700,10 +4340,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_96"
+    "parentSurfaceUid": "c_104"
    },
    {
-    "uid": "c_98",
+    "uid": "c_106",
     "catalogId": "monitor",
     "gx": 28.4,
     "gy": 1.32,
@@ -4712,10 +4352,10 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_96"
+    "parentSurfaceUid": "c_104"
    },
    {
-    "uid": "c_99",
+    "uid": "c_107",
     "catalogId": "chair_front",
     "gx": 27.0,
     "gy": 1.76,
@@ -4726,7 +4366,7 @@
     "toggled": false
    },
    {
-    "uid": "c_100",
+    "uid": "c_108",
     "catalogId": "chair_front",
     "gx": 28.0,
     "gy": 1.76,
@@ -4737,7 +4377,7 @@
     "toggled": false
    },
    {
-    "uid": "c_101",
+    "uid": "c_109",
     "catalogId": "fig_tree",
     "gx": 21,
     "gy": 0,
@@ -4748,7 +4388,7 @@
     "toggled": false
    },
    {
-    "uid": "c_102",
+    "uid": "c_110",
     "catalogId": "monstera",
     "gx": 21,
     "gy": 7,
@@ -4759,7 +4399,7 @@
     "toggled": false
    },
    {
-    "uid": "c_103",
+    "uid": "c_111",
     "catalogId": "studio_door",
     "gx": 0,
     "gy": 11,
@@ -4770,7 +4410,7 @@
     "toggled": false
    },
    {
-    "uid": "c_104",
+    "uid": "c_112",
     "catalogId": "neon",
     "gx": 0,
     "gy": 8,
@@ -4781,7 +4421,7 @@
     "toggled": false
    },
    {
-    "uid": "c_105",
+    "uid": "c_113",
     "catalogId": "reception",
     "gx": 2,
     "gy": 10,
@@ -4792,7 +4432,7 @@
     "toggled": false
    },
    {
-    "uid": "c_106",
+    "uid": "c_114",
     "catalogId": "chair_back",
     "gx": 3.0,
     "gy": 9.24,
@@ -4803,7 +4443,7 @@
     "toggled": false
    },
    {
-    "uid": "c_107",
+    "uid": "c_115",
     "catalogId": "fig_tree",
     "gx": 0,
     "gy": 8,
@@ -4814,7 +4454,7 @@
     "toggled": false
    },
    {
-    "uid": "c_108",
+    "uid": "c_116",
     "catalogId": "sofa_iso",
     "gx": 8,
     "gy": 10,
@@ -4825,7 +4465,7 @@
     "toggled": false
    },
    {
-    "uid": "c_109",
+    "uid": "c_117",
     "catalogId": "table_glass_round_1",
     "gx": 8,
     "gy": 12,
@@ -4836,7 +4476,7 @@
     "toggled": false
    },
    {
-    "uid": "c_110",
+    "uid": "c_118",
     "catalogId": "beanbag",
     "gx": 10,
     "gy": 11,
@@ -4847,7 +4487,7 @@
     "toggled": false
    },
    {
-    "uid": "c_111",
+    "uid": "c_119",
     "catalogId": "monstera",
     "gx": 0,
     "gy": 13,
@@ -4858,7 +4498,7 @@
     "toggled": false
    },
    {
-    "uid": "c_112",
+    "uid": "c_120",
     "catalogId": "meeting_table",
     "gx": 17,
     "gy": 9,
@@ -4869,55 +4509,7 @@
     "toggled": false
    },
    {
-    "uid": "c_113",
-    "catalogId": "laptop_back",
-    "gx": 17.6,
-    "gy": 9.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_112"
-   },
-   {
-    "uid": "c_114",
-    "catalogId": "laptop_back",
-    "gx": 17.6,
-    "gy": 11.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_112"
-   },
-   {
-    "uid": "c_115",
-    "catalogId": "laptops",
-    "gx": 18.48,
-    "gy": 10.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_112"
-   },
-   {
-    "uid": "c_116",
-    "catalogId": "laptops",
-    "gx": 18.48,
-    "gy": 11.5,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "surface",
-    "elevationPx": 40,
-    "toggled": false,
-    "parentSurfaceUid": "c_112"
-   },
-   {
-    "uid": "c_117",
+    "uid": "c_121",
     "catalogId": "coffee_mug",
     "gx": 17.6,
     "gy": 10.5,
@@ -4926,57 +4518,13 @@
     "layer": "surface",
     "elevationPx": 40,
     "toggled": false,
-    "parentSurfaceUid": "c_112"
-   },
-   {
-    "uid": "c_118",
-    "catalogId": "chair_back",
-    "gx": 16.24,
-    "gy": 9.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_119",
-    "catalogId": "chair_back",
-    "gx": 16.24,
-    "gy": 10.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_120",
-    "catalogId": "chair_back",
-    "gx": 16.24,
-    "gy": 11.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_121",
-    "catalogId": "chair_front",
-    "gx": 18.76,
-    "gy": 9.0,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
+    "parentSurfaceUid": "c_120"
    },
    {
     "uid": "c_122",
-    "catalogId": "chair_front",
-    "gx": 18.76,
-    "gy": 10.0,
+    "catalogId": "chair_back",
+    "gx": 16.24,
+    "gy": 9.0,
     "rotation": 0,
     "flipped": false,
     "layer": "floor",
@@ -4985,6 +4533,50 @@
    },
    {
     "uid": "c_123",
+    "catalogId": "chair_back",
+    "gx": 16.24,
+    "gy": 10.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_124",
+    "catalogId": "chair_back",
+    "gx": 16.24,
+    "gy": 11.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_125",
+    "catalogId": "chair_front",
+    "gx": 18.76,
+    "gy": 9.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_126",
+    "catalogId": "chair_front",
+    "gx": 18.76,
+    "gy": 10.0,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_127",
     "catalogId": "chair_front",
     "gx": 18.76,
     "gy": 11.0,
@@ -4995,7 +4587,7 @@
     "toggled": false
    },
    {
-    "uid": "c_124",
+    "uid": "c_128",
     "catalogId": "planter",
     "gx": 18,
     "gy": 13,
@@ -5006,7 +4598,7 @@
     "toggled": false
    },
    {
-    "uid": "c_125",
+    "uid": "c_129",
     "catalogId": "fig_tree",
     "gx": 20,
     "gy": 8,
@@ -5017,7 +4609,7 @@
     "toggled": false
    },
    {
-    "uid": "c_126",
+    "uid": "c_130",
     "catalogId": "monstera",
     "gx": 12,
     "gy": 13,
@@ -5028,53 +4620,9 @@
     "toggled": false
    },
    {
-    "uid": "c_127",
-    "catalogId": "study_booth",
-    "gx": 22,
-    "gy": 8,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_128",
-    "catalogId": "chair_front",
-    "gx": 22.0,
-    "gy": 8.76,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_129",
-    "catalogId": "study_booth",
-    "gx": 22,
-    "gy": 11,
-    "rotation": 0,
-    "flipped": false,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
-    "uid": "c_130",
-    "catalogId": "chair_front",
-    "gx": 22.0,
-    "gy": 11.76,
-    "rotation": 0,
-    "flipped": true,
-    "layer": "floor",
-    "elevationPx": 0,
-    "toggled": false
-   },
-   {
     "uid": "c_131",
     "catalogId": "study_booth",
-    "gx": 24,
+    "gx": 22,
     "gy": 8,
     "rotation": 0,
     "flipped": false,
@@ -5085,7 +4633,7 @@
    {
     "uid": "c_132",
     "catalogId": "chair_front",
-    "gx": 24.0,
+    "gx": 22.0,
     "gy": 8.76,
     "rotation": 0,
     "flipped": true,
@@ -5096,7 +4644,7 @@
    {
     "uid": "c_133",
     "catalogId": "study_booth",
-    "gx": 24,
+    "gx": 22,
     "gy": 11,
     "rotation": 0,
     "flipped": false,
@@ -5107,7 +4655,7 @@
    {
     "uid": "c_134",
     "catalogId": "chair_front",
-    "gx": 24.0,
+    "gx": 22.0,
     "gy": 11.76,
     "rotation": 0,
     "flipped": true,
@@ -5118,7 +4666,7 @@
    {
     "uid": "c_135",
     "catalogId": "study_booth",
-    "gx": 26,
+    "gx": 24,
     "gy": 8,
     "rotation": 0,
     "flipped": false,
@@ -5129,7 +4677,7 @@
    {
     "uid": "c_136",
     "catalogId": "chair_front",
-    "gx": 26.0,
+    "gx": 24.0,
     "gy": 8.76,
     "rotation": 0,
     "flipped": true,
@@ -5140,7 +4688,7 @@
    {
     "uid": "c_137",
     "catalogId": "study_booth",
-    "gx": 26,
+    "gx": 24,
     "gy": 11,
     "rotation": 0,
     "flipped": false,
@@ -5151,7 +4699,7 @@
    {
     "uid": "c_138",
     "catalogId": "chair_front",
-    "gx": 26.0,
+    "gx": 24.0,
     "gy": 11.76,
     "rotation": 0,
     "flipped": true,
@@ -5161,6 +4709,50 @@
    },
    {
     "uid": "c_139",
+    "catalogId": "study_booth",
+    "gx": 26,
+    "gy": 8,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_140",
+    "catalogId": "chair_front",
+    "gx": 26.0,
+    "gy": 8.76,
+    "rotation": 0,
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_141",
+    "catalogId": "study_booth",
+    "gx": 26,
+    "gy": 11,
+    "rotation": 0,
+    "flipped": false,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_142",
+    "catalogId": "chair_front",
+    "gx": 26.0,
+    "gy": 11.76,
+    "rotation": 0,
+    "flipped": true,
+    "layer": "floor",
+    "elevationPx": 0,
+    "toggled": false
+   },
+   {
+    "uid": "c_143",
     "catalogId": "monstera",
     "gx": 28,
     "gy": 13,
@@ -5171,7 +4763,7 @@
     "toggled": false
    },
    {
-    "uid": "c_140",
+    "uid": "c_144",
     "catalogId": "fridge",
     "gx": 0,
     "gy": 14,
@@ -5182,7 +4774,7 @@
     "toggled": false
    },
    {
-    "uid": "c_141",
+    "uid": "c_145",
     "catalogId": "stove_counter",
     "gx": 0,
     "gy": 15,
@@ -5193,7 +4785,7 @@
     "toggled": false
    },
    {
-    "uid": "c_142",
+    "uid": "c_146",
     "catalogId": "trash_bin",
     "gx": 3,
     "gy": 14,
@@ -5204,7 +4796,7 @@
     "toggled": false
    },
    {
-    "uid": "c_143",
+    "uid": "c_147",
     "catalogId": "coffee_bar",
     "gx": 6,
     "gy": 14,
@@ -5215,7 +4807,7 @@
     "toggled": false
    },
    {
-    "uid": "c_144",
+    "uid": "c_148",
     "catalogId": "water_cooler",
     "gx": 8,
     "gy": 14,
@@ -5226,7 +4818,7 @@
     "toggled": false
    },
    {
-    "uid": "c_145",
+    "uid": "c_149",
     "catalogId": "vending_machine",
     "gx": 9,
     "gy": 14,
@@ -5237,7 +4829,7 @@
     "toggled": false
    },
    {
-    "uid": "c_146",
+    "uid": "c_150",
     "catalogId": "table_glass_round_1",
     "gx": 2,
     "gy": 18,
@@ -5248,7 +4840,7 @@
     "toggled": false
    },
    {
-    "uid": "c_147",
+    "uid": "c_151",
     "catalogId": "shell_coral",
     "gx": 1.24,
     "gy": 18.0,
@@ -5259,7 +4851,7 @@
     "toggled": false
    },
    {
-    "uid": "c_148",
+    "uid": "c_152",
     "catalogId": "shell_yellow",
     "gx": 2.0,
     "gy": 17.24,
@@ -5270,7 +4862,7 @@
     "toggled": false
    },
    {
-    "uid": "c_149",
+    "uid": "c_153",
     "catalogId": "shell_coral_back",
     "gx": 2.76,
     "gy": 18.0,
@@ -5281,7 +4873,7 @@
     "toggled": false
    },
    {
-    "uid": "c_150",
+    "uid": "c_154",
     "catalogId": "shell_yellow_back",
     "gx": 2.0,
     "gy": 18.76,
@@ -5292,7 +4884,7 @@
     "toggled": false
    },
    {
-    "uid": "c_151",
+    "uid": "c_155",
     "catalogId": "table_glass_round_1",
     "gx": 6,
     "gy": 18,
@@ -5303,7 +4895,7 @@
     "toggled": false
    },
    {
-    "uid": "c_152",
+    "uid": "c_156",
     "catalogId": "shell_coral",
     "gx": 5.24,
     "gy": 18.0,
@@ -5314,7 +4906,7 @@
     "toggled": false
    },
    {
-    "uid": "c_153",
+    "uid": "c_157",
     "catalogId": "shell_yellow",
     "gx": 6.0,
     "gy": 17.24,
@@ -5325,7 +4917,7 @@
     "toggled": false
    },
    {
-    "uid": "c_154",
+    "uid": "c_158",
     "catalogId": "shell_coral_back",
     "gx": 6.76,
     "gy": 18.0,
@@ -5336,7 +4928,7 @@
     "toggled": false
    },
    {
-    "uid": "c_155",
+    "uid": "c_159",
     "catalogId": "shell_yellow_back",
     "gx": 6.0,
     "gy": 18.76,
@@ -5347,7 +4939,7 @@
     "toggled": false
    },
    {
-    "uid": "c_156",
+    "uid": "c_160",
     "catalogId": "monstera",
     "gx": 0,
     "gy": 20,
@@ -5358,7 +4950,7 @@
     "toggled": false
    },
    {
-    "uid": "c_157",
+    "uid": "c_161",
     "catalogId": "fig_tree",
     "gx": 9,
     "gy": 20,
@@ -5369,7 +4961,7 @@
     "toggled": false
    },
    {
-    "uid": "c_158",
+    "uid": "c_162",
     "catalogId": "ping_pong",
     "gx": 15,
     "gy": 16,
@@ -5380,7 +4972,7 @@
     "toggled": false
    },
    {
-    "uid": "c_159",
+    "uid": "c_163",
     "catalogId": "arcade",
     "gx": 17,
     "gy": 14,
@@ -5391,7 +4983,7 @@
     "toggled": false
    },
    {
-    "uid": "c_160",
+    "uid": "c_164",
     "catalogId": "arcade",
     "gx": 18,
     "gy": 14,
@@ -5402,7 +4994,7 @@
     "toggled": false
    },
    {
-    "uid": "c_161",
+    "uid": "c_165",
     "catalogId": "vending_machine",
     "gx": 20,
     "gy": 14,
@@ -5413,7 +5005,7 @@
     "toggled": false
    },
    {
-    "uid": "c_162",
+    "uid": "c_166",
     "catalogId": "beanbag",
     "gx": 11,
     "gy": 18,
@@ -5424,7 +5016,7 @@
     "toggled": false
    },
    {
-    "uid": "c_163",
+    "uid": "c_167",
     "catalogId": "beanbag",
     "gx": 12,
     "gy": 18,
@@ -5435,7 +5027,7 @@
     "toggled": false
    },
    {
-    "uid": "c_164",
+    "uid": "c_168",
     "catalogId": "table_glass_round_1",
     "gx": 12,
     "gy": 19,
@@ -5446,7 +5038,7 @@
     "toggled": false
    },
    {
-    "uid": "c_165",
+    "uid": "c_169",
     "catalogId": "monstera",
     "gx": 10,
     "gy": 20,
@@ -5457,7 +5049,7 @@
     "toggled": false
    },
    {
-    "uid": "c_166",
+    "uid": "c_170",
     "catalogId": "fig_tree",
     "gx": 20,
     "gy": 20,
@@ -5468,7 +5060,7 @@
     "toggled": false
    },
    {
-    "uid": "c_167",
+    "uid": "c_171",
     "catalogId": "loveseat",
     "gx": 25,
     "gy": 16,
@@ -5479,7 +5071,7 @@
     "toggled": false
    },
    {
-    "uid": "c_168",
+    "uid": "c_172",
     "catalogId": "table_glass_round_1",
     "gx": 25,
     "gy": 17,
@@ -5490,7 +5082,7 @@
     "toggled": false
    },
    {
-    "uid": "c_169",
+    "uid": "c_173",
     "catalogId": "beanbag",
     "gx": 24,
     "gy": 18,
@@ -5501,7 +5093,7 @@
     "toggled": false
    },
    {
-    "uid": "c_170",
+    "uid": "c_174",
     "catalogId": "watermelon_mat",
     "gx": 22,
     "gy": 19,
@@ -5512,7 +5104,7 @@
     "toggled": false
    },
    {
-    "uid": "c_171",
+    "uid": "c_175",
     "catalogId": "planter",
     "gx": 24,
     "gy": 20,
@@ -5523,7 +5115,7 @@
     "toggled": false
    },
    {
-    "uid": "c_172",
+    "uid": "c_176",
     "catalogId": "fig_tree",
     "gx": 28,
     "gy": 14,
@@ -5534,7 +5126,7 @@
     "toggled": false
    },
    {
-    "uid": "c_173",
+    "uid": "c_177",
     "catalogId": "fig_tree",
     "gx": 21,
     "gy": 14,
@@ -5545,7 +5137,7 @@
     "toggled": false
    },
    {
-    "uid": "c_174",
+    "uid": "c_178",
     "catalogId": "monstera",
     "gx": 28,
     "gy": 20,
@@ -5556,7 +5148,7 @@
     "toggled": false
    },
    {
-    "uid": "c_175",
+    "uid": "c_179",
     "catalogId": "monstera",
     "gx": 21,
     "gy": 20,

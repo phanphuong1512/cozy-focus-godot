@@ -278,7 +278,8 @@ STEPS = 8
 WALK = [f"walk_{d}_{i}" for d in ("se", "nw") for i in range(STEPS)]
 SIT = {"sit_typing_se": (4, -9), "sit_typing_nw": (6, 8), "sit_chill_se": (4, -9), "sit_floor_se": (4, 28)}  # đầu lệch so với lúc đứng
 TAPS = {f"{f}_{i}": (f, i - 1) for f in ("sit_typing_se", "sit_typing_nw") for i in (1, 2)}  # khung gõ phím: (dáng gốc, bàn tay nhấc lên)
-OUT_FRAMES = ["idle_se", "idle_nw", *WALK, *SIT, *TAPS]
+READ = "sit_read_se"  # đọc sách ở bàn: như sit_chill_se, nhưng bộ cầm cốc lúc nghỉ lấy tranh ở bảng *_read.png
+OUT_FRAMES = ["idle_se", "idle_nw", *WALK, *SIT, *TAPS, READ]
 BOB = [2, 3, 0, -1] * 2  # nhún của cả người
 LEAN = [1, 1, 0, 0] * 2  # người ngả về phía trước
 SOLE = [[234, 234, 233, 232, 231, 231, 230, 230], [231, 232, 233, 234, 231, 230, 230, 231]]  # hàng đế giày
@@ -509,8 +510,13 @@ def art_cells():
             for s in SETS for nw, d in enumerate(("se", "nw")) for name in (s,) for i in range(STEPS)]
     jobs += [(s, k + 3 * nw, "idle", 0, 0, SOLE_IDLE, f"idle_{d}") for k, s in enumerate(SETS) for nw, d in enumerate(("se", "nw"))]
     jobs += [(s, i, f"{s}_sit", dy, dx, None, f) for s in SETS for i, (f, (dx, dy)) in enumerate(SIT.items())]
+    for s in SETS:
+        own = (ART / f"{s}_read.png").exists()
+        sheets[f"{s}_read"] = np.asarray(Image.open(ART / f"{s}_{'read' if own else 'sit'}.png").convert("RGB")).astype(float)
+        (dx, dy), i = SIT["sit_chill_se"], list(SIT).index("sit_chill_se")
+        jobs.append((s, i, f"{s}_read", dy, dx, None, READ))
     for name, i, sheet, bob, lean, sole, frame in jobs:
-        raw = undye(art_cell(sheets[sheet], NECKS[sheet][i], bob, lean, sole))
+        raw = undye(art_cell(sheets[sheet], NECKS[sheet.replace("_read", "_sit")][i], bob, lean, sole))
         m = art_parts(raw, bob, not sole)
         a = paint(raw, m, name.endswith("jogger"))
         top, bottom = name.split("_")
@@ -522,7 +528,7 @@ def art_cells():
     for (name, frame), _ in seated.items():
         top, bottom = name.split("_")
         # chân lúc cầm sách, cầm cốc y như lúc gõ phím, mà không bị che
-        pose = "sit_typing_se" if frame == "sit_chill_se" else frame
+        pose = "sit_typing_se" if frame in ("sit_chill_se", READ) else frame
         made[bottom, frame] = sit_bottom(*seated[name, pose], made[top, pose], [made[s.split("_")[0], frame] for s in SETS])
     for name in SETS:
         top, bottom = name.split("_")
@@ -569,7 +575,7 @@ def main():
     for name, n in MOUTHS.items():
         write(f"head/mouth_{name}", mouth_cells(chars[n]))
     write("head/glasses_round", glasses_cells(chars[8]))
-    heads = [[LEAN[int(f[-1])] * (-1 if "nw" in f else 1), BOB[int(f[-1])]] if f in WALK else list(SIT.get(TAPS.get(f, (f,))[0], (0, 0))) for f in OUT_FRAMES]
+    heads = [[LEAN[int(f[-1])] * (-1 if "nw" in f else 1), BOB[int(f[-1])]] if f in WALK else list(SIT.get("sit_chill_se" if f == READ else TAPS.get(f, (f,))[0], (0, 0))) for f in OUT_FRAMES]
     rig = {"frames": OUT_FRAMES, "parts": PARTS, "head": heads, "lum": lums}
     (OUT / "rig.json").write_text(json.dumps(rig, indent=1) + "\n")
 

@@ -6,6 +6,7 @@ const oneOf = (v, list) => list.includes(v);
 
 const FACINGS = ['se', 'sw', 'nw', 'ne', 'front', 'back', 'left', 'right'];
 const ACTIVITIES = ['idle', 'walking', 'focus_desk', 'chill_sofa', 'sit_floor', 'sleep', 'coffee'];
+const DESK_ITEMS = ['laptop', 'tablet', 'book']; // same keys as DESK_THINGS in scripts/game_data.gd
 const DURATIONS = { focus: 25 * 60, short_break: 5 * 60, long_break: 15 * 60 };
 
 export const roomCode = (v) => str(v, 24).toUpperCase() || 'GENERAL';
@@ -24,6 +25,7 @@ export function playerPatch(raw) {
   if (/^#[0-9a-f]{6}$/i.test(raw.tintColor)) out.tintColor = raw.tintColor;
   if (oneOf(raw.facing, FACINGS)) out.facing = raw.facing;
   if (oneOf(raw.activity, ACTIVITIES)) out.activity = raw.activity;
+  if (oneOf(raw.deskItem, DESK_ITEMS)) out.deskItem = raw.deskItem;
   if (typeof raw.statusText === 'string') out.statusText = str(raw.statusText, 60);
   for (const k of ['seatedOnItemUid', 'seatSlotId']) {
     if (raw[k] === null || raw[k] === '') out[k] = undefined;

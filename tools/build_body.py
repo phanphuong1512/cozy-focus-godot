@@ -42,6 +42,7 @@ def elbow(s, h, up, fore, pole):
 OUTFITS = {'sweater_slim': (SHIRT, PANTS), 'knit_jogger': ((202, 106, 78), (112, 146, 186)), 'cardigan_skirt': ((202, 108, 82), (62, 99, 163))}
 SKIRT = (112, 166, 213)
 
+MUG_SET = "knit_jogger"  # lúc nghỉ bộ này cầm cốc, các bộ khác cầm sách; ngồi bàn đọc sách (`read_se`) thì bộ nào cũng cầm sách
 GREEN, MUG, COFFEE, PAPER = (32, 92, 66), (112, 158, 112), (112, 66, 44), (232, 230, 224)
 FLIP = np.array((-1, 1, 1.))
 # Khớp của từng dáng, tả theo người quay mặt về -a (nhìn từ trước thì lật trục a): bàn tay (gần, xa), dài cẳng tay (gần, xa).
@@ -49,6 +50,7 @@ POSES = {
     "typing_nw": {"hands": ((-18, 4.9, 9.2), (-20.5, -4.6, 8)), "fore": (12.4, 14)},
     "typing_se": {"hands": ((-13.5, 4.9, 14), (-17, -4.6, 14.4)), "fore": (9.6, 12)},
     "chill_se": {"hands": ((-12.6, 7.2, 13), (-12.6, -6.6, 13)), "fore": (9.4, 9.4)},
+    "read_se": {"hands": ((-12.6, 7.2, 13), (-12.6, -6.6, 13)), "fore": (9.4, 9.4)},
     "floor_se": {"hands": ((-11.5, 3.6, 8.2), (-11.5, -3.6, 8.2)), "fore": (9.6, 9.6)},
 }
 
@@ -148,8 +150,8 @@ def body(name, pose, hands=None):
             return d
         def pleat(p, n): return np.where(np.sin(np.arctan2(p[..., 0]+1.6, p[..., 1])*15) > .86, .84, 1.)
         parts.append((skirt, SKIRT, 1, 'k', pleat))
-    if pose == "chill_se":
-        parts += mug() if name == 'knit_jogger' else book()
+    if pose in ("chill_se", "read_se"):
+        parts += mug() if name == MUG_SET and pose == "chill_se" else book()
     if front:
         turned = lambda f: (lambda p, *n: f(p*FLIP, *n))
         parts = [(turned(f), col, tone, g, tex and turned(tex)) for f, col, tone, g, tex in parts]
@@ -199,7 +201,7 @@ def render(parts, w=432, h=432, ox=255, oy=250):
 
 TAP = 2
 # mỗi dáng: ô trên bảng *_sit.png (cột, hàng), điểm gốc của người mẫu (giữa mặt ghế) trong khung dựng hình và so với mốc cổ
-CELL = {"typing_se": (0, 0), "typing_nw": (1, 0), "chill_se": (0, 1), "floor_se": (1, 1)}
+CELL = {"typing_se": (0, 0), "typing_nw": (1, 0), "chill_se": (0, 1), "read_se": (0, 1), "floor_se": (1, 1)}
 AT = {True: (170, 205), False: (255, 250)}
 NECK = {True: (-28, 139), False: (28, 181)}
 
@@ -230,15 +232,19 @@ def onto(sheet, im, name, pose):
 
 if __name__ == "__main__":
     art = Path(__file__).parent / "avatar_art"
-    jobs = [(name, pose, tap) for name in OUTFITS for pose in POSES for tap in ((None, 0, 1) if "typing" in pose else (None,))]
+    jobs = [(name, pose, tap) for name in OUTFITS for pose in POSES if pose != "read_se" or name == MUG_SET for tap in ((None, 0, 1) if "typing" in pose else (None,))]
     with ProcessPoolExecutor() as pool:
         made = dict(zip(jobs, pool.map(draw, jobs)))
     for name in OUTFITS:
         path = art / f"{name}_sit.png"
         sheet = Image.open(path)
         for pose in POSES:
+            if pose == "read_se":
+                continue
             sheet = onto(sheet, made[name, pose, None], name, pose)
         sheet.save(path, optimize=True)
+        if name == MUG_SET:
+            onto(sheet, made[name, "read_se", None], name, "read_se").save(art / f"{name}_read.png", optimize=True)
         taps = Image.new("RGB", (1024, 1024), "white")  # khung gõ phím: cột là tay nhấc lên (gần, xa), hàng trên nhìn từ trước
         for row, pose in enumerate(("typing_se", "typing_nw")):
             x = CELL[pose][0] * 512

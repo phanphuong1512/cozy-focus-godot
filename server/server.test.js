@@ -242,11 +242,15 @@ test('garbage payloads neither crash the server nor change the room', async () =
 });
 
 test('null clears a seat instead of being relayed', async () => {
+  assert.deepEqual(playerPatch({ deskItem: 'tablet' }), { deskItem: 'tablet' });
+  assert.deepEqual(playerPatch({ deskItem: 'sword' }), {});
   assert.deepEqual(playerPatch({ seatedOnItemUid: null, isAdmin: 1, gx: NaN }), { seatedOnItemUid: undefined });
   const a = await client('SEAT', 'a');
   const b = await client('SEAT', 'b');
   await act(a, 'player:update', { seatedOnItemUid: 'sofa', activity: 'chill_sofa' });
   assert.equal(b.last('player:updated').patch.seatedOnItemUid, 'sofa');
+  await act(a, 'player:update', { deskItem: 'book' });
+  assert.equal(b.last('player:updated').patch.deskItem, 'book');
   await act(a, 'player:update', { seatedOnItemUid: null, activity: 'idle' });
   assert.equal('seatedOnItemUid' in b.last('player:updated').patch, false);
 });

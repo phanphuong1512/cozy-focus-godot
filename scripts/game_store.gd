@@ -53,6 +53,7 @@ var toast_message: String = ""
 
 # Local player info
 var local_player: Dictionary = {}
+var desk_item: String = "laptop" # món lấy ra khi ngồi bàn, khóa của GameData.DESK_THINGS; nhớ theo máy
 
 # Build / Decor mode
 var build_mode: bool = false
@@ -226,6 +227,8 @@ func _init_persistent_state() -> void:
 	if not (saved_profile.get("customAvatar") is Dictionary):
 		saved_profile["customAvatar"] = {}
 	has_customized_character = has_look(saved_profile)
+	if GameData.DESK_THINGS.has(str(saved_profile.get("deskItem", ""))):
+		desk_item = str(saved_profile["deskItem"])
 
 	var default_todos: Array = [
 		{
@@ -282,6 +285,7 @@ func _init_persistent_state() -> void:
 		"isRunning": false,
 		"activity": "idle",
 		"statusText": "Đang thư giãn",
+		"deskItem": desk_item,
 	}
 	players = {"local-player": local_player}
 
@@ -706,6 +710,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 				local_player = players[my_player_id]
 			else:
 				local_player["id"] = my_player_id
+			local_player["deskItem"] = desk_item # server cũ bỏ trường này
 			ghost_previews = {}
 			if bool(pomodoro.get("syncedWithRoom", true)) and payload.get("pomodoro") is Dictionary:
 				# phiên tự bấm trong lúc chờ máy chủ thì giữ lại, trừ khi phòng đang chạy phiên của mọi người
@@ -736,6 +741,7 @@ func _dispatch_socket_event(ev: String, data: Variant) -> void:
 				players[pid] = patch
 				if pid == my_player_id:
 					local_player = patch
+					local_player["deskItem"] = desk_item
 				players_changed.emit()
 
 		"player:left":
@@ -1004,7 +1010,20 @@ func _save_profile_file() -> void:
 		"outfit": local_player.get("outfit", "c1"),
 		"customAvatar": local_player.get("customAvatar", {}),
 		"tintColor": local_player.get("tintColor", "#e8a856"),
+		"deskItem": desk_item,
 	})
+
+
+func set_desk_item(id: String) -> void:
+	if not GameData.DESK_THINGS.has(id) or id == desk_item:
+		return
+	desk_item = id
+	local_player["deskItem"] = id
+	_save_profile_file()
+	players[my_player_id] = local_player
+	emit_socket("player:update", {"deskItem": id})
+	players_changed.emit()
+	state_changed.emit()
 
 
 func move_local_player(patch: Dictionary) -> void:

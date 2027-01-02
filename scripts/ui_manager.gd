@@ -137,6 +137,8 @@ const HUD_DOCK_HEIGHT: int = 46 # ô chat, thanh nhạc và thanh nút cùng m�
 const HUD_SIDE_WIDTH: int = 264 # chat, thanh nút và Pomodoro cùng bề ngang, để hai bên cân nhau
 var _bottom_right: VBoxContainer
 var _dock_tiles: HBoxContainer
+var _desk_picker: HBoxContainer # laptop, tablet hay sách; chỉ hiện khi ngồi bàn
+var _desk_btns: Dictionary = {}
 var _scene_panel: PanelContainer
 var _show_scene: bool = false
 var _zoom_labels: Array[Label] = []
@@ -374,6 +376,7 @@ func bind_room(room: Node2D) -> void:
 	if room_node != null:
 		room_node.zoom_changed.connect(_on_zoom_changed)
 		room_node.hover_hint_changed.connect(_on_hover_hint_changed)
+		room_node.desk_changed.connect(func(_state: String): _refresh_desk_picker())
 		if room_node.has_method("get_zoom_ratio"):
 			_on_zoom_changed(room_node.get_zoom_ratio())
 
@@ -1161,6 +1164,7 @@ func _build_game_hud() -> void:
 	_build_zoom_pill()
 	_build_chat()
 	_build_scene_panel()
+	_build_desk_picker()
 	_build_dock_tiles()
 	_build_player()
 	_build_hover_hint()
@@ -1835,6 +1839,33 @@ func _build_scene_panel() -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
 	zoom_row.add_child(l)
 	_add_zoom_controls(zoom_row)
+
+
+func _build_desk_picker() -> void:
+	_desk_picker = _hud_group(_bottom_right, 0)
+	var panel: Control = _desk_picker.get_parent()
+	panel.custom_minimum_size.x = HUD_SIDE_WIDTH
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var row := _segments(_desk_picker)
+	(row.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for id in GameData.DESK_THINGS:
+		var b := _segment(str(GameData.DESK_THINGS[id]["name"]), func(): GameStore.set_desk_item(id))
+		b.tooltip_text = "Món bày trước mặt khi ngồi bàn"
+		row.add_child(b)
+		_desk_btns[id] = b
+
+
+func _refresh_desk_picker() -> void:
+	var state := str(room_node.desk_state) if room_node != null else ""
+	(_desk_picker.get_parent() as Control).visible = not state.is_empty() and not GameStore.build_mode and not GameStore.mini_mode
+	# bàn có sẵn máy thì chỉ còn dùng máy đó hay đọc sách
+	var fixed := state == "fixed"
+	_desk_btns["laptop"].text = "Máy tính" if fixed else "Laptop"
+	_desk_btns["tablet"].visible = not fixed
+	for id in _desk_btns:
+		var b: Button = _desk_btns[id]
+		_set_segment(b, id == GameStore.desk_item or (fixed and id == "laptop" and GameStore.desk_item == "tablet"))
+		b.tooltip_text = "Bàn nhỏ, người đối diện đã bày máy nên bạn tạm đọc sách" if state == "full" and id != "book" else "Món bày trước mặt khi ngồi bàn"
 
 
 func _build_dock_tiles() -> void:
@@ -2623,6 +2654,7 @@ func _refresh_game_hud() -> void:
 	if not idle:
 		_react_strip.visible = false
 	_zoom_pill.visible = GameStore.build_mode or is_mini
+	_refresh_desk_picker()
 
 	_layout_bottom()
 	_refresh_pomodoro()

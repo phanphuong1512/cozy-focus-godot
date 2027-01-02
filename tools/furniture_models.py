@@ -1,14 +1,15 @@
 """Đồ nội thất dựng bằng khối 3D (tools/iso3d.py): ghế, bàn có tranh cũ sai tỉ lệ hoặc sai góc, và đồ văn phòng.
 
 Cỡ người: ống chân của nhân vật dài 14 pixel, từ mặt ngồi tới cằm 21, từ mặt ngồi tới bàn tay 16. Vì vậy mặt ghế
-cao SEAT, mặt bàn cao DESK, lưng ghế không quá cằm. Ghế quay mặt về +a (se); `spin` xoay sang hướng khác.
+cao SEAT, mặt bàn cao DESK, lưng ghế không quá cằm. Mọi món ngồi được đều có mặt ngồi SEAT (đệm phồng thêm 1), mọi bàn có
+thể kê ghế đều cao DESK, bàn trà trước sofa cao LOW: dáng ngồi chỉ có một cỡ nên lệch độ cao là lệch tay, lệch chân. Ghế quay mặt về +a (se); `spin` xoay sang hướng khác.
 """
 import numpy as np
 from PIL import Image, ImageDraw
 
 from iso3d import TILE, Model, cloth, grain
 
-SEAT, DESK = 18, 32
+SEAT, DESK, LOW = 18, 32, 18
 WALNUT, OAK, GREEN = (118, 70, 42), (190, 144, 96), (46, 86, 54)
 DARK, STEEL, WHITE = (52, 54, 64), (150, 156, 168), (226, 226, 222)
 CORAL, TEAL, NAVY, SUN = (222, 112, 86), (66, 142, 140), (62, 78, 120), (236, 178, 74)
@@ -38,7 +39,7 @@ def office_chair(near, back=True):
         m.rod((24, 24, 5), (x, y, 3.6), 1.4, DARK)
         m.ball(x, y, 1.9, 1.9, 1.9, 1.9, (36, 36, 44))
     m.cyl(24, 24, 4, 1.8, SEAT - 7, STEEL)
-    m.box(14, 13, SEAT - 4.5, 21, 22, 5, (74, 78, 92), r=2.2, tex=cloth())
+    m.box(14, 13, SEAT - 4.5, 21, 22, 5.5, (74, 78, 92), r=2.2, tex=cloth())
     m.rod((14, 24, SEAT - 3), (10, 24, SEAT + 6), 1.6, DARK, front=back)
     m.box(9, 13.5, SEAT + 3, 3.6, 21, 18, (66, 70, 84), r=1.7, tex=cloth(0.05), front=back)
     m.box(8.3, 22, SEAT + 4, 1.4, 4, 15, DARK, front=back)
@@ -99,32 +100,32 @@ def meeting_table():
     return m
 
 
-def study_table():
-    """Bàn thư viện 2 × 2 ô, đủ sâu cho hai người đối diện cùng đặt laptop. Màu lấy theo tranh reading_table."""
+def library_table(deep):
+    """Bàn thư viện dài 2 ô. `deep`: sâu 2 ô, hai người đối diện cùng đặt được laptop; không thì sâu 1 ô."""
     m = Model()
     wood, dark = (126, 74, 48), (100, 58, 38)
-    for a in (17, 72):
+    a0, size = (12, 72) if deep else (3, 42)
+    for a in (a0 + 5, a0 + size - 12) if deep else (a0 + 2, a0 + size - 9):
         for b in (7, 82):
             m.box(a, b, 0, 7, 7, DESK - 4, dark, r=0.6)
     for b in (8.5, 83.5):
-        m.box(24, b, 9, 48, 4, 5, dark, r=0.5)
-    m.box(46, 12, 10, 4, 72, 4, dark, r=0.5)
-    m.box(12, 2, DESK - 5, 72, 92, 5, wood, r=0.8, tex=grain("b", 0.05))
-    return m.box(46, 1.8, DESK - 4.6, 4, 92.4, 4.9, (206, 160, 62))
+        m.box(a0 + 8, b, 9, size - 16, 4, 5, dark, r=0.5)
+    mid = a0 + size / 2 - 2
+    m.box(mid, 12, 10, 4, 72, 4, dark, r=0.5)
+    m.box(a0, 2, DESK - 5, size, 92, 5, wood, r=0.8, tex=grain("b", 0.05))
+    return m.box(mid, 1.8, DESK - 4.6, 4, 92.4, 4.9, (206, 160, 62))
 
 
 def round_table():
-    m = Model()
+    m, z = Model(), DESK - 3
     for k in range(4):
         t = k * np.pi / 2
-        m.rod((24 + 14 * np.cos(t), 24 + 14 * np.sin(t), 1.6), (24 + 11 * np.cos(t), 24 + 11 * np.sin(t), 22), 1.7, WALNUT)
-    m.cyl(24, 24, 20, 14, 3, (104, 60, 36)).cyl(24, 24, 23, 21, 3, (136, 82, 50), r=0.8, tex=grain("a", 0.05))
-    m.box(13, 17, 26, 9, 13, 1, (238, 228, 206)).box(22, 17, 26, 9, 13, 1, (226, 214, 190)).box(21.6, 17, 26, 0.8, 13, 1.4, (150, 120, 90))
-    return m.cyl(33, 34, 26, 3.6, 0.8, WHITE).cyl(33, 34, 26.6, 1.9, 3.2, WHITE, top=2.4).cyl(33, 34, 29.7, 1.8, 0.3, (110, 66, 40))
+        m.rod((24 + 14 * np.cos(t), 24 + 14 * np.sin(t), 1.6), (24 + 11 * np.cos(t), 24 + 11 * np.sin(t), z - 1), 1.7, WALNUT)
+    return m.cyl(24, 24, z - 3, 14, 3, (104, 60, 36)).cyl(24, 24, z, 21, 3, (136, 82, 50), r=0.8, tex=grain("a", 0.05))
 
 
 def glass_table(high):
-    m, z = Model(), 27 if high else 16
+    m, z = Model(), (DESK if high else LOW) - 2
     for k in range(4):
         t = k * np.pi / 2
         m.rod((24 + 16 * np.cos(t), 24 + 16 * np.sin(t), 1.5), (24 + 13 * np.cos(t), 24 + 13 * np.sin(t), z), 1.5, OAK)
@@ -135,7 +136,7 @@ def glass_table(high):
 
 def glass_top(high):
     shine = lambda a, b, z: 1 + 0.16 * ((np.abs((a - b) + (a + b) * 0.35 - 14) % 40) < 5)
-    return Model().cyl(24, 24, 27 if high else 16, 21, 2, (142, 188, 196), r=0.6, tex=shine)
+    return Model().cyl(24, 24, (DESK if high else LOW) - 2, 21, 2, (142, 188, 196), r=0.6, tex=shine)
 
 
 def metal_shelf():
@@ -161,6 +162,27 @@ def monitors(pair=True):
         rows = lambda a, y, z, o=b: _code(y - o - 1.5, z - 8)
         m.box(24.6, b + 1.5, 8.5, 0.4, 28, 15, (30, 40, 58), tex=rows, glow=True)
     return m
+
+
+def tablet(back=False):
+    """Máy tính bảng dựng trên bao gập, có bút. Cùng chiều với laptop: màn hình quay về +a, `back` là nhìn từ sau."""
+    m, rim = Model(), (58, 62, 76)
+    if back:
+        m.box(17, 13, 0, 12, 22, 0.8, CORAL, r=0.3)
+        m.slab(25, 13, 0.6, 4, 22, 13, 1.4, (126, 134, 154))
+        return m.slab(28.8, 15, 9.4, 0.9, 3.4, 3, 0.8, rim)
+    page = lambda a, b, z: _page(b - 14.2, z - 1.6)
+    m.box(18, 13, 0, 14, 22, 0.8, CORAL, r=0.3)
+    m.slab(29, 13, 0.8, -7, 22, 12, 1.4, rim).slab(29.9, 14.2, 1.6, -5.9, 19.6, 10.2, 0.5, PAPER, tex=page, glow=True)
+    return m.rod((34, 15, 0.7), (33, 24, 0.7), 0.7, WHITE)
+
+
+def _page(u, v):
+    """Trang ghi chú: vài dòng chữ và một hình vẽ."""
+    text = (v % 2.4 < 1) & (u > 9) & (u < 17.4) & (v > 1.6) & (v < 9.6)
+    blob = np.hypot(u - 4.6, v - 5.4) < 2.8
+    out = np.where(text[:, None], [[120, 130, 160]], [[246, 242, 230]]).astype(float)
+    return np.where(blob[:, None], [[236, 150, 110]], out)
 
 
 def laptop_back():
@@ -624,16 +646,16 @@ def couch(w=2, color=SUN):
 
 def crate_table():
     """Bàn trà ghép từ thùng gỗ: tạp chí, tay cầm chơi game, cốc."""
-    m = Model()
-    for z in (1, 8, 15):
-        m.box(6, 8, z, 36, 32, 5.4, PLY, tex=grain("a", 0.05))
+    m, z = Model(), LOW
+    for k in range(2):
+        m.box(6, 8, 1.4 + k * 7.4, 36, 32, 6, PLY, tex=grain("a", 0.05))
     for a in (6, 39):
         for b in (7, 38):
-            m.box(a, b, 0, 3, 3, 21, (176, 136, 90))
-    m.box(4, 6, 20.4, 40, 36, 2, PLY, r=0.4, tex=grain("a", 0.05))
-    m.box(9, 11, 22.4, 13, 16, 1, NAVY).box(11, 13, 23.4, 13, 16, 1, PAPER).box(14, 16, 24.4, 6, 6, 0.3, CORAL)
-    m.box(29, 24, 22.4, 7, 11, 2.4, DARK, r=1.1).cyl(33, 27, 24.6, 1.1, 0.8, STEEL).cyl(33, 32, 24.6, 1.1, 0.8, STEEL)
-    return m.cyl(34, 14, 22.4, 2.8, 5, CORAL).cyl(34, 14, 27.2, 2.2, 0.3, (84, 54, 40))
+            m.box(a, b, 0, 3, 3, z - 2, (176, 136, 90))
+    m.box(4, 6, z - 2, 40, 36, 2, PLY, r=0.4, tex=grain("a", 0.05))
+    m.box(9, 11, z, 13, 16, 1, NAVY).box(11, 13, z + 1, 13, 16, 1, PAPER).box(14, 16, z + 2, 6, 6, 0.3, CORAL)
+    m.box(29, 24, z, 7, 11, 2.4, DARK, r=1.1).cyl(33, 27, z + 2.2, 1.1, 0.8, STEEL).cyl(33, 32, z + 2.2, 1.1, 0.8, STEEL)
+    return m.cyl(34, 14, z, 2.8, 5, CORAL).cyl(34, 14, z + 4.8, 2.2, 0.3, (84, 54, 40))
 
 
 def pantry():
@@ -717,7 +739,16 @@ def stool():
     """Ghế đẩu ngồi chơi, đệm len."""
     m = Model()
     knit = lambda a, b, z: 1 - 0.12 * (((a + b) % 5 < 1.2) | ((a - b) % 5 < 1.2))
-    return m.cyl(24, 24, 0, 16, 12, MINT, r=4.5, tex=knit)
+    return m.cyl(24, 24, 0, 16, SEAT + 1, MINT, r=4.5, tex=knit)
+
+
+def pouf():
+    """Đệm tròn bọc vải, đường may tỏa từ một cúc ở giữa."""
+    def seams(a, b, z):
+        turn = np.arctan2(b - 24, a - 24) * 12 / np.pi
+        return 1 - 0.2 * ((np.abs(turn - np.round(turn)) < 0.09) & (np.hypot(a - 24, b - 24) > 3))
+    m = Model().cyl(24, 24, 0, 17.5, SEAT + 1, (222, 156, 42), r=6, tex=seams)
+    return m.cyl(24, 24, SEAT + 0.6, 2, 1, (176, 112, 30), r=0.4)
 
 
 # tên ảnh: (khối, số ô theo a, theo b, có lớp vẽ đè lên người ngồi không)
@@ -733,7 +764,9 @@ FLOOR = {
     "living_room/metal_shelf": (metal_shelf, 1, 1, False),
     "living_room/sneakers": (sneakers, 1, 1, False),
     "office/office_desk": (office_desk, 1, 2, False),
-    "library/study_table": (study_table, 2, 2, False),
+    "library/study_table": (lambda: library_table(True), 2, 2, False),
+    "library/reading_table": (lambda: library_table(False), 1, 2, False),
+    "library/pouf": (pouf, 1, 1, False),
     "office/meeting_table": (meeting_table, 2, 3, False),
     "office/beanbag": (lambda: beanbag().spin(1), 1, 1, False),
     "office/ping_pong": (ping_pong, 2, 3, False),
@@ -765,7 +798,7 @@ FLOOR = {
     "office/stool": (stool, 1, 1, False),
 }
 # đặt trên mặt bàn: cắt sát hình
-SURFACE = {"workspace/laptop_back": laptop_back, "character/held_book": held_book, "workspace/monitors": monitors, "office/monitor": lambda: monitors(False), "office/snacks": snacks, "office/paper_mess": paper_mess,
+SURFACE = {"workspace/laptop_back": laptop_back, "workspace/tablet": tablet, "workspace/tablet_back": lambda: tablet(True), "character/held_book": held_book, "workspace/monitors": monitors, "office/monitor": lambda: monitors(False), "office/snacks": snacks, "office/paper_mess": paper_mess,
            "office/headphones": headphones, "office/paperbacks": paperbacks, "office/arm_lamp": arm_lamp}
 WALL = {"living_room/sunburst_clock": sunburst, "office/whiteboard": whiteboard, "office/kanban": kanban, "office/tv_chart": tv_chart, "office/neon": neon,
         "office/neon_name": neon_name, "office/posters": posters, "office/bunting": bunting}

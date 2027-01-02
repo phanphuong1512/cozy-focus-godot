@@ -2,6 +2,7 @@ extends Node2D
 
 signal zoom_changed(zoom_val: float)
 signal hover_hint_changed(hint: String)
+signal desk_changed(state: String) # xem desk_state
 
 const BODY_R: float = 0.28 # nửa bề ngang người, tính theo ô
 const DOOR_BASE_PX: float = 32.5 # DOOR_BASE trong tools/build_furniture.py x 1.25
@@ -40,11 +41,14 @@ const CORP_LOOK: Dictionary = {
 }
 const LOOKS: Dictionary = {"office": OFFICE_LOOK, "corp": CORP_LOOK} # theo `style` của layout
 const AHEAD: Dictionary = {"se": Vector2(1, 0), "sw": Vector2(0, 1), "nw": Vector2(-1, 0), "ne": Vector2(0, -1)}
-const NO_SEAT: Dictionary = {"back": 0.0, "pull": 0.0, "typing": false, "table_depth": -INF}
+const NO_SEAT: Dictionary = {"desk": "", "back": 0.0, "pull": 0.0, "typing": false, "table_depth": -INF}
 const HANDS_AT: float = 0.32 # từ người tới máy bao nhiêu ô thì hai bàn tay nằm trên bàn phím
 const HELD_BOOK: Vector2 = Vector2(-17, -43) # tâm quyển sách để hai bàn tay của dáng ngồi nhìn từ sau giữ mép dưới
 const TOP_INSET: float = 0.06 # mép mặt bàn lùi vào so với mép ô; bàn khác thì ghi `topInset`
 const BODY_TO_TABLE: float = 0.2 # từ tâm người tới mép bàn khi đọc sách, sách tựa lên mặt bàn
+const OWN_DEVICE: Dictionary = {true: 0.35, false: 0.27} # từ mép bàn tới giữa máy tự mang; true là người ngồi phía xa (đồ trên bàn vẽ dồn về phía xa)
+const DEVICE_GAP: float = 0.45 # hai máy gần nhau hơn mức này thì chồng lên nhau
+const TAKE_OUT_SEC: float = 0.5 # ngồi xuống bao lâu thì lấy máy ra
 const ARMS: Rect2 = Rect2(86, 0, 94, 168) # phần tranh dáng ngồi nhìn từ trước nằm trên mặt bàn: đầu, hai tay
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
@@ -68,6 +72,9 @@ var _see_through: Dictionary = {} # vật đang che nhân vật -> độ mờ 0.
 var _see_shader: Shader
 var _chair_pull: Dictionary = {} # uid ghế -> đang được kéo về phía bàn bao nhiêu (điểm màn hình)
 var _seat_views: Dictionary = {} # xem _seat_view
+## Ghế của người chơi: "" là không ngồi bàn, "fixed" là bàn có sẵn máy, "own" là bàn trống tự bày,
+## "full" là bàn trống nhưng chỗ trước mặt đã vướng máy của người khác nên đành đọc sách.
+var desk_state: String = ""
 var _nav: AStarGrid2D
 var _nav_key: int = 0
 var _is_panning: bool = false
@@ -1966,10 +1973,12 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 				c.get_parent().remove_child(c)
 			c.queue_free()
 			(v["arms"] as Node).queue_free()
+			(v["device"] as Node).queue_free()
 			_avatar_visuals.erase(id)
 
 	var ui_draw_list: Array = []
 	var pulled: Dictionary = {}
+	var my_desk := ""
 
 	for player_val in all_players.values():
 		if not (player_val is Dictionary):
@@ -2005,6 +2014,10 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			arms_spr.visible = false
 			arms_spr.set_meta("is_avatar", true) # để không bị xóa khi dựng lại phòng
 			_sort_layer.add_child(arms_spr)
+			var device := _DeskDevice.new()
+			device.visible = false
+			device.set_meta("is_avatar", true)
+			_sort_layer.add_child(device)
 			container.add_child(spr)
 			_sort_layer.add_child(container)
 
@@ -2013,6 +2026,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 				"sprite": spr,
 				"book": book,
 				"arms": arms_spr,
+				"device": device,
 				"shadow": shadow,
 				"focus_ring": focus_ring,
 				"gx": float(player.get("gx", 4.5)),
@@ -2038,7 +2052,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 
 		# ngồi vào bàn thì ghế và người trượt vào tới khi tay chạm bàn phím, hoặc sách tựa lên bàn;
 		# chỉ là hình vẽ, ô ngồi không đổi
-		var seat := _seat_view(player)
+		var seat := _seat_view(player, str(player.get("deskItem", "laptop")))
+		var device: _DeskDevice = vis["device"]
+		var no_room: bool = seat.has("device") and not (device.at == seat["device"]) and _device_blocked(pid, seat["device"])
+		if no_room:
+			seat = _seat_view(player, "book")
+		_show_device(device, seat, player, dt)
+		if pid == GameStore.my_player_id:
+			my_desk = "full" if no_room else str(seat["desk"])
 		var ahead: Vector2 = AHEAD.get(str(player.get("facing", "se")), Vector2(1, 0))
 		if float(seat["pull"]) > 0.0:
 			var pull_uid := str(player["seatedOnItemUid"])
@@ -2081,7 +2102,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			var own := phase + float(absi(pid.hash()) % 64) * 0.37 # mỗi người một nhịp, không gõ và thở đều răm rắp
 			breath = roundi(1.0 - cos(own * 1.9))
 			# gõ một tràng rồi ngừng tay nghĩ; từng bàn tay nhấc lên, người không co giãn theo
-			if frame.begins_with("sit_typing") and not resolved.has("book") and fmod(own, 5.2) < 3.7:
+			if frame.begins_with("sit_typing") and not resolved.has("book") and device.out >= 1.0 and fmod(own, 5.2) < 3.7:
 				frame += ["_1", "", "_2", "", "_1", "_2", "", "_2"][int(own * 9.0) % 8]
 		var spr: Sprite2D = vis["sprite"]
 		var tex := AvatarRenderer.get_texture(AvatarRenderer.config_of(player), frame, breath)
@@ -2099,7 +2120,7 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 
 		# người ngồi phía xa nằm sau bàn, nhưng hai tay và sách phải ở trên mặt bàn (dưới đồ đặt trên bàn)
 		var arms: Sprite2D = vis["arms"]
-		arms.visible = float(seat["table_depth"]) > depth and (frame.begins_with("sit_typing_se") or frame == "sit_chill_se")
+		arms.visible = float(seat["table_depth"]) > depth and (frame.begins_with("sit_typing_se") or frame == "sit_read_se")
 		if arms.visible:
 			arms.texture = tex
 			arms.region_rect = ARMS
@@ -2121,6 +2142,10 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			"player": player,
 			"now_ms": now_unix_ms,
 		})
+
+	if my_desk != desk_state:
+		desk_state = my_desk
+		desk_changed.emit(desk_state)
 
 	for uid in pulled:
 		if not _chair_pull.has(uid):
@@ -2149,13 +2174,14 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 ## Cách vẽ người đang ngồi, tính một lần cho mỗi ghế rồi nhớ tới lần dựng lại phòng:
 ## `back`: hông lùi vào lòng ghế mấy ô; `pull`: ghế trượt về phía bàn mấy ô; `table_depth`: độ sâu của bàn trước mặt;
 ## `typing`: trước mặt có máy quay về phía mình không (`typing` trong CATALOG_ITEMS là hướng nhìn của người dùng
-## máy đó khi chưa lật, "any" là hướng nào cũng được).
-func _seat_view(player: Dictionary) -> Dictionary:
+## máy đó khi chưa lật, "any" là hướng nào cũng được); `desk`: xem desk_state.
+## Bàn không có sẵn máy thì `thing` (khóa của DESK_THINGS) quyết định: `device` là chỗ đặt máy tự mang, `sprite` là ảnh của nó.
+func _seat_view(player: Dictionary, thing: String) -> Dictionary:
 	var uid := str(player.get("seatedOnItemUid", ""))
 	if uid.is_empty():
 		return NO_SEAT
 	var facing := str(player.get("facing", "se"))
-	var key := "%s:%s:%s" % [uid, player.get("seatSlotId", ""), facing]
+	var key := "%s:%s:%s:%s" % [uid, player.get("seatSlotId", ""), facing, thing]
 	if _seat_views.has(key):
 		return _seat_views[key]
 	var view := NO_SEAT.duplicate()
@@ -2179,8 +2205,7 @@ func _seat_view(player: Dictionary) -> Dictionary:
 		if bool(item.get("flipped", false)):
 			user = GameData.mirror_facing_direction(user)
 		var for_me := user == "any" or (user == facing and not user.is_empty())
-		var height := float(cat.get("surfaceHeightPx", 0.0))
-		var is_table := on_floor and (cat.has("topInset") or (height > 30.0 and height < 50.0))
+		var is_table := on_floor and (cat.has("topInset") or float(cat.get("surfaceHeightPx", 0.0)) == GameData.TABLE_PX)
 		if not for_me and not is_table:
 			continue
 		var spots: Array = [Vector2(float(item["gx"]), float(item["gy"]))]
@@ -2196,11 +2221,53 @@ func _seat_view(player: Dictionary) -> Dictionary:
 			if is_table and far - 0.5 + float(cat.get("topInset", TOP_INSET)) < edge:
 				edge = far - 0.5 + float(cat.get("topInset", TOP_INSET))
 				view["table_depth"] = float(entry["depth"])
+				view["table_sum"] = float(item["gx"]) + float(item["gy"])
+	if device < INF:
+		view["desk"] = "fixed"
+		if thing == "book":
+			device = INF
+	elif edge < INF:
+		view["desk"] = "own"
+		var art: Dictionary = GameData.DESK_THINGS.get(thing, GameData.DESK_THINGS["laptop"])
+		if art.has("sprite"):
+			var far_side := facing in ["se", "sw"]
+			device = edge + float(OWN_DEVICE[far_side])
+			view["device"] = seat + ahead * device
+			view["sprite"] = art["back" if far_side else "sprite"]
 	view["typing"] = device < INF
 	var body := minf(device - HANDS_AT, edge - BODY_TO_TABLE * 0.25) if device < INF else edge - BODY_TO_TABLE
 	if body < INF:
 		view["pull"] = clampf(body + float(view["back"]), 0.0, 0.8)
 	return view
+
+
+func _device_blocked(pid: String, at: Vector2) -> bool:
+	for id in _avatar_visuals:
+		var other: _DeskDevice = _avatar_visuals[id]["device"]
+		if id != pid and other.at is Vector2 and (other.at as Vector2).distance_to(at) < DEVICE_GAP:
+			return true
+	return false
+
+
+## Máy tự mang: ngồi yên một lát mới lấy ra đặt lên bàn, đứng dậy thì cất. Đổi món thì lấy món mới ra.
+func _show_device(device: _DeskDevice, seat: Dictionary, player: Dictionary, dt: float) -> void:
+	if not seat.has("device"):
+		device.at = null
+		device.out = 1.0 # máy có sẵn trên bàn thì gõ ngay
+		device.visible = false
+		return
+	var at: Vector2 = seat["device"]
+	if device.at != at or device.path != str(seat["sprite"]):
+		device.out = -TAKE_OUT_SEC * 4.0 if device.at != at else 0.0
+		device.at = at
+		device.put(str(seat["sprite"]), str(player.get("facing", "se")) in ["sw", "ne"])
+	device.out = minf(1.0, device.out + dt * 4.0)
+	var pos := _compute_sprite_placement({"sprite": device.path, "scale": GameData.ITEM_SCALE}, at.x, at.y, false, "surface", GameData.TABLE_PX)
+	var shown := clampf(device.out, 0.0, 1.0)
+	device.visible = shown > 0.0
+	device.modulate.a = shown
+	device.position = Vector2(float(pos["x"]), float(pos["y"]) - _height_at(float(player.get("gx", 0.0)), float(player.get("gy", 0.0))) - 10.0 * (1.0 - shown) * (1.0 - shown))
+	device.set_meta("depth", float(seat["table_depth"]) + 24.0 + at.x + at.y - float(seat["table_sum"])) # như đồ đặt trên bàn
 
 
 # ===================================================================
@@ -3017,6 +3084,26 @@ class _HoverCursorDrawer extends Node2D:
 						2.5,
 						true
 					)
+
+
+## Laptop hay tablet người chơi tự mang, đứng trên mặt bàn.
+class _DeskDevice extends Node2D:
+	var at: Variant = null # chỗ đặt trên lưới, null khi không bày gì
+	var path: String = ""
+	var out: float = 1.0 # dưới 0 là đang chờ, 0 tới 1 là đang lấy ra
+	var _spr := Sprite2D.new()
+
+	func _init() -> void:
+		_spr.centered = false
+		_spr.scale = Vector2.ONE * GameData.ITEM_SCALE
+		_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		add_child(_spr)
+
+	func put(new_path: String, flipped: bool) -> void:
+		path = new_path
+		_spr.texture = GameData.get_texture(path)
+		_spr.flip_h = flipped
+		_spr.offset = Vector2(-_spr.texture.get_width() * 0.5, -_spr.texture.get_height())
 
 
 class _EllipseDrawer extends Node2D:

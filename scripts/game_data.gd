@@ -3,6 +3,15 @@ extends Node
 const TILE_W: float = 120.0
 const TILE_H: float = 60.0
 const WALL_HEIGHT: float = 195.0
+const TABLE_PX: float = 40.0 # mặt bàn nào kê ghế được cũng cao đúng bằng này (DESK trong tools/furniture_models.py), vì dáng ngồi chỉ có một cỡ
+const LOW_TABLE_PX: float = 22.0 # bàn trà trước sofa
+
+## Món người chơi tự lấy ra khi ngồi vào bàn trống. `sprite` là nhìn thấy màn hình (người ngồi phía gần), `back` là từ sau.
+const DESK_THINGS: Dictionary = {
+	"laptop": {"name": "Laptop", "sprite": "res://sprites/workspace/laptops.png", "back": "res://sprites/workspace/laptop_back.png"},
+	"tablet": {"name": "Tablet", "sprite": "res://sprites/workspace/tablet.png", "back": "res://sprites/workspace/tablet_back.png"},
+	"book": {"name": "Sách"}, # cầm trên tay, không đặt lên bàn
+}
 
 const SERVER_URL: String = "https://cozy-focus-server.onrender.com"
 const GOOGLE_CLIENT_ID: String = "743759840913-cr689blpjcct1t6cb6e6cibjusdgavc7.apps.googleusercontent.com"
@@ -188,8 +197,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/living_room/sofa_iso_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "sofa_1", "offsetGx": -0.45, "offsetGy": 0.1, "liftPx": 4, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "sofa_2", "offsetGx": 0.3, "offsetGy": 0.1, "liftPx": 4, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_1", "offsetGx": -0.45, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_2", "offsetGx": 0.3, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa 2 người ngồi chill cùng nhau.",
 	},
@@ -203,22 +212,22 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/living_room/sofa_straight_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "sofa_s1", "offsetGx": -0.45, "offsetGy": 0.1, "liftPx": 4, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "sofa_s2", "offsetGx": 0.3, "offsetGy": 0.1, "liftPx": 4, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_s1", "offsetGx": -0.45, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "sofa_s2", "offsetGx": 0.3, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế sofa ngang êm ái cho góc phòng khách.",
 	},
 	{
 		"id": "table_glass_round_1",
-		"name": "Bàn trà kính tròn",
+		"name": "Bàn kính tròn",
 		"category": "living_room",
 		"placement": "floor",
 		"sprite": "res://sprites/living_room/table_glass_round_1.png",
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 35,
-		"description": "Bàn trà kính: có thể đặt đồ trang trí nhỏ lên mặt bàn!",
+		"surfaceHeightPx": TABLE_PX,
+		"description": "Bàn kính cao bằng bàn học: có thể đặt đồ trang trí nhỏ lên mặt bàn!",
 	},
 	{
 		"id": "table_glass_round_2",
@@ -229,7 +238,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 21,
+		"surfaceHeightPx": LOW_TABLE_PX,
 		"description": "Bàn trà thấp đặt được đồ decor lên trên.",
 	},
 	{
@@ -333,7 +342,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 2},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 40,
+		"surfaceHeightPx": TABLE_PX,
 		"lightEmitter": {"color": 0xffd166, "radius": 180, "intensity": 0.55, "offsetY": -65},
 		"description": "Bàn làm việc gỗ rộng rãi — đặt laptop, màn hình, đèn lên mặt bàn!",
 	},
@@ -375,7 +384,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/workspace/chair_back_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": -5, "back": 0.13, "activity": "focus_desk", "facing": "se"},
+			{"id": "chair_b1", "offsetGx": 0, "offsetGy": 0, "liftPx": -7, "back": 0.13, "activity": "focus_desk", "facing": "se"},
 		],
 		"description": "Ghế công thái học quay mặt về phía camera.",
 	},
@@ -839,7 +848,7 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/armchair_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "arm_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 3, "back": 0.05, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "arm_1", "offsetGx": 0, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế bành da nâu để đọc sách.",
 	},
@@ -853,8 +862,8 @@ const CATALOG_ITEMS: Array = [
 		"frontSprite": "res://sprites/library/loveseat_front.png",
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "love_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 3, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "love_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 3, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_1", "offsetGx": -0.42, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "love_2", "offsetGx": 0.34, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Sofa nhung cho hai người.",
 	},
@@ -867,7 +876,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 2},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 40,
+		"surfaceHeightPx": TABLE_PX,
 		"lightEmitter": {"color": 0xffd166, "radius": 170, "intensity": 0.4, "offsetY": -60},
 		"description": "Bàn gỗ dày cho bốn người học chung.",
 	},
@@ -881,7 +890,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 2, "h": 2},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 40,
+		"surfaceHeightPx": TABLE_PX,
 		"lightEmitter": {"color": 0xffd166, "radius": 170, "intensity": 0.4, "offsetY": -60},
 		"description": "Mặt bàn sâu, hai người ngồi đối diện đều đặt được laptop.",
 	},
@@ -933,8 +942,8 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 34,
-		"description": "Bàn tròn thấp, đặt được đồ nhỏ lên trên.",
+		"surfaceHeightPx": TABLE_PX,
+		"description": "Bàn tròn cho hai người, đặt được đồ nhỏ lên trên.",
 	},
 	{
 		"id": "coffee_bar",
@@ -1009,7 +1018,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "pouf_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm tròn thấp, bấm để ngồi.",
 	},
@@ -1075,7 +1084,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 2},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 40,
+		"surfaceHeightPx": TABLE_PX,
 		"description": "Bàn hai chỗ có vách nỉ và hộc tủ.",
 	},
 	{
@@ -1100,7 +1109,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 2, "h": 3},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 40,
+		"surfaceHeightPx": TABLE_PX,
 		"description": "Bàn họp cho cả nhóm.",
 	},
 	{
@@ -1454,8 +1463,8 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/couch_front.png",
 		"seatSlots": [
-			{"id": "couch_1", "offsetGx": -0.42, "offsetGy": 0.06, "liftPx": 3, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
-			{"id": "couch_2", "offsetGx": 0.34, "offsetGy": 0.06, "liftPx": 3, "back": 0.08, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "couch_1", "offsetGx": -0.42, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "couch_2", "offsetGx": 0.34, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Sofa cũ mua lại, ngồi lún cả người.",
 	},
@@ -1469,7 +1478,7 @@ const CATALOG_ITEMS: Array = [
 		"scale": ITEM_SCALE,
 		"frontSprite": "res://sprites/office/lounge_chair_front.png",
 		"seatSlots": [
-			{"id": "lounge_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 2, "back": 0.1, "activity": "chill_sofa", "facing": "sw"},
+			{"id": "lounge_1", "offsetGx": 0, "offsetGy": 0.15, "liftPx": -7, "activity": "chill_sofa", "facing": "sw"},
 		],
 		"description": "Ghế nệm một người.",
 	},
@@ -1483,7 +1492,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"seatSlots": [
-			{"id": "stool_1", "offsetGx": 0, "offsetGy": 0, "liftPx": -2, "activity": "chill_sofa", "facing": "ne"},
+			{"id": "stool_1", "offsetGx": 0, "offsetGy": 0, "liftPx": 6, "activity": "chill_sofa", "facing": "ne"},
 		],
 		"description": "Đệm đan len, bấm để ngồi.",
 	},
@@ -1496,7 +1505,7 @@ const CATALOG_ITEMS: Array = [
 		"footprint": {"w": 1, "h": 1},
 		"scale": ITEM_SCALE,
 		"isSurface": true,
-		"surfaceHeightPx": 28,
+		"surfaceHeightPx": LOW_TABLE_PX,
 		"description": "Bàn trà đóng từ thùng gỗ.",
 	},
 	{
@@ -1952,14 +1961,14 @@ func create_personal_room_layout(room_code: String, owner_id: String = "host-loc
 
 
 ## Tên dáng trong bộ ảnh nhân vật, có lật ngang không, có cầm sách (`book`) không.
-## `typing`: trước mặt có máy để gõ; không có thì đọc sách hoặc cầm cốc.
+## `typing`: trước mặt có máy để gõ; không có thì đọc sách (ngồi bàn), đọc sách hoặc cầm cốc (ngồi nghỉ).
 func resolve_character_frame(facing: String, activity: String, is_moving: bool, walk_frame: int, typing: bool = true) -> Dictionary:
 	var north := facing in ["nw", "ne", "back"]
 	var view := "nw" if north else "se"
 	var flip := facing == "ne" if north else facing in ["sw", "left"]
 	if activity in ["chill_sofa", "coffee"] or (activity == "focus_desk" and not typing):
 		# nhìn từ sau thì chỉ có dáng đưa tay ra trước, nên cho cầm sách
-		return {"frame": "sit_typing_nw", "flipX": flip, "book": true} if north else {"frame": "sit_chill_se", "flipX": flip}
+		return {"frame": "sit_typing_nw", "flipX": flip, "book": true} if north else {"frame": "sit_read_se" if activity == "focus_desk" else "sit_chill_se", "flipX": flip}
 	if activity == "sit_floor":
 		return {"frame": "sit_floor_se", "flipX": facing in ["sw", "left"]}
 	if activity == "focus_desk":

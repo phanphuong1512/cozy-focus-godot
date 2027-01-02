@@ -25,7 +25,8 @@
   "sit_typing_se_1",
   "sit_typing_se_2",
   "sit_typing_nw_1",
-  "sit_typing_nw_2"
+  "sit_typing_nw_2",
+  "sit_read_se"
  ],
  "parts": [
   "skin",
@@ -139,6 +140,10 @@
   [
    6,
    8
+  ],
+  [
+   4,
+   -9
   ]
  ],
  "lum": {
