@@ -146,6 +146,24 @@
    -9
   ]
  ],
+ "eyes": {
+  "messy": [
+   0,
+   0
+  ],
+  "part": [
+   1,
+   2
+  ],
+  "long": [
+   3,
+   0
+  ],
+  "bob": [
+   4,
+   -1
+  ]
+ },
  "lum": {
   "body/top_sweater": {
    "skin": 202.2,
@@ -171,26 +189,35 @@
    "bottom": 164.5,
    "shoe": 187.7
   },
-  "head/skull": {
-   "skin": 210.1
-  },
   "head/hair_messy": {
-   "hair": 131.5
+   "hair": 128.0
+  },
+  "head/face_messy": {
+   "skin": 205.0
   },
   "head/hair_part": {
-   "hair": 129.2
+   "hair": 127.7
+  },
+  "head/face_part": {
+   "skin": 207.8
   },
   "head/hair_long": {
-   "hair": 124.1
+   "hair": 124.9
+  },
+  "head/face_long": {
+   "skin": 209.1
   },
   "head/hair_bob": {
-   "hair": 124.0
+   "hair": 121.9
+  },
+  "head/face_bob": {
+   "skin": 210.1
   },
   "head/eyes_round": {
    "eye": 33.9
   },
   "head/eyes_sparkle": {
-   "eye": 38.1
+   "eye": 37.7
   },
   "head/eyes_smile": {},
   "head/mouth_soft": {},

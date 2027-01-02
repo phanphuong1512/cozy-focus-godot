@@ -83,12 +83,14 @@ func _compose(cfg: Dictionary, frame: String, breath: int = 0, over_table: bool 
 	if not over_table:
 		_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
 	_put(out, _cell(cfg, "body/top_" + str(cfg["top"]), i, 0), Vector2i(0, breath))
-	_put(out, _cell(cfg, "head/skull", back, 0), off)
-	_put(out, _cell(cfg, "head/eyes_" + str(cfg["eyes"]), back, 0), off)
-	_put(out, _cell(cfg, "head/mouth_" + str(cfg["mouth"]), back, 0), off)
+	_put(out, _cell(cfg, "head/face_" + str(cfg["hair"]), back, 0), off)
+	var at: Array = _rig["eyes"][str(cfg["hair"])] # mỗi kiểu tóc có mặt riêng, mắt nằm theo mặt đó
+	var eyes_off := off + Vector2i(int(at[0]), int(at[1]))
+	_put(out, _cell(cfg, "head/eyes_" + str(cfg["eyes"]), back, 0), eyes_off)
+	_put(out, _cell(cfg, "head/mouth_" + str(cfg["mouth"]), back, 0), eyes_off)
 	_put(out, _cell(cfg, hair, back, 1), off)
 	if str(cfg["glasses"]) != "none":
-		_put(out, _cell(cfg, "head/glasses_" + str(cfg["glasses"]), back, 0), off)
+		_put(out, _cell(cfg, "head/glasses_" + str(cfg["glasses"]), back, 0), eyes_off)
 	return out
 
 

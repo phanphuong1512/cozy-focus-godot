@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5fc5vd6wjd5l"
-path="res://.godot/imported/skull.png-6ac0cdddb6dd43433745932702863bf4.ctex"
+uid="uid://cfr4jfbqbvpem"
+path="res://.godot/imported/face_messy.png-8e46a81e747cf1e802f14453b3ba163c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprites/avatar/head/skull.png"
-dest_files=["res://.godot/imported/skull.png-6ac0cdddb6dd43433745932702863bf4.ctex"]
+source_file="res://sprites/avatar/head/face_messy.png"
+dest_files=["res://.godot/imported/face_messy.png-8e46a81e747cf1e802f14453b3ba163c.ctex"]
 
 [params]
 
