@@ -54,8 +54,9 @@ func normalize(raw: Dictionary) -> Dictionary:
 
 ## frame là tên dáng trong rig, hoặc tên một khung cắt trong CROPS.
 ## breath: thân trên và đầu hạ xuống bấy nhiêu điểm ảnh, hông và chân đứng yên.
-func get_texture(cfg: Dictionary, frame: String, breath: int = 0) -> Texture2D:
-	var key := "%s@%d|%s" % [frame, breath, "|".join(cfg.values())]
+## over_table: chỉ phần nằm trên mặt bàn của người ngồi phía xa, bỏ quần váy vì đùi luôn ở dưới mặt bàn.
+func get_texture(cfg: Dictionary, frame: String, breath: int = 0, over_table: bool = false) -> Texture2D:
+	var key := "%s@%d%s|%s" % [frame, breath, "t" if over_table else "", "|".join(cfg.values())]
 	if _tex_cache.has(key):
 		return _tex_cache[key]
 	var img: Image
@@ -63,7 +64,7 @@ func get_texture(cfg: Dictionary, frame: String, breath: int = 0) -> Texture2D:
 		var crop: Rect2i = CROPS[frame]
 		img = _compose(cfg, "idle_se").get_region(crop)
 	else:
-		img = _compose(cfg, frame, breath)
+		img = _compose(cfg, frame, breath, over_table)
 	img.generate_mipmaps()
 	if _tex_cache.size() > 600:
 		_tex_cache.clear()
@@ -72,14 +73,15 @@ func get_texture(cfg: Dictionary, frame: String, breath: int = 0) -> Texture2D:
 	return tex
 
 
-func _compose(cfg: Dictionary, frame: String, breath: int = 0) -> Image:
+func _compose(cfg: Dictionary, frame: String, breath: int = 0, over_table: bool = false) -> Image:
 	var i: int = maxi(0, (_rig["frames"] as Array).find(frame))
 	var back := int(frame.contains("nw"))
 	var off := Vector2i(int(_rig["head"][i][0]), int(_rig["head"][i][1]) + breath)
 	var hair := "head/hair_" + str(cfg["hair"])
 	var out := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
 	_put(out, _cell(cfg, hair, back, 0), off)
-	_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
+	if not over_table:
+		_put(out, _cell(cfg, "body/bottom_" + str(cfg["bottom"]), i, 0))
 	_put(out, _cell(cfg, "body/top_" + str(cfg["top"]), i, 0), Vector2i(0, breath))
 	_put(out, _cell(cfg, "head/skull", back, 0), off)
 	_put(out, _cell(cfg, "head/eyes_" + str(cfg["eyes"]), back, 0), off)

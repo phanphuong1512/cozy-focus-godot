@@ -45,12 +45,14 @@ SKIRT = (112, 166, 213)
 MUG_SET = "knit_jogger"  # lúc nghỉ bộ này cầm cốc, các bộ khác cầm sách; ngồi bàn đọc sách (`read_se`) thì bộ nào cũng cầm sách
 GREEN, MUG, COFFEE, PAPER = (32, 92, 66), (112, 158, 112), (112, 66, 44), (232, 230, 224)
 FLIP = np.array((-1, 1, 1.))
+TABLE = 14.5        # mặt bàn cao hơn mặt ghế bấy nhiêu (DESK - SEAT trong furniture_models.py); tay phải ở trên mức này
+READ_UP = 4.        # ngồi bàn thì nâng sách lên để không lún vào mặt bàn
 # Khớp của từng dáng, tả theo người quay mặt về -a (nhìn từ trước thì lật trục a): bàn tay (gần, xa), dài cẳng tay (gần, xa).
 POSES = {
-    "typing_nw": {"hands": ((-18, 4.9, 9.2), (-20.5, -4.6, 8)), "fore": (12.4, 14)},
-    "typing_se": {"hands": ((-13.5, 4.9, 14), (-17, -4.6, 14.4)), "fore": (9.6, 12)},
+    "typing_nw": {"hands": ((-18, 4.9, TABLE+2.6), (-20, -4.6, TABLE+2.6)), "fore": (12.4, 14)},
+    "typing_se": {"hands": ((-16.5, 4.9, TABLE+2.6), (-18.5, -4.6, TABLE+2.6)), "fore": (11, 13)},
     "chill_se": {"hands": ((-12.6, 7.2, 13), (-12.6, -6.6, 13)), "fore": (9.4, 9.4)},
-    "read_se": {"hands": ((-12.6, 7.2, 13), (-12.6, -6.6, 13)), "fore": (9.4, 9.4)},
+    "read_se": {"hands": ((-12.6, 7.2, 13+READ_UP), (-12.6, -6.6, 13+READ_UP)), "fore": (9.4, 9.4)},
     "floor_se": {"hands": ((-11.5, 3.6, 8.2), (-11.5, -3.6, 8.2)), "fore": (9.6, 9.6)},
 }
 
@@ -63,11 +65,11 @@ def slab(p, c, along, up, half):
     return np.linalg.norm(np.maximum(q, 0), axis=-1)+np.minimum(q.max(-1), 0)-.25
 
 
-def book():
+def book(up=0):
     parts, tilt = [], (-.35, 0, 1)
     for side in (1, -1):  # gáy ở xa người đọc, hai bìa mở về phía người
         along = (3., side*7., 0)
-        mid = np.array((-16.2, 0, 15.4))+np.array(along)/2
+        mid = np.array((-16.2, 0, 15.4+up))+np.array(along)/2
         parts.append((lambda p, m=mid, x=along: slab(p, m, x, tilt, (3.8, 5.2, .25)), GREEN, 1 if side > 0 else 1.2, f"b{side}", None))
         parts.append((lambda p, m=mid+(.9, 0, .5), x=along: slab(p, m, x, tilt, (3.3, 5., .5)), PAPER, 1, f"p{side}", None))
     return parts
@@ -151,7 +153,7 @@ def body(name, pose, hands=None):
         def pleat(p, n): return np.where(np.sin(np.arctan2(p[..., 0]+1.6, p[..., 1])*15) > .86, .84, 1.)
         parts.append((skirt, SKIRT, 1, 'k', pleat))
     if pose in ("chill_se", "read_se"):
-        parts += mug() if name == MUG_SET and pose == "chill_se" else book()
+        parts += mug() if name == MUG_SET and pose == "chill_se" else book(READ_UP if pose == "read_se" else 0)
     if front:
         turned = lambda f: (lambda p, *n: f(p*FLIP, *n))
         parts = [(turned(f), col, tone, g, tex and turned(tex)) for f, col, tone, g, tex in parts]

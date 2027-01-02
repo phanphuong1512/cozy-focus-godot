@@ -42,14 +42,13 @@ const CORP_LOOK: Dictionary = {
 const LOOKS: Dictionary = {"office": OFFICE_LOOK, "corp": CORP_LOOK} # theo `style` của layout
 const AHEAD: Dictionary = {"se": Vector2(1, 0), "sw": Vector2(0, 1), "nw": Vector2(-1, 0), "ne": Vector2(0, -1)}
 const NO_SEAT: Dictionary = {"desk": "", "back": 0.0, "pull": 0.0, "typing": false, "table_depth": -INF}
-const HANDS_AT: float = 0.32 # từ người tới máy bao nhiêu ô thì hai bàn tay nằm trên bàn phím
-const HELD_BOOK: Vector2 = Vector2(-17, -43) # tâm quyển sách để hai bàn tay của dáng ngồi nhìn từ sau giữ mép dưới
+const HANDS_AT: float = 0.4 # từ người tới máy bao nhiêu ô thì hai bàn tay nằm trên bàn phím
+const HELD_BOOK: Vector2 = Vector2(-17, -53) # tâm quyển sách để hai bàn tay của dáng ngồi nhìn từ sau giữ mép dưới
 const TOP_INSET: float = 0.06 # mép mặt bàn lùi vào so với mép ô; bàn khác thì ghi `topInset`
 const BODY_TO_TABLE: float = 0.2 # từ tâm người tới mép bàn khi đọc sách, sách tựa lên mặt bàn
 const OWN_DEVICE: Dictionary = {true: 0.35, false: 0.27} # từ mép bàn tới giữa máy tự mang; true là người ngồi phía xa (đồ trên bàn vẽ dồn về phía xa)
 const DEVICE_GAP: float = 0.45 # hai máy gần nhau hơn mức này thì chồng lên nhau
 const TAKE_OUT_SEC: float = 0.5 # ngồi xuống bao lâu thì lấy máy ra
-const ARMS: Rect2 = Rect2(86, 0, 94, 168) # phần tranh dáng ngồi nhìn từ trước nằm trên mặt bàn: đầu, hai tay
 const RANK: float = 10000.0 # mỗi khu trong phòng nhiều tầng chiếm một khoảng độ sâu riêng
 const STEP_PX: float = 20.0 # chênh cao hơn mức này thì không bước qua được
 var _fit_zoom: float = 1.215 # mức 100%: vừa đủ thấy cả phòng, tính lại ở _fit_camera
@@ -2009,7 +2008,6 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 			container.add_child(book)
 			var arms_spr := Sprite2D.new()
 			arms_spr.centered = false
-			arms_spr.region_enabled = true
 			arms_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			arms_spr.visible = false
 			arms_spr.set_meta("is_avatar", true) # để không bị xóa khi dựng lại phòng
@@ -2122,12 +2120,11 @@ func _update_avatars(dt: float, now_ticks: int, now_unix_ms: int) -> void:
 		var arms: Sprite2D = vis["arms"]
 		arms.visible = float(seat["table_depth"]) > depth and (frame.begins_with("sit_typing_se") or frame == "sit_read_se")
 		if arms.visible:
-			arms.texture = tex
-			arms.region_rect = ARMS
+			arms.texture = AvatarRenderer.get_texture(AvatarRenderer.config_of(player), frame, breath, true)
 			arms.flip_h = spr.flip_h
 			arms.scale = spr.scale
 			arms.position = container.position
-			arms.offset = Vector2((ARMS.position.x - tex.get_width() * 0.5) if not spr.flip_h else (tex.get_width() * 0.5 - ARMS.end.x), spr.offset.y)
+			arms.offset = spr.offset
 			arms.set_meta("depth", float(seat["table_depth"]) + 20.0)
 
 		var focus_ring: Node2D = vis["focus_ring"]
